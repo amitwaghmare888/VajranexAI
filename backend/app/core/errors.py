@@ -1,0 +1,56 @@
+"""Domain exceptions shared by every layer.
+
+Each error carries a stable machine-readable `code` and an HTTP status hint. The api layer
+maps them to RFC 9457 problem+json responses; nothing here depends on the web framework.
+"""
+
+from typing import ClassVar
+
+
+class AppError(Exception):
+    """Base class for expected, user-facing failures.
+
+    Args:
+        detail: Human-readable explanation specific to this occurrence. It is returned to the
+            client, so it must never contain secrets or raw evidence text.
+    """
+
+    code: ClassVar[str] = "internal_error"
+    status: ClassVar[int] = 500
+    title: ClassVar[str] = "Internal error"
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class NotFound(AppError):  # noqa: N818 - names mirror the engineering-standards contract
+    """A requested resource does not exist (or is not visible to the caller)."""
+
+    code = "not_found"
+    status = 404
+    title = "Resource not found"
+
+
+class ValidationFailed(AppError):  # noqa: N818
+    """Input is well-formed but violates a domain rule."""
+
+    code = "validation_failed"
+    status = 422
+    title = "Validation failed"
+
+
+class ExternalServiceUnavailable(AppError):  # noqa: N818
+    """A dependency (LLM, threat intel, graph store) could not be reached."""
+
+    code = "external_service_unavailable"
+    status = 503
+    title = "External service unavailable"
+
+
+class QuotaExceeded(AppError):  # noqa: N818
+    """A free-tier quota or rate limit has been exhausted."""
+
+    code = "quota_exceeded"
+    status = 429
+    title = "Quota exceeded"

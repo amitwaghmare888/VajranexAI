@@ -1,0 +1,131 @@
+[project]
+name = "vajranex-backend"
+version = "0.1.0"
+description = "VAJRANEX AI backend: multi-agent knowledge graph framework for multi-stage cyber fraud detection."
+readme = "../README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "alembic>=1.20.0",
+    "fastapi>=0.141.1",
+    "pydantic-settings>=2.15.0",
+    "sqlmodel>=0.0.46",
+    "structlog>=26.1.0",
+    "uvicorn[standard]>=0.53.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.13.1",
+    "import-linter>=2.15",
+    "mypy>=2.3.1",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.16.8",
+]
+
+[tool.uv]
+package = false
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # isort
+    "N",       # pep8-naming
+    "UP",      # pyupgrade
+    "B",       # bugbear
+    "S",       # bandit
+    "SIM",     # simplify
+    "C4",      # comprehensions
+    "PT",      # pytest style
+    "RET",     # return
+    "ASYNC",   # async pitfalls
+    "RUF",     # ruff-specific
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # assert is the pytest idiom
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+# ---------------------------------------------------------------- import-linter
+# Enforces: api -> services -> (repositories | infra | domain modules) -> core.
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layered architecture: api -> services -> repositories/infra/domain -> core"
+type = "layers"
+layers = [
+    "app.main",
+    "app.api",
+    "app.services",
+    # ':' marks siblings that may import each other (e.g. agents -> tools, orchestrator -> agents).
+    "app.repositories : app.infra : app.agents : app.tools : app.ml : app.decide : app.kg : app.orchestrator : app.corroboration : app.stages : app.report",
+    "app.core",
+]
+
+[[tool.importlinter.contracts]]
+name = "Only the api layer knows about the web framework"
+type = "forbidden"
+source_modules = [
+    "app.core",
+    "app.services",
+    "app.repositories",
+    "app.infra",
+    "app.agents",
+    "app.tools",
+    "app.ml",
+    "app.decide",
+    "app.kg",
+    "app.orchestrator",
+    "app.corroboration",
+    "app.stages",
+    "app.report",
+]
+forbidden_modules = ["fastapi", "starlette"]
+
+[[tool.importlinter.contracts]]
+name = "Routers stay thin: no direct repository or infra access"
+type = "forbidden"
+source_modules = ["app.api.routers", "app.api.v1.routers"]
+forbidden_modules = ["app.repositories", "app.infra"]
+# Routers reach infra only through app.api.deps (the wiring module), never directly.
+allow_indirect_imports = true

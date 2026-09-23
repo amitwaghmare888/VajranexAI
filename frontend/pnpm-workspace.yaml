@@ -1,0 +1,5 @@
+# pnpm settings for the frontend package (pnpm 10+ reads them from this file).
+# Install scripts are opt-in. unrs-resolver ships prebuilt native bindings as optional
+# dependencies, so its postinstall check is not needed.
+allowBuilds:
+  unrs-resolver: false

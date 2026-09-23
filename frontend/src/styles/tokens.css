@@ -1,0 +1,91 @@
+/*
+ * VAJRANEX design tokens (shadcn/ui CSS variables).
+ * Provisional values per the premium-saas-ui skill until docs/DESIGN.md (Stitch) exists:
+ * near-black neutral background, surfaces 1-3 steps lighter, low-contrast 1px borders,
+ * ONE accent (indigo). Severity colors are reserved for data, never for chrome.
+ * Dark is the default theme (class="dark" on <html>); light is fully supported.
+ */
+
+:root {
+  --radius: 0.5rem; /* 8px cards; inputs resolve to ~6px via --radius-md */
+
+  --background: #fbfbfc;
+  --foreground: #0b0d10;
+  --card: #ffffff;
+  --card-foreground: #0b0d10;
+  --popover: #ffffff;
+  --popover-foreground: #0b0d10;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f2f4;
+  --secondary-foreground: #1a1d23;
+  --muted: #f1f2f4;
+  --muted-foreground: #5b6270;
+  --accent: #eceef1;
+  --accent-foreground: #0b0d10;
+  --destructive: #dc2626;
+  --border: #e3e5e9;
+  --input: #dcdfe4;
+  --ring: #4f46e5;
+
+  --sidebar: #f6f7f8;
+  --sidebar-foreground: #2a2f37;
+  --sidebar-primary: #4f46e5;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eceef1;
+  --sidebar-accent-foreground: #0b0d10;
+  --sidebar-border: #e3e5e9;
+  --sidebar-ring: #4f46e5;
+
+  /* Data-only severity scale. */
+  --severity-critical: #dc2626;
+  --severity-high: #ea580c;
+  --severity-medium: #d97706;
+  --severity-low: #64748b;
+  --severity-confirmed: #16a34a;
+
+  /* System status (API health indicator). */
+  --status-online: #16a34a;
+  --status-degraded: #d97706;
+  --status-offline: #dc2626;
+}
+
+.dark {
+  --background: #0b0d10;
+  --foreground: #e6e8eb;
+  --card: #111418;
+  --card-foreground: #e6e8eb;
+  --popover: #14181d;
+  --popover-foreground: #e6e8eb;
+  --primary: #6366f1;
+  --primary-foreground: #ffffff;
+  --secondary: #171b21;
+  --secondary-foreground: #e6e8eb;
+  --muted: #171b21;
+  --muted-foreground: #8b929c;
+  --accent: #1b2027;
+  --accent-foreground: #e6e8eb;
+  --destructive: #ef4444;
+  --border: #22272f;
+  --input: #262c35;
+  --ring: #6366f1;
+
+  --sidebar: #0e1014;
+  --sidebar-foreground: #c9ced6;
+  --sidebar-primary: #6366f1;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #181c22;
+  --sidebar-accent-foreground: #e6e8eb;
+  --sidebar-border: #1d2228;
+  --sidebar-ring: #6366f1;
+
+  --severity-critical: #ef4444;
+  --severity-high: #f97316;
+  --severity-medium: #f59e0b;
+  --severity-low: #94a3b8;
+  --severity-confirmed: #22c55e;
+
+  --status-online: #22c55e;
+  --status-degraded: #f59e0b;
+  --status-offline: #ef4444;
+}

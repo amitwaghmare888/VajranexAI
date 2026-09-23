@@ -1,2 +1,40 @@
+# Reference code and secrets (never committed)
 legacy_kavach/
 .env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.import_linter_cache/
+
+# Backend runtime data and generated schema
+backend/var/
+backend/openapi.json
+*.db
+*.sqlite3
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+*.log
+
+# Data (large public datasets stay local)
+data/public/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

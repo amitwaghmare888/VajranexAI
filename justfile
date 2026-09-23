@@ -1,0 +1,76 @@
+# VAJRANEX AI task runner. Run `just` to list recipes.
+# Recipes run in PowerShell on Windows and sh elsewhere; they avoid `cd` so both shells work.
+
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+set dotenv-load := true
+
+api_host := env("API_HOST", "127.0.0.1")
+api_port := env("API_PORT", "8000")
+
+# List available recipes
+default:
+    @just --list --unsorted
+
+# Install all dependencies (backend venv, frontend, root dev tooling)
+install:
+    uv --directory backend sync
+    pnpm --dir frontend install
+    pnpm install
+
+# Run backend and frontend together (Ctrl+C stops both)
+dev:
+    pnpm exec concurrently --kill-others --names "api,web" --prefix-colors "cyan,magenta" "just backend" "just frontend"
+
+# Run the FastAPI backend with auto-reload
+backend:
+    uv --directory backend run uvicorn app.main:create_app --factory --reload --host {{ api_host }} --port {{ api_port }}
+
+# Run the Vite dev server (http://localhost:5173)
+frontend:
+    pnpm --dir frontend dev
+
+# Run all tests
+test:
+    uv --directory backend run pytest -q --cov=app
+    pnpm --dir frontend test
+
+# Lint, type-check and verify import boundaries (no changes made)
+lint:
+    uv --directory backend run ruff check .
+    uv --directory backend run ruff format --check .
+    uv --directory backend run mypy app
+    uv --directory backend run lint-imports
+    pnpm --dir frontend lint
+    pnpm --dir frontend typecheck
+    pnpm --dir frontend format:check
+
+# Auto-format and apply safe lint fixes
+fmt:
+    uv --directory backend run ruff format .
+    uv --directory backend run ruff check --fix .
+    pnpm --dir frontend format
+
+# Apply database migrations (SQLite by default, see DATABASE_URL)
+migrate:
+    uv --directory backend run alembic upgrade head
+
+# Start Neo4j in Docker (browser http://localhost:7474)
+neo4j:
+    docker compose up -d neo4j
+
+# Regenerate frontend API types from the backend OpenAPI schema
+gen-api:
+    uv --directory backend run python -m scripts.export_openapi
+    pnpm --dir frontend gen:api
+
+# Load demo cases (stub until Sprint 1)
+seed:
+    @echo "seed: not implemented yet (Sprint 1: synthetic demo cases)."
+
+# Run the offline demo end to end (stub until Sprint 4)
+demo:
+    @echo "demo: not implemented yet (Sprint 4: 'just demo' must work offline)."
+
+# Run evaluation and ablation (stub until Sprint 5)
+eval:
+    @echo "eval: not implemented yet (Sprint 5: evaluation and ablation)."

@@ -4,8 +4,9 @@ SQLite is used in development; keep SQL Postgres-compatible (no SQLite-only feat
 """
 
 from pathlib import Path
+from typing import Any
 
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, event, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import create_engine
@@ -19,12 +20,23 @@ def create_db_engine(database_url: str) -> Engine:
     """
     url = make_url(database_url)
     connect_args: dict[str, object] = {}
-    if url.get_backend_name() == "sqlite":
+    is_sqlite = url.get_backend_name() == "sqlite"
+    if is_sqlite:
         # FastAPI runs sync endpoints in a threadpool; allow cross-thread connection reuse.
         connect_args["check_same_thread"] = False
         if url.database and url.database != ":memory:":
             Path(url.database).parent.mkdir(parents=True, exist_ok=True)
-    return create_engine(database_url, connect_args=connect_args, pool_pre_ping=True)
+    engine = create_engine(database_url, connect_args=connect_args, pool_pre_ping=True)
+    if is_sqlite:
+        event.listen(engine, "connect", _enable_sqlite_foreign_keys)
+    return engine
+
+
+def _enable_sqlite_foreign_keys(dbapi_connection: Any, _record: Any) -> None:
+    """SQLite ignores foreign keys unless enabled per connection; provenance links rely on them."""
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 
 
 class DatabaseProbe:

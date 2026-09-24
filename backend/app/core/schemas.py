@@ -1,0 +1,104 @@
+"""Shared contracts passed between modules (see the vajranex-architecture skill).
+
+Every specialist agent returns an `AgentFinding`; modules never exchange free-form dicts.
+New shared types belong in this file only.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+EvidenceKind = Literal["text", "chat", "pdf", "url", "audio", "telecom_event", "transaction"]
+EntityType = Literal[
+    "Person",
+    "Phone",
+    "Email",
+    "URL",
+    "Domain",
+    "IP",
+    "Account",
+    "Organization",
+    "Message",
+    "Document",
+    "Transaction",
+    "Device",
+]
+StageId = Literal[
+    "S1_INITIAL_CONTACT",
+    "S2_SOCIAL_ENGINEERING",
+    "S3_PHISHING_DELIVERY",
+    "S4_CREDENTIAL_HARVEST",
+    "S5_IMPERSONATION",
+    "S6_ACCOUNT_TAKEOVER",
+    "S7_FINANCIAL_EXPLOITATION",
+    "S8_MONEY_MOVEMENT",
+]
+Severity = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+ClaimStatus = Literal["CONFIRMED", "INFERRED", "CONTEXT"]
+
+
+class _Contract(BaseModel):
+    """Base for contracts: unknown keys are rejected so agents cannot add ad-hoc fields."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class EvidenceItem(_Contract):
+    """One piece of evidence in a case. `sha256` is of the raw uploaded bytes."""
+
+    id: str
+    case_id: str
+    kind: EvidenceKind
+    sha256: str
+    source_name: str
+    storage_path: str | None = None
+    text: str | None = None
+
+
+class Entity(_Contract):
+    """An identifier or actor. `value` is normalized (e.g. E.164 phone), `raw` is as seen."""
+
+    type: EntityType
+    value: str
+    raw: str
+
+
+class Relation(_Contract):
+    """A directed relation between two entities, e.g. Phone -[MENTIONED_IN]-> Message."""
+
+    src: Entity
+    rel: str
+    dst: Entity
+
+
+class Signal(_Contract):
+    """A single observation from one tool. `family` groups tools for corroboration independence."""
+
+    name: str
+    family: str
+    severity: Severity
+    confidence: float = Field(ge=0.0, le=1.0)
+    detail: str
+    artifact_id: str
+
+
+class StageHint(_Contract):
+    """Evidence that the case has reached a fraud stage, citing provenance artifacts."""
+
+    stage: StageId
+    confidence: float = Field(ge=0.0, le=1.0)
+    reason: str
+    artifact_ids: list[str]
+
+
+class AgentFinding(_Contract):
+    """The only output type of a specialist agent."""
+
+    agent: str
+    evidence_id: str
+    tool_run_ids: list[str]
+    entities: list[Entity]
+    relations: list[Relation]
+    signals: list[Signal]
+    stage_hints: list[StageHint]
+    summary: str

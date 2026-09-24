@@ -18,10 +18,11 @@ main (create_app)
 
 | Package | Responsibility |
 |---|---|
-| `core/` | `Settings` (pydantic-settings, repo-root `.env`), structlog setup, domain errors (`AppError` and subclasses with stable `code`) |
+| `core/` | `Settings` (pydantic-settings, repo-root `.env`), structlog setup, domain errors (`AppError` and subclasses with stable `code`), `schemas.py` (`AgentFinding` and the shared contracts/literals), `hashing.py` (streaming SHA-256 of evidence bytes), `normalize.py` (E.164 phones with default region IN, lowercase emails, canonical URLs, registered domain from tldextract's bundled suffix list, fully offline) |
 | `api/` | Thin routers. `/health/*` (unversioned, outside OpenAPI) and `/api/v1/*`. Every error is RFC 9457 `application/problem+json` with `code` and `request_id` |
 | `services/` | Use cases. Depend on small protocols, wired in `api/deps.py` |
-| `repositories/` | SQLModel persistence (provenance: cases, evidence, tool_runs, artifacts, claims, users) |
+| `repositories/` | SQLModel provenance tables in `models.py` (`cases`, `evidence`, `tool_runs`, `artifacts`, `claims`, `claim_support`, `anomalies`, `audit_log`) and one repository per table. Every workspace-owned row has `workspace_id`; reads from another workspace behave like missing rows. Artifacts carry the SHA-256 of the evidence their tool run read; a claim must cite at least one artifact of its own case. Repositories flush, services commit. SQLite foreign keys are enabled per connection (disabled only while migrating) |
+| `tools/pii_mask.py` | Reversible masking before LLM prompts: `<PHONE_n>`, `<EMAIL_n>`, `<UPI_n>`, `<ACCOUNT_n>`, `<CARD_n>` (Luhn), `<AADHAAR_n>`; works on English, Hinglish and Hindi text; `unmask(mask(t)) == t` |
 | `infra/` | Adapters for external systems: database engine/probe today; Neo4j, OmniRoute LLM, threat intel, storage later |
 | domain modules | `agents`, `tools`, `ml`, `decide`, `kg`, `orchestrator`, `corroboration`, `stages`, `report` (see the vajranex-architecture skill) |
 
@@ -32,7 +33,7 @@ Contracts:
 
 Health: `GET /health/live` (process up, no dependency checks) and `GET /health/ready` (200 when all checks pass, 503 with per-check detail otherwise). Readiness currently checks the SQL database; Neo4j, the decision model and OmniRoute are added in their sprints and must not break offline mode.
 
-Migrations: Alembic (`backend/alembic`), URL taken from `Settings`, `render_as_batch=True` for SQLite.
+Migrations: Alembic (`backend/alembic`), URL taken from `Settings`, `render_as_batch=True` for SQLite, deterministic constraint names via a naming convention. `tests/integration/test_migrations.py` checks that `upgrade head` matches the models exactly.
 
 ## Frontend (`frontend/src`)
 Feature-sliced, enforced by `eslint-plugin-boundaries` (`frontend/eslint.config.js`):

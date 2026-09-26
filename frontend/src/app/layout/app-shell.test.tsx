@@ -44,7 +44,7 @@ describe('AppShell', () => {
       expect(nav.getByRole('link', { name: item.title })).toHaveAttribute('href', item.path)
     }
     expect(nav.getByRole('link', { name: 'Cases' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('heading', { name: 'No cases yet' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'No cases yet' })).toBeInTheDocument()
     expect(await screen.findByText('API online')).toBeInTheDocument()
   })
 

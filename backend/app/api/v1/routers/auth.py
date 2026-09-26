@@ -6,6 +6,7 @@ Sessions live in httpOnly cookies (see app/api/cookies.py); response bodies neve
 from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.api.cookies import (
+    ACCESS_COOKIE,
     REFRESH_COOKIE,
     clear_session_cookies,
     set_csrf_cookie,
@@ -22,6 +23,7 @@ from app.api.v1.dto.auth import (
     AccountOut,
     CsrfTokenOut,
     LoginRequest,
+    SessionOut,
     SignupRequest,
     WorkspaceOut,
 )
@@ -99,6 +101,15 @@ def logout(
     response.headers["Cache-Control"] = "no-store"
     clear_session_cookies(response, secure=settings.cookie_secure)
     return response
+
+
+@router.get("/session")
+def session(request: Request, auth: AuthServiceDep) -> SessionOut:
+    """Whether the caller is signed in, always with status 200 (keeps the console clean)."""
+    account = auth.session_account(request.cookies.get(ACCESS_COOKIE))
+    if account is None:
+        return SessionOut(authenticated=False, can_refresh=REFRESH_COOKIE in request.cookies)
+    return SessionOut(authenticated=True, account=_account_out(account))
 
 
 @router.get("/me")

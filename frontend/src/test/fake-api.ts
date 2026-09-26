@@ -11,6 +11,18 @@ export const demoAccount = {
   workspace: { id: 'ws-1', name: 'Cyber Cell Navi Mumbai' },
 }
 
+/** `GET /api/v1/auth/session` handler for a signed-in user. */
+export const sessionOf =
+  (account: typeof demoAccount = demoAccount) =>
+  () =>
+    Response.json({ authenticated: true, can_refresh: false, account })
+
+/** `GET /api/v1/auth/session` handler for a signed-out visitor. */
+export const signedOutSession =
+  (canRefresh = false) =>
+  () =>
+    Response.json({ authenticated: false, can_refresh: canRefresh, account: null })
+
 export const readyBody = { status: 'ready', checks: { database: { status: 'ok' } } }
 
 export function problem(status: number, code: string, detail: string): Response {

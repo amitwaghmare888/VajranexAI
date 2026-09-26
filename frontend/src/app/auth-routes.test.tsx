@@ -3,7 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
-import { demoAccount, problem, readyBody, stubApi } from '@/test/fake-api'
+import {
+  demoAccount,
+  problem,
+  readyBody,
+  sessionOf,
+  signedOutSession,
+  stubApi,
+} from '@/test/fake-api'
 
 import { AppProviders } from './providers'
 import { createQueryClient } from './query-client'
@@ -19,14 +26,13 @@ function renderAt(path: string) {
   return router
 }
 
-const signedOut = () => problem(401, 'unauthenticated', 'Sign in to continue.')
+const signedOut = signedOutSession()
 
 describe('auth routes', () => {
   it('redirects a signed-out visitor to sign in, then back to the original page', async () => {
     let signedIn = false
-    stubApi({
-      'GET /api/v1/auth/me': () => (signedIn ? Response.json(demoAccount) : signedOut()),
-      'POST /api/v1/auth/refresh': signedOut,
+    const { requests } = stubApi({
+      'GET /api/v1/auth/session': () => (signedIn ? sessionOf()() : signedOut()),
       'GET /api/v1/auth/csrf': () => Response.json({ csrf_token: 'tok' }),
       'POST /api/v1/auth/login': () => {
         signedIn = true
@@ -38,6 +44,8 @@ describe('auth routes', () => {
     const user = userEvent.setup()
 
     await screen.findByRole('heading', { name: 'Sign in' })
+    // Signed out: no refresh attempt and no failing request (clean console).
+    expect(requests.some((r) => r.url.endsWith('/auth/refresh'))).toBe(false)
     expect(router.state.location.pathname).toBe('/sign-in')
     expect(router.state.location.search).toBe('?next=%2Fwatchlist%3Ffilter%3Dupi')
 
@@ -51,7 +59,7 @@ describe('auth routes', () => {
   })
 
   it('validates inline before calling the API', async () => {
-    const { requests } = stubApi({ 'GET /api/v1/auth/me': signedOut })
+    const { requests } = stubApi({ 'GET /api/v1/auth/session': signedOut })
     renderAt('/sign-in')
     const user = userEvent.setup()
 
@@ -64,7 +72,7 @@ describe('auth routes', () => {
   })
 
   it('does not flag untouched fields before the first submit (no layout shift on blur)', async () => {
-    stubApi({ 'GET /api/v1/auth/me': signedOut, 'POST /api/v1/auth/refresh': signedOut })
+    stubApi({ 'GET /api/v1/auth/session': signedOut })
     renderAt('/sign-in')
     const user = userEvent.setup()
 
@@ -78,8 +86,7 @@ describe('auth routes', () => {
 
   it('shows the generic server error for wrong credentials', async () => {
     stubApi({
-      'GET /api/v1/auth/me': signedOut,
-      'POST /api/v1/auth/refresh': signedOut,
+      'GET /api/v1/auth/session': signedOut,
       'GET /api/v1/auth/csrf': () => Response.json({ csrf_token: 'tok' }),
       'POST /api/v1/auth/login': () =>
         problem(401, 'unauthenticated', 'Invalid email or password.'),
@@ -95,7 +102,7 @@ describe('auth routes', () => {
   })
 
   it('shows the password policy on sign up', async () => {
-    stubApi({ 'GET /api/v1/auth/me': signedOut, 'POST /api/v1/auth/refresh': signedOut })
+    stubApi({ 'GET /api/v1/auth/session': signedOut })
     renderAt('/sign-up')
     const user = userEvent.setup()
 
@@ -108,12 +115,31 @@ describe('auth routes', () => {
   })
 
   it('offers a retry when the API cannot be reached', async () => {
-    stubApi({ 'GET /api/v1/auth/me': () => problem(503, 'unavailable', 'Down') })
+    stubApi({ 'GET /api/v1/auth/session': () => problem(503, 'unavailable', 'Down') })
     renderAt('/dashboard')
 
     expect(
       await screen.findByRole('heading', { name: 'Cannot reach the VAJRANEX API' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
+  })
+
+  it('refreshes once when the access token expired but a refresh cookie exists', async () => {
+    let refreshed = false
+    const { requests } = stubApi({
+      'GET /api/v1/auth/session': () => (refreshed ? sessionOf()() : signedOutSession(true)()),
+      'GET /api/v1/auth/csrf': () => Response.json({ csrf_token: 'tok' }),
+      'POST /api/v1/auth/refresh': () => {
+        refreshed = true
+        return Response.json(demoAccount)
+      },
+      'GET /health/ready': () => Response.json(readyBody),
+    })
+    renderAt('/dashboard')
+
+    expect(
+      await screen.findByRole('button', { name: 'Account menu for Asha Rao' }),
+    ).toBeInTheDocument()
+    expect(requests.filter((r) => r.url.endsWith('/auth/refresh'))).toHaveLength(1)
   })
 })

@@ -104,6 +104,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/auth/session': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Session
+     * @description Whether the caller is signed in, always with status 200 (keeps the console clean).
+     */
+    get: operations['session_api_v1_auth_session_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/me': {
     parameters: {
       query?: never
@@ -248,6 +268,24 @@ export interface components {
       email: string
       /** Password */
       password: string
+    }
+    /**
+     * SessionOut
+     * @description Session state for the route guard; always 200, unlike `/auth/me`.
+     *
+     *     `can_refresh` is true when a refresh cookie was sent with a missing or expired access
+     *     token: the client should `POST /auth/refresh` once and ask again. It only reports that
+     *     the cookie is present, not that it is valid.
+     */
+    SessionOut: {
+      /** Authenticated */
+      authenticated: boolean
+      /**
+       * Can Refresh
+       * @default false
+       */
+      can_refresh: boolean
+      account?: components['schemas']['AccountOut'] | null
     }
     /**
      * SignupRequest
@@ -416,6 +454,26 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+    }
+  }
+  session_api_v1_auth_session_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SessionOut']
+        }
       }
     }
   }

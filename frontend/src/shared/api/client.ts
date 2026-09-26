@@ -14,8 +14,13 @@ const apiOrigin = env.apiBaseUrl || window.location.origin
  * session once (see `createAuthFetch`). Health probes are outside the schema on purpose; see
  * `features/system-status`.
  */
+const authFetch = createAuthFetch(apiOrigin)
+
 export const apiClient = createClient<paths>({
   baseUrl: apiOrigin,
   credentials: 'include',
-  fetch: createAuthFetch(apiOrigin),
+  fetch: authFetch,
 })
+
+/** Single-flight session refresh, shared with the client's automatic retry on 401. */
+export const refreshSession = authFetch.refreshSession

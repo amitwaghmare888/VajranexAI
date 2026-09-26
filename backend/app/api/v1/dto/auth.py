@@ -58,6 +58,19 @@ class AccountOut(BaseModel):
     workspace: WorkspaceOut
 
 
+class SessionOut(BaseModel):
+    """Session state for the route guard; always 200, unlike `/auth/me`.
+
+    `can_refresh` is true when a refresh cookie was sent with a missing or expired access
+    token: the client should `POST /auth/refresh` once and ask again. It only reports that
+    the cookie is present, not that it is valid.
+    """
+
+    authenticated: bool
+    can_refresh: bool = False
+    account: AccountOut | None = None
+
+
 class CsrfTokenOut(BaseModel):
     """Echo this value in the `X-CSRF-Token` header of every POST, PUT, PATCH and DELETE."""
 

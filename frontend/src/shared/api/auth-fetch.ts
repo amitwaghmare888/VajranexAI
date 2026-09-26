@@ -22,6 +22,9 @@ const csrfFailureSchema = z.object({ code: z.literal('csrf_failed') })
 
 type FetchLike = (input: Request) => Promise<Response>
 
+/** The wrapped fetch, plus the same single-flight refresh for callers that need it directly. */
+export type AuthFetch = FetchLike & { refreshSession: () => Promise<boolean> }
+
 /**
  * Wrap `fetch` with the two things cookie auth needs on every call:
  *
@@ -34,10 +37,10 @@ type FetchLike = (input: Request) => Promise<Response>
  *
  * @param baseUrl Absolute API origin (no trailing slash).
  * @param fetchImpl Transport; defaults to the global `fetch`, looked up at call time.
- * @returns A fetch function for `openapi-fetch`. It never throws for HTTP errors; network errors
- *   propagate unchanged.
+ * @returns A fetch function for `openapi-fetch` with `refreshSession` attached. It never throws
+ *   for HTTP errors; network errors propagate unchanged.
  */
-export function createAuthFetch(baseUrl: string, fetchImpl?: FetchLike): FetchLike {
+export function createAuthFetch(baseUrl: string, fetchImpl?: FetchLike): AuthFetch {
   const transport: FetchLike = (request) => (fetchImpl ?? globalThis.fetch)(request)
   let csrfToken: string | undefined
   let csrfInFlight: Promise<string> | undefined
@@ -82,12 +85,13 @@ export function createAuthFetch(baseUrl: string, fetchImpl?: FetchLike): FetchLi
     return refreshInFlight
   }
 
-  return async (request) => {
+  const authFetch: FetchLike = async (request) => {
     const retryCopy = request.clone()
     const response = await send(request)
     if (response.status !== HTTP_UNAUTHORIZED || isNoRefreshPath(request.url)) return response
     return (await refreshSession()) ? send(retryCopy) : response
   }
+  return Object.assign(authFetch, { refreshSession })
 }
 
 function isNoRefreshPath(url: string): boolean {

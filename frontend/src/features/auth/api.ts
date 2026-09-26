@@ -1,32 +1,35 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { apiClient } from '@/shared/api/client'
+import { apiClient, refreshSession } from '@/shared/api/client'
 import { expectData, expectOk } from '@/shared/api/problem'
 
 import type { SignInValues, SignUpValues } from './schemas'
 import type { Account } from './types'
-
-const HTTP_UNAUTHORIZED = 401
 
 export const authKeys = {
   me: ['auth', 'me'] as const,
 }
 
 /**
- * Current account, or `null` when there is no valid session (after one silent refresh).
+ * Current account, or `null` when signed out. Uses `GET /auth/session`, which answers with 200
+ * either way, so a signed-out visit makes no failing requests. When the access token has
+ * expired but a refresh cookie exists (`can_refresh`), refreshes once and asks again.
  * Rejects only for unexpected failures (API down, 5xx).
  */
-export async function fetchMe(signal?: AbortSignal): Promise<Account | null> {
-  const result = await apiClient.GET('/api/v1/auth/me', { signal })
-  if (result.response.status === HTTP_UNAUTHORIZED) return null
-  return expectData(result)
+export async function fetchSession(signal?: AbortSignal): Promise<Account | null> {
+  const load = async () => expectData(await apiClient.GET('/api/v1/auth/session', { signal }))
+  let session = await load()
+  if (!session.authenticated && session.can_refresh && (await refreshSession())) {
+    session = await load()
+  }
+  return session.authenticated ? (session.account ?? null) : null
 }
 
 /** Auth state for the whole app. `data === null` means signed out. */
 export function useMe() {
   return useQuery({
     queryKey: authKeys.me,
-    queryFn: ({ signal }) => fetchMe(signal),
+    queryFn: ({ signal }) => fetchSession(signal),
     retry: false,
     staleTime: Infinity, // changes only through the auth mutations below
   })

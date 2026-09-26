@@ -192,6 +192,17 @@ class AuthService:
             raise AuthenticationRequired(SESSION_EXPIRED_MESSAGE)
         return Principal(user_id=user.id, workspace_id=user.workspace_id, role=_role(user))
 
+    def session_account(self, access_token: str | None) -> Account | None:
+        """The signed-in account, or None when there is no valid session (never raises 401).
+
+        Used by `GET /auth/session`, which answers "am I signed in?" without an error status.
+        """
+        try:
+            principal = self.authenticate(access_token)
+        except AuthenticationRequired:
+            return None
+        return self.account(principal)
+
     def account(self, principal: Principal) -> Account:
         """Profile of the authenticated caller."""
         user = self._users.get(principal.user_id)

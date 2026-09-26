@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
-import { demoAccount, readyBody, stubApi } from '@/test/fake-api'
+import { readyBody, sessionOf, stubApi } from '@/test/fake-api'
 
 import { AppProviders } from './providers'
 import { createQueryClient } from './query-client'
@@ -10,7 +10,7 @@ import { routes } from './routes'
 
 function renderSignedIn(path: string) {
   stubApi({
-    'GET /api/v1/auth/me': () => Response.json(demoAccount),
+    'GET /api/v1/auth/session': sessionOf(),
     'GET /health/ready': () => Response.json(readyBody),
   })
   render(

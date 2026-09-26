@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { primaryNavigation } from '@/shared/config/navigation'
-import { demoAccount, readyBody, stubApi } from '@/test/fake-api'
+import { readyBody, sessionOf, stubApi } from '@/test/fake-api'
 
 import { AppProviders } from '../providers'
 import { createQueryClient } from '../query-client'
@@ -26,14 +26,14 @@ afterEach(() => {
 
 const signedIn = () =>
   stubApi({
-    'GET /api/v1/auth/me': () => Response.json(demoAccount),
+    'GET /api/v1/auth/session': sessionOf(),
     'GET /health/ready': () => Response.json(readyBody),
   })
 
 describe('AppShell', () => {
   it('renders every primary navigation link and the active page empty state', async () => {
     stubApi({
-      'GET /api/v1/auth/me': () => Response.json(demoAccount),
+      'GET /api/v1/auth/session': sessionOf(),
       'GET /health/ready': () => Response.json(readyBody),
     })
 
@@ -50,7 +50,7 @@ describe('AppShell', () => {
 
   it('shows the user menu with name, workspace and role, and signs out', async () => {
     const { requests } = stubApi({
-      'GET /api/v1/auth/me': () => Response.json(demoAccount),
+      'GET /api/v1/auth/session': sessionOf(),
       'GET /health/ready': () => Response.json(readyBody),
       'GET /api/v1/auth/csrf': () => Response.json({ csrf_token: 'tok' }),
       'POST /api/v1/auth/logout': () => new Response(null, { status: 204 }),

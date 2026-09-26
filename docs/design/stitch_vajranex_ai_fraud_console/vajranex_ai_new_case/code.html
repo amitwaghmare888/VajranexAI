@@ -1,0 +1,231 @@
+<!DOCTYPE html><html class="dark" lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Vajranex AI - Investigation Workspace</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            canvas: "#0B0D10",
+            surface: {
+              1: "#111418",
+              2: "#14181D",
+              3: "#1B2027"
+            },
+            border: {
+              hairline: "#22272F",
+              strong: "#2C323C"
+            },
+            text: {
+              primary: "#E6E8EB",
+              secondary: "#8B929C",
+              tertiary: "#5F6670"
+            },
+            accent: {
+              DEFAULT: "#6366F1",
+              hover: "#4F46E5",
+              subtle: "rgba(99, 102, 241, 0.12)"
+            },
+            severity: {
+              critical: "#EF4444",
+              high: "#F97316",
+              medium: "#F59E0B",
+              low: "#94A3B8",
+              confirmed: "#22C55E"
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          borderRadius: {
+            DEFAULT: "0.125rem",
+            sm: "0.25rem",
+            md: "0.375rem",
+            lg: "0.5rem",
+            xl: "0.75rem",
+            full: "9999px"
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #0B0D10;
+        color: #E6E8EB;
+        font-family: 'Inter', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #0B0D10;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #22272F;
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #333538;
+      }
+    }
+  </style>
+<meta content="web_dashboard" name="shell-type"></head>
+<body class="bg-canvas text-text-primary antialiased min-h-screen flex selection:bg-accent/25 selection:text-text-primary">
+<!-- Left Sidebar (240px width, sticky full-height) -->
+<aside class="h-screen sticky top-0 bg-surface-1 border-r border-border-hairline shrink-0 flex flex-col justify-between z-30 select-none w-60"><div class="flex flex-col w-full"><div class="h-12 w-full flex items-center px-4 gap-3 border-b border-border-hairline shrink-0"><div class="w-7 h-7 rounded-lg bg-accent/20 border border-accent/40 flex items-center justify-center shadow-sm shrink-0"><svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="4 4 12 20 20 4"></polyline></svg></div><div class="flex flex-col min-w-0"><span class="text-[12px] font-semibold text-text-primary tracking-wider uppercase leading-none truncate">VAJRANEX AI</span><span class="text-[10px] text-text-tertiary truncate leading-tight mt-0.5">Investigation workspace</span></div></div><nav class="py-3 flex flex-col gap-1 w-full px-2.5"><a class="h-8 px-2.5 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary flex items-center gap-2.5 transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">dashboard</span><span class="text-[13px] font-medium">Dashboard</span></a><a class="h-8 px-2.5 rounded-lg bg-surface-3 text-accent flex items-center gap-2.5 border-l-2 border-accent transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">folder_open</span><span class="text-[13px] font-semibold text-text-primary">Cases</span></a><a class="h-8 px-2.5 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary flex items-center gap-2.5 transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">manage_search</span><span class="text-[13px] font-medium">Quick Check</span></a><a class="h-8 px-2.5 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary flex items-center gap-2.5 transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">visibility</span><span class="text-[13px] font-medium">Watchlist</span></a><a class="h-8 px-2.5 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary flex items-center gap-2.5 transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">hub</span><span class="text-[13px] font-medium">Campaigns</span></a><a class="h-8 px-2.5 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary flex items-center gap-2.5 transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">settings</span><span class="text-[13px] font-medium">Settings</span></a></nav></div><div class="p-3 border-t border-border-hairline bg-surface-1 flex items-center gap-3 w-full"><div class="relative flex items-center justify-center shrink-0"><div class="w-8 h-8 rounded-full bg-surface-3 border border-border-hairline text-text-primary flex items-center justify-center font-mono text-[11px] font-semibold">AW</div><span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-severity-confirmed border border-surface-1"></span></div><div class="flex flex-col min-w-0 flex-1"><div class="flex items-center justify-between gap-1"><span class="text-[12px] font-medium text-text-primary truncate">Amit Waghmare</span><span class="text-[9px] uppercase font-mono px-1 py-0.5 rounded bg-surface-3 text-text-secondary border border-border-hairline shrink-0">Investigator</span></div><span class="text-[10px] text-severity-confirmed flex items-center gap-1 mt-0.5"><span class="w-1 h-1 rounded-full bg-severity-confirmed"></span>API online</span></div></div></aside>
+<!-- Right Main Area -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- Top Bar (48px, hairline bottom border, backdrop blur) -->
+<header class="h-12 sticky top-0 z-20 bg-canvas/80 backdrop-blur border-b border-border-hairline px-6 flex items-center justify-between">
+<!-- Breadcrumb -->
+<div class="flex items-center gap-2 text-[13px]"><button class="w-7 h-7 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-2 transition-colors mr-1" title="Collapse sidebar" type="button"><span class="material-symbols-outlined text-[18px]">menu_open</span></button><a class="text-text-secondary hover:text-text-primary transition-colors font-medium" href="#">Cases</a><span class="text-text-tertiary">/</span><span class="text-text-primary font-semibold text-[12px] font-sans">New case</span></div>
+<!-- Actions -->
+<div class="flex items-center gap-3">
+<!-- Search Input -->
+<div class="relative flex items-center">
+<span class="material-symbols-outlined text-[16px] text-text-tertiary absolute left-2.5 pointer-events-none">search</span>
+<input class="w-64 h-7 pl-8 pr-16 bg-surface-3 border border-border-hairline rounded-lg text-text-primary placeholder:text-text-tertiary text-[12px] focus:outline-none focus:border-accent transition-colors" placeholder="Search cases, phones, URLs..." type="text">
+<kbd class="absolute right-2 px-1.5 py-0.5 rounded bg-surface-1 border border-border-hairline text-text-tertiary font-mono text-[10px]">
+            Ctrl K
+          </kbd>
+</div>
+<div class="h-4 w-px bg-border-hairline"></div>
+<!-- Notification Bell -->
+<button class="relative w-7 h-7 flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-2 transition-colors" title="Notifications" type="button">
+<span class="material-symbols-outlined text-[18px]">notifications</span>
+<span class="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-severity-critical text-white font-mono text-[9px] font-bold flex items-center justify-center leading-none">
+            3
+          </span>
+</button>
+<!-- Theme Toggle -->
+<button class="w-7 h-7 flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-2 transition-colors" title="Switch Theme" type="button">
+<span class="material-symbols-outlined text-[18px]">dark_mode</span>
+</button>
+</div>
+</header>
+<!-- Main Content Body -->
+<main class="p-6 w-full mx-auto space-y-5 max-w-[1320px]"><div class="flex flex-col w-full pb-20">
+<div class="flex flex-col mb-5">
+<h1 class="font-headline-page text-headline-page text-text-primary">New case</h1>
+<p class="font-body-dense text-body-dense text-text-secondary mt-0.5">Add evidence, then run a multi-agent investigation.</p>
+</div>
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+<div class="xl:col-span-7 flex flex-col gap-5">
+<section class="bg-surface-1 rounded-xl p-5 border border-border-hairline shadow-sm">
+<h2 class="font-title-card text-title-card text-text-primary mb-4">Case details</h2>
+<div class="space-y-4">
+<div>
+<label class="block font-label-ui text-label-ui text-text-secondary mb-1.5" for="case-title">Case title</label>
+<input class="w-full h-8 px-3 bg-surface-3 border border-border-hairline rounded-lg text-text-primary font-body-regular text-body-regular focus:outline-none focus:border-primary transition-colors placeholder:text-text-tertiary" id="case-title" type="text" value="Fake job offer via WhatsApp, TechNova">
+</div>
+<div>
+<label class="block font-label-ui text-label-ui text-text-secondary mb-1.5" for="case-desc">Description (optional)</label>
+<textarea class="w-full p-3 bg-surface-3 border border-border-hairline rounded-lg text-text-primary font-body-regular text-body-regular focus:outline-none focus:border-primary transition-colors resize-none placeholder:text-text-tertiary leading-relaxed" id="case-desc" rows="3">Victim contacted on WhatsApp with part-time job offer claiming TechNova HR affiliation, asked for registration fee via UPI.</textarea>
+</div>
+<div>
+<label class="block font-label-ui text-label-ui text-text-secondary mb-1.5">Owner</label>
+<div class="w-full h-8 px-2.5 bg-surface-3 border border-border-hairline rounded-lg flex items-center justify-between cursor-pointer hover:bg-surface-2 transition-colors">
+<div class="flex items-center gap-2 min-w-0">
+<div class="w-5 h-5 rounded-full bg-primary-container text-on-primary font-code-tabular text-[10px] font-semibold flex items-center justify-center shrink-0">
+                  AW
+                </div>
+<span class="font-body-dense text-body-dense text-text-primary truncate">Amit Waghmare</span>
+</div>
+<span class="material-symbols-outlined text-text-tertiary text-[18px]">expand_more</span>
+</div>
+</div>
+</div>
+</section>
+<section class="bg-surface-1 rounded-xl p-5 border border-border-hairline shadow-sm">
+<h2 class="font-title-card text-title-card text-text-primary mb-4">Add evidence</h2>
+<div class="border border-dashed border-border-strong bg-surface-2 rounded-xl p-6 text-center flex flex-col items-center justify-center cursor-pointer hover:bg-surface-3/60 transition-colors">
+<div class="w-10 h-10 rounded-full bg-accent-subtle flex items-center justify-center text-primary mb-3">
+<span class="material-symbols-outlined text-[22px]">cloud_upload</span>
+</div>
+<div class="font-label-ui text-text-primary">
+            Drop evidence here or <span class="text-primary underline underline-offset-2 font-medium">browse</span>
+</div>
+<p class="font-label-uppercase text-text-tertiary mt-1.5">
+            WhatsApp export (.txt), screenshots, PDF, voice notes, URL list · up to 20 MB each
+          </p>
+</div>
+<div class="mt-4 pt-4 border-t border-border-hairline">
+<div class="flex items-center gap-1.5 mb-3">
+<button class="h-7 px-3 rounded-lg bg-surface-3 text-text-primary font-label-ui text-label-ui font-semibold flex items-center gap-1.5 border border-border-hairline" type="button">
+<span class="material-symbols-outlined text-[15px] text-primary">edit_note</span>
+              Paste text
+            </button>
+<button class="h-7 px-3 rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-2 font-label-ui text-label-ui transition-colors flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[15px]">link</span>
+              Add URLs
+            </button>
+</div>
+<textarea class="w-full p-3 bg-surface-3 border border-border-hairline rounded-lg text-text-primary font-code-regular text-code-regular focus:outline-none focus:border-primary transition-colors resize-none leading-relaxed" rows="4">Namaste Rohan ji, TechNova HR team here. We saw your resume on Naukri. Daily part-time payout Rs 2500-5000. Please complete registration form at technova-careers[.]in/offer and submit KYC fee of Rs 499 to hr.technova@okaxis to activate your investigator portal.</textarea>
+</div>
+</section>
+</div>
+<div class="xl:col-span-5">
+<section class="bg-surface-1 rounded-xl p-5 border border-border-hairline shadow-sm">
+<div class="flex items-center justify-between pb-3 border-b border-border-hairline">
+<h2 class="font-title-card text-title-card text-text-primary">Evidence · 6</h2>
+<span class="font-code-meta text-code-meta text-text-tertiary">Ingestion queue</span>
+</div>
+<div class="divide-y divide-border-hairline"><div class="py-3 flex items-start justify-between gap-3"><div class="flex items-start gap-3 min-w-0 flex-1"><div class="w-8 h-8 rounded-lg bg-surface-3 flex items-center justify-center text-text-secondary shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">description</span></div><div class="min-w-0 flex-1"><div class="font-body-dense text-body-dense text-text-primary font-medium leading-snug break-all">WhatsApp Chat with HR TechNova.txt</div><div class="flex flex-wrap items-center gap-2 mt-1"><span class="font-code-meta text-code-meta text-text-tertiary shrink-0">48 KB</span><span class="px-1.5 py-0.2 rounded bg-surface-3 text-text-secondary text-[11px] font-label-ui">WhatsApp export</span><span class="font-code-meta text-code-meta text-text-tertiary font-mono">SHA-256 a8f3…012b</span></div></div></div><div class="flex items-center gap-1 text-severity-confirmed font-label-ui text-[12px] shrink-0 pt-0.5"><span class="material-symbols-outlined text-[16px]">check_circle</span><span class="">Hashed</span></div></div><div class="py-3 flex items-start justify-between gap-3"><div class="flex items-start gap-3 min-w-0 flex-1"><div class="w-8 h-8 rounded-lg bg-surface-3 flex items-center justify-center text-text-secondary shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span></div><div class="min-w-0 flex-1"><div class="font-body-dense text-body-dense text-text-primary font-medium leading-snug break-all">offer_letter_technova.pdf</div><div class="flex flex-wrap items-center gap-2 mt-1"><span class="font-code-meta text-code-meta text-text-tertiary shrink-0">312 KB</span><span class="px-1.5 py-0.2 rounded bg-surface-3 text-text-secondary text-[11px] font-label-ui">PDF document</span><span class="font-code-meta text-code-meta text-text-tertiary font-mono">SHA-256 9f2c…b41e</span></div></div></div><div class="flex items-center gap-1 text-severity-confirmed font-label-ui text-[12px] shrink-0 pt-0.5"><span class="material-symbols-outlined text-[16px]">check_circle</span><span class="">Hashed</span></div></div><div class="py-3 flex items-start justify-between gap-3"><div class="flex items-start gap-3 min-w-0 flex-1"><div class="w-8 h-8 rounded-lg bg-surface-3 flex items-center justify-center text-text-secondary shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">image</span></div><div class="min-w-0 flex-1"><div class="font-body-dense text-body-dense text-text-primary font-medium leading-snug break-all">screenshot_payment_request.png</div><div class="flex flex-wrap items-center gap-2 mt-1"><span class="font-code-meta text-code-meta text-text-tertiary shrink-0">1.1 MB</span><span class="px-1.5 py-0.2 rounded bg-surface-3 text-text-secondary text-[11px] font-label-ui">Screenshot</span><span class="font-code-meta text-code-meta text-text-tertiary font-mono">SHA-256 c41e…89fa</span></div></div></div><div class="flex flex-col items-end gap-1 shrink-0 w-24 pt-0.5"><span class="font-code-meta text-code-meta text-primary font-medium">OCR 60%</span><div class="w-full h-1 bg-surface-3 rounded-full overflow-hidden"><div class="bg-primary h-full w-3/5 rounded-full"></div></div></div></div><div class="py-3 flex items-start justify-between gap-3"><div class="flex items-start gap-3 min-w-0 flex-1"><div class="w-8 h-8 rounded-lg bg-surface-3 flex items-center justify-center text-text-secondary shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">mic</span></div><div class="min-w-0 flex-1"><div class="font-body-dense text-body-dense text-text-primary font-medium leading-snug break-all">voice_note_hr.opus</div><div class="flex flex-wrap items-center gap-2 mt-1"><span class="font-code-meta text-code-meta text-text-tertiary shrink-0">820 KB</span><span class="px-1.5 py-0.2 rounded bg-surface-3 text-text-secondary text-[11px] font-label-ui">Voice note</span><span class="font-code-meta text-code-meta text-text-tertiary font-mono">SHA-256 3d12…90ce</span></div></div></div><div class="flex items-center gap-1 text-severity-confirmed font-label-ui text-[12px] shrink-0 pt-0.5"><span class="material-symbols-outlined text-[16px]">check_circle</span><span class="">Hashed</span></div></div><div class="py-3 flex items-start justify-between gap-3"><div class="flex items-start gap-3 min-w-0 flex-1"><div class="w-8 h-8 rounded-lg bg-surface-3 flex items-center justify-center text-text-secondary shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">language</span></div><div class="min-w-0 flex-1"><div class="font-body-dense text-body-dense text-text-primary font-medium leading-snug break-all">links.txt</div><div class="flex flex-wrap items-center gap-2 mt-1"><span class="font-code-meta text-code-meta text-text-tertiary shrink-0">1 KB</span><span class="px-1.5 py-0.2 rounded bg-surface-3 text-text-secondary text-[11px] font-label-ui">URL list · 3 URLs</span><span class="font-code-meta text-code-meta text-text-tertiary font-mono">SHA-256 7b44…e219</span></div></div></div><div class="flex items-center gap-1 text-severity-confirmed font-label-ui text-[12px] shrink-0 pt-0.5"><span class="material-symbols-outlined text-[16px]">check_circle</span><span class="">Hashed</span></div></div><div class="py-3 flex items-start justify-between gap-3"><div class="flex items-start gap-3 min-w-0 flex-1"><div class="w-8 h-8 rounded-lg bg-severity-critical/10 flex items-center justify-center text-severity-critical shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]">warning</span></div><div class="min-w-0 flex-1"><div class="font-body-dense text-body-dense text-text-primary font-medium leading-snug break-all">setup_helper.exe</div><div class="flex flex-wrap items-center gap-2 mt-1"><span class="font-code-meta text-code-meta text-text-tertiary shrink-0">2.4 MB</span><span class="px-1.5 py-0.2 rounded bg-surface-3 text-text-secondary text-[11px] font-label-ui">Executable</span></div></div></div><div class="flex items-center gap-2 shrink-0 pt-0.5"><span class="font-label-ui text-[12px] text-severity-critical font-medium">Unsupported file type</span><button class="w-6 h-6 rounded flex items-center justify-center text-text-tertiary hover:text-severity-critical hover:bg-surface-2 transition-colors" title="Remove" type="button"><span class="material-symbols-outlined text-[16px]">close</span></button></div></div></div>
+<div class="mt-4 pt-3 border-t border-border-hairline flex items-center gap-1.5 text-text-tertiary font-label-ui text-[12px]">
+<span class="material-symbols-outlined text-[16px] text-text-secondary">verified_user</span>
+<span class="">Files are hashed on upload. Originals are never modified.</span>
+</div>
+</section>
+</div>
+</div>
+<div class="fixed bottom-0 left-60 right-0 h-[52px] bg-surface-1/95 backdrop-blur-md border-t border-border-hairline px-6 flex items-center justify-between z-20">
+<div class="flex items-center gap-2 font-body-dense text-body-dense text-text-secondary">
+<span class="w-2 h-2 rounded-full bg-severity-confirmed"></span>
+<span class=""><span class="font-code-tabular font-semibold text-text-primary">5</span> valid items · <span class="font-code-tabular font-semibold text-text-primary">2.3 MB</span></span>
+</div>
+<div class="flex items-center gap-3">
+<label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+<span class="font-body-dense text-body-dense text-text-secondary">Offline mode · no external APIs</span>
+<div class="relative inline-block w-9 h-5">
+<input class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-surface-3 border border-border-hairline peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-text-secondary peer-checked:after:bg-white after:border-border-hairline after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</div>
+</label>
+</div>
+<div class="flex items-center gap-2.5">
+<button class="h-8 px-3.5 rounded-lg bg-surface-3 border border-border-hairline text-text-primary hover:bg-surface-2 font-label-ui text-label-ui font-medium transition-colors" type="button">
+        Save draft
+      </button>
+<button class="h-9 px-4 rounded-lg bg-[#6366F1] hover:bg-[#4F46E5] text-white font-label-ui text-label-ui font-semibold flex items-center gap-2 transition-colors shadow-sm" type="button"><svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg><span class="">Run investigation</span></button>
+</div>
+</div>
+</div>
+<script>
+  (function initNewCaseScreen() {
+    const titleBreadcrumb = document.querySelector('header .font-mono.font-semibold');
+    if (titleBreadcrumb) {
+      titleBreadcrumb.textContent = 'New case';
+      titleBreadcrumb.classList.remove('font-mono');
+      titleBreadcrumb.classList.add('font-sans');
+    }
+  })();
+</script></main>
+</div>
+
+
+</body></html>

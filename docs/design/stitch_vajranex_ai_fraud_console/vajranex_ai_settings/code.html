@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>VAJRANEX AI — Settings</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            canvas: "#0B0D10",
+            surface: {
+              1: "#111418",
+              2: "#14181D",
+              3: "#1B2027"
+            },
+            border: {
+              hairline: "#22272F",
+              strong: "#2C323C"
+            },
+            text: {
+              primary: "#E6E8EB",
+              secondary: "#8B929C",
+              tertiary: "#5F6670"
+            },
+            accent: {
+              DEFAULT: "#6366F1",
+              hover: "#4F46E5",
+              subtle: "rgba(99, 102, 241, 0.12)"
+            },
+            severity: {
+              critical: "#EF4444",
+              high: "#F97316",
+              medium: "#F59E0B",
+              low: "#94A3B8",
+              confirmed: "#22C55E"
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          borderRadius: {
+            DEFAULT: "0.125rem",
+            sm: "0.25rem",
+            md: "0.375rem",
+            lg: "0.5rem",
+            xl: "0.75rem",
+            full: "9999px"
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #0B0D10;
+        color: #E6E8EB;
+        font-family: 'Inter', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #0B0D10;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #22272F;
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #333538;
+      }
+    }
+  </style>
+<meta content="web_dashboard" name="shell-type"/></head>
+<body class="bg-canvas text-text-primary antialiased min-h-screen flex selection:bg-accent/25 selection:text-text-primary">
+<!-- Left Sidebar (240px width, sticky full-height) -->
+<aside class="w-[240px] h-screen sticky top-0 bg-surface-1 border-r border-border-hairline shrink-0 flex flex-col justify-between z-30 select-none">
+<div class="flex flex-col">
+<!-- Logo Header -->
+<div class="h-12 px-4 flex items-center gap-3 border-b border-border-hairline">
+<div class="w-7 h-7 rounded-lg bg-accent/20 border border-accent/40 flex items-center justify-center shrink-0 shadow-sm">
+<svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
+<polyline points="4 4 12 20 20 4"></polyline>
+</svg>
+</div>
+<div class="flex flex-col overflow-hidden leading-tight">
+<span class="text-[14px] font-semibold tracking-tight text-text-primary truncate">VAJRANEX AI</span>
+<span class="text-[12px] text-text-secondary truncate">Investigation workspace</span>
+</div>
+</div>
+<!-- Navigation -->
+<div class="p-3">
+<div class="px-2 pb-2">
+<span class="text-[11px] font-medium uppercase tracking-wider text-text-tertiary">Operations</span>
+</div>
+<nav class="flex flex-col gap-1">
+<!-- Dashboard (Active) -->
+<a class="h-8 px-2.5 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors flex items-center gap-2.5" href="#"><span class="material-symbols-outlined text-[18px] text-text-secondary">dashboard</span><span class="text-[13px]">Dashboard</span></a>
+<!-- Cases -->
+<a class="h-8 px-2.5 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors flex items-center gap-2.5" href="#">
+<span class="material-symbols-outlined text-[18px] text-text-secondary">folder_open</span>
+<span class="text-[13px]">Cases</span>
+</a>
+<!-- Quick Check -->
+<a class="h-8 px-2.5 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors flex items-center gap-2.5" href="#">
+<span class="material-symbols-outlined text-[18px] text-text-secondary">manage_search</span>
+<span class="text-[13px]">Quick Check</span>
+</a>
+<!-- Watchlist -->
+<a class="h-8 px-2.5 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors flex items-center gap-2.5" href="#">
+<span class="material-symbols-outlined text-[18px] text-text-secondary">visibility</span>
+<span class="text-[13px]">Watchlist</span>
+</a>
+<!-- Campaigns -->
+<a class="h-8 px-2.5 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors flex items-center gap-2.5" href="#"><span class="material-symbols-outlined text-[18px] text-text-secondary">hub</span><span class="text-[13px]">Campaigns</span></a>
+<!-- Settings -->
+<a class="h-8 px-2.5 rounded-lg bg-surface-3 text-text-primary font-medium flex items-center gap-2.5 relative border-l-2 border-accent transition-colors" href="#"><span class="material-symbols-outlined text-[18px] text-accent">settings</span><span class="text-[13px]">Settings</span></a>
+</nav>
+</div>
+</div>
+<!-- Sidebar Footer -->
+<div class="p-3 border-t border-border-hairline bg-surface-1 flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0">
+<div class="w-7 h-7 rounded-full bg-surface-3 border border-border-hairline text-text-primary flex items-center justify-center font-mono text-[11px] font-semibold shrink-0">
+            AW
+          </div>
+<span class="text-[12px] font-medium text-text-primary truncate">Amit Waghmare</span>
+</div>
+<span class="px-1.5 py-0.5 rounded border border-border-hairline bg-surface-3 font-mono text-[10px] text-text-secondary shrink-0">
+          Investigator
+        </span>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-border-hairline/60">
+<div class="flex items-center gap-1.5">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-severity-confirmed opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-severity-confirmed"></span>
+</span>
+<span class="text-[12px] text-text-secondary font-sans">API online</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Right Main Area -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- Top Bar (48px, hairline bottom border, backdrop blur) -->
+<header class="h-12 sticky top-0 z-20 bg-canvas/80 backdrop-blur border-b border-border-hairline px-6 flex items-center justify-between">
+<!-- Breadcrumb -->
+<div class="flex items-center gap-2 text-[13px]"><button class="w-7 h-7 -ml-2 mr-1 flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-2 transition-colors" title="Collapse sidebar Ctrl B" type="button"><span class="material-symbols-outlined text-[18px]">dock_to_left</span></button><span class="text-text-secondary font-medium">Workspace</span><span class="text-text-tertiary">/</span><span class="text-text-primary font-semibold">Settings</span></div>
+<!-- Actions -->
+<div class="flex items-center gap-3">
+<!-- Search Input -->
+<div class="relative flex items-center">
+<span class="material-symbols-outlined text-[16px] text-text-tertiary absolute left-2.5 pointer-events-none">search</span>
+<input class="w-64 h-7 pl-8 pr-16 bg-surface-3 border border-border-hairline rounded-lg text-text-primary placeholder:text-text-tertiary text-[12px] focus:outline-none focus:border-accent transition-colors" placeholder="Search cases, phones, URLs..." type="text"/>
+<kbd class="absolute right-2 px-1.5 py-0.5 rounded bg-surface-1 border border-border-hairline text-text-tertiary font-mono text-[10px]">
+            Ctrl K
+          </kbd>
+</div>
+<div class="h-4 w-px bg-border-hairline"></div>
+<!-- Notification Bell -->
+<button class="relative w-7 h-7 flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-2 transition-colors" title="Notifications" type="button">
+<span class="material-symbols-outlined text-[18px]">notifications</span>
+<span class="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-severity-critical text-white font-mono text-[9px] font-bold flex items-center justify-center leading-none">
+            3
+          </span>
+</button>
+<!-- Theme Toggle -->
+<button class="w-7 h-7 flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-2 transition-colors" title="Switch Theme" type="button">
+<span class="material-symbols-outlined text-[18px]">dark_mode</span>
+</button>
+</div>
+</header>
+<!-- Main Content Body -->
+<main class="p-6 max-w-[1440px] w-full mx-auto space-y-5"><div class="flex flex-col w-full space-y-5 max-w-[1200px] mx-auto"><div class="space-y-1 pb-4 border-b border-border-hairline"><h1 class="text-[20px] font-semibold text-text-primary tracking-tight leading-7">Settings</h1></div><div class="flex flex-col md:flex-row gap-6 items-start"><div class="w-full md:w-[200px] shrink-0 flex flex-col gap-1 select-none"><a class="h-8 px-2.5 rounded-md text-[13px] font-medium text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors flex items-center" href="#">Profile</a><a class="h-8 px-2.5 rounded-md text-[13px] font-medium text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors flex items-center" href="#">Workspace</a><a class="h-8 px-2.5 rounded-md text-[13px] font-medium bg-[#1B2027] text-text-primary flex items-center border-l-2 border-accent transition-colors" href="#">Integrations</a><a class="h-8 px-2.5 rounded-md text-[13px] font-medium text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors flex items-center" href="#">Offline mode</a><a class="h-8 px-2.5 rounded-md text-[13px] font-medium text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors flex items-center" href="#">Usage</a><a class="h-8 px-2.5 rounded-md text-[13px] font-medium text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors flex items-center" href="#">System health</a><a class="h-8 px-2.5 rounded-md text-[13px] font-medium text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors flex items-center" href="#">Security</a></div><div class="flex-1 max-w-[840px] w-full space-y-4"><div class="p-5 rounded-xl bg-surface-1 border border-border-hairline flex flex-col gap-4"><h2 class="text-[16px] font-semibold text-text-primary leading-tight">AI gateway</h2><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="flex items-center gap-3"><span class="text-[14px] font-medium text-text-primary">OmniRoute</span><span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-severity-confirmed"><span class="w-1.5 h-1.5 rounded-full bg-severity-confirmed"></span>Connected</span><span class="text-[13px] font-mono text-text-secondary">localhost:20128</span></div><button class="h-8 px-3 rounded-lg bg-[#1B2027] border border-border-hairline text-[13px] font-medium text-text-primary hover:bg-surface-2 transition-colors self-start sm:self-center shrink-0" type="button">Test connection</button></div></div><div class="p-5 rounded-xl bg-surface-1 border border-border-hairline flex flex-col gap-4"><h2 class="text-[16px] font-semibold text-text-primary leading-tight">Decision model</h2><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3"><span class="text-[14px] font-medium text-text-primary">Laya multilingual</span><span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-severity-confirmed"><span class="w-1.5 h-1.5 rounded-full bg-severity-confirmed"></span>Loaded</span><span class="text-[13px] text-text-secondary">Runs locally · no data leaves this machine</span></div><span class="px-2 py-0.5 rounded border border-accent/40 bg-accent/10 text-accent font-mono text-[12px] font-medium self-start sm:self-center shrink-0">Calibrated</span></div></div><div class="p-5 rounded-xl bg-surface-1 border border-border-hairline flex flex-col gap-4"><h2 class="text-[16px] font-semibold text-text-primary leading-tight">Threat intelligence sources</h2><div class="flex flex-col divide-y divide-border-hairline"><div class="h-10 flex items-center justify-between gap-2"><div class="flex items-center gap-3 min-w-0"><span class="text-[13px] font-medium text-text-primary">VirusTotal</span><span class="text-text-tertiary text-[12px]">·</span><span class="text-[12px] font-mono text-text-secondary">••••••••3f9a</span><span class="text-text-tertiary text-[12px]">·</span><span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-severity-confirmed"><span class="w-1.5 h-1.5 rounded-full bg-severity-confirmed"></span>Connected</span></div><span class="text-[12px] font-mono text-text-secondary shrink-0">42 of 500 today</span></div><div class="h-10 flex items-center justify-between gap-2"><div class="flex items-center gap-3 min-w-0"><span class="text-[13px] font-medium text-text-primary">Google Safe Browsing</span><span class="text-text-tertiary text-[12px]">·</span><span class="text-[12px] font-mono text-text-secondary">••••••••81bc</span><span class="text-text-tertiary text-[12px]">·</span><span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-severity-confirmed"><span class="w-1.5 h-1.5 rounded-full bg-severity-confirmed"></span>Connected</span></div><span class="text-[12px] font-mono text-text-secondary shrink-0">118 today</span></div><div class="h-10 flex items-center justify-between gap-2"><div class="flex items-center gap-3 min-w-0"><span class="text-[13px] font-medium text-text-primary">URLhaus</span><span class="text-text-tertiary text-[12px]">·</span><span class="text-[12px] font-mono text-text-secondary">••••••••e421</span><span class="text-text-tertiary text-[12px]">·</span><span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-severity-confirmed"><span class="w-1.5 h-1.5 rounded-full bg-severity-confirmed"></span>Connected</span></div><span class="text-[12px] font-mono text-text-secondary shrink-0">37 today</span></div><div class="h-10 flex items-center justify-between gap-2"><div class="flex items-center gap-3 min-w-0"><span class="text-[13px] font-medium text-text-primary">AbuseIPDB</span><span class="text-text-tertiary text-[12px]">·</span><span class="text-[12px] font-mono text-text-secondary">••••••••990d</span><span class="text-text-tertiary text-[12px]">·</span><span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-severity-medium"><span class="w-1.5 h-1.5 rounded-full bg-severity-medium"></span>Rate limited</span></div><span class="text-[12px] font-mono text-text-secondary shrink-0">1000 of 1000 today</span></div><div class="h-10 flex items-center justify-between gap-2"><div class="flex items-center gap-3 min-w-0"><span class="text-[13px] font-medium text-text-primary">IPQualityScore</span><span class="text-text-tertiary text-[12px]">·</span><span class="text-[12px] font-mono text-text-tertiary">Not configured</span><span class="text-text-tertiary text-[12px]">·</span><span class="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-tertiary"><span class="w-1.5 h-1.5 rounded-full bg-[#94A3B8]"></span>Not configured</span></div><button class="h-7 px-2.5 rounded bg-[#1B2027] border border-border-hairline text-[12px] font-medium text-text-primary hover:bg-surface-2 transition-colors shrink-0" type="button">Add key</button></div></div><div class="pt-2 border-t border-border-hairline flex items-center gap-1.5 text-[12px] text-text-tertiary"><span class="material-symbols-outlined text-[15px]">lock</span><span>API keys are stored on the server only and are never shown in full.</span></div></div><div class="p-5 rounded-xl bg-surface-1 border border-border-hairline flex items-center justify-between gap-4"><div class="space-y-0.5 min-w-0"><h2 class="text-[16px] font-semibold text-text-primary leading-tight">Offline mode</h2><p class="text-[13px] text-text-secondary">Run investigations using only local models and cached results.</p></div><button aria-checked="false" class="w-11 h-6 rounded-full bg-[#1B2027] border border-border-hairline relative p-0.5 shrink-0 transition-colors cursor-pointer" role="switch" type="button"><span class="w-4 h-4 rounded-full bg-[#8B929C] block transition-transform"></span></button></div></div></div></div></main>
+</div>
+</body></html>

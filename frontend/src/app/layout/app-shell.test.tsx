@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { primaryNavigation } from '@/shared/config/navigation'
 import { demoAccount, readyBody, stubApi } from '@/test/fake-api'
@@ -19,6 +19,16 @@ function renderAt(path: string) {
   )
   return router
 }
+
+afterEach(() => {
+  window.localStorage.clear()
+})
+
+const signedIn = () =>
+  stubApi({
+    'GET /api/v1/auth/me': () => Response.json(demoAccount),
+    'GET /health/ready': () => Response.json(readyBody),
+  })
 
 describe('AppShell', () => {
   it('renders every primary navigation link and the active page empty state', async () => {
@@ -49,7 +59,7 @@ describe('AppShell', () => {
     const user = userEvent.setup()
 
     const trigger = await screen.findByRole('button', { name: 'Account menu for Asha Rao' })
-    expect(trigger).toHaveTextContent('Asha RaoInvestigatorCyber Cell Navi Mumbai')
+    expect(trigger).toHaveTextContent('Asha RaoInvestigator')
     await user.click(trigger)
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
 
@@ -57,5 +67,51 @@ describe('AppShell', () => {
     expect(router.state.location.pathname).toBe('/sign-in')
     const logout = requests.find((r) => new URL(r.url).pathname === '/api/v1/auth/logout')
     expect(logout?.headers.get('X-CSRF-Token')).toBe('tok')
+  })
+
+  it('collapses the sidebar to the icon rail and remembers the choice', async () => {
+    signedIn()
+    const user = userEvent.setup()
+    const first = renderAt('/dashboard')
+
+    await user.click(await screen.findByRole('button', { name: 'Toggle sidebar' }))
+
+    expect(document.querySelector('[data-slot="sidebar"]')).toHaveAttribute(
+      'data-state',
+      'collapsed',
+    )
+    expect(window.localStorage.getItem('vajranex-sidebar-open')).toBe('false')
+    first.dispose()
+
+    renderAt('/dashboard')
+    await screen.findByRole('navigation', { name: 'Primary' })
+    expect([...document.querySelectorAll('[data-slot="sidebar"]')].at(-1)).toHaveAttribute(
+      'data-state',
+      'collapsed',
+    )
+  })
+
+  it('opens the command palette from the search field with every destination', async () => {
+    signedIn()
+    const user = userEvent.setup()
+    renderAt('/dashboard')
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Search cases, phones and URLs (Ctrl K)' }),
+    )
+
+    const palette = within(await screen.findByRole('dialog'))
+    for (const item of primaryNavigation) {
+      expect(palette.getByRole('option', { name: item.title })).toBeInTheDocument()
+    }
+    expect(palette.getByRole('option', { name: /Toggle sidebar/ })).toBeInTheDocument()
+  })
+
+  it('routes to the Campaigns placeholder', async () => {
+    signedIn()
+    renderAt('/campaigns')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Campaigns' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No campaigns detected yet' })).toBeInTheDocument()
   })
 })

@@ -64,29 +64,26 @@ export function UserMenu() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
-              size="lg"
-              tooltip={`${account.name} · ${account.workspace.name}`}
+              tooltip={`${account.name} · ${role}`}
               aria-label={`Account menu for ${account.name}`}
-              className="data-[state=open]:bg-sidebar-accent"
+              className="h-10 data-[state=open]:bg-sidebar-accent"
             >
               <span
                 aria-hidden
-                className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-xs font-medium"
+                className="flex size-7 shrink-0 items-center justify-center rounded-full border bg-surface-3 text-[11px] font-semibold text-foreground"
               >
                 {initials(account.name)}
               </span>
-              <span className="grid min-w-0 flex-1 text-left leading-tight">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate text-sm font-medium">{account.name}</span>
-                  <span className="shrink-0 rounded-sm border px-1 text-[10px] leading-4 font-medium text-muted-foreground">
-                    {role}
-                  </span>
-                </span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {account.workspace.name}
+              <span className="flex min-w-0 flex-1 items-center gap-2 group-data-[collapsible=icon]:hidden">
+                <span className="truncate text-sm font-medium text-foreground">{account.name}</span>
+                <span className="shrink-0 rounded-md border bg-surface-2 px-1.5 font-mono text-[11px] leading-4.5 text-muted-foreground">
+                  {role}
                 </span>
               </span>
-              <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" aria-hidden />
+              <ChevronsUpDown
+                className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden"
+                aria-hidden
+              />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent

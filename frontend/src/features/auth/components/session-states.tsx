@@ -11,11 +11,11 @@ export function SessionSkeleton() {
       aria-busy="true"
       aria-label="Loading your session"
     >
-      <div className="hidden w-64 shrink-0 flex-col gap-3 border-r bg-sidebar p-3 md:flex">
-        <Skeleton className="h-10 w-full" />
-        <div className="mt-4 space-y-2">
+      <div className="hidden w-60 shrink-0 flex-col gap-3 border-r bg-sidebar p-2 md:flex">
+        <Skeleton className="h-8 w-full" />
+        <div className="mt-4 space-y-1.5">
           {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} className="h-7 w-full" />
+            <Skeleton key={index} className="h-8 w-full" />
           ))}
         </div>
         <Skeleton className="mt-auto h-10 w-full" />
@@ -24,7 +24,7 @@ export function SessionSkeleton() {
         <div className="flex h-12 items-center border-b px-4">
           <Skeleton className="h-4 w-40" />
         </div>
-        <div className="mx-auto max-w-6xl space-y-4 px-6 py-6">
+        <div className="mx-auto max-w-300 space-y-4 px-6 py-6">
           <Skeleton className="h-7 w-48" />
           <Skeleton className="h-4 w-96 max-w-full" />
           <Skeleton className="h-64 w-full" />
@@ -39,7 +39,7 @@ export function SessionError({ onRetry, retrying }: { onRetry: () => void; retry
   return (
     <div className="flex min-h-svh items-center justify-center bg-background px-6">
       <section className="max-w-sm text-center" aria-labelledby="session-error-title">
-        <div className="mx-auto mb-4 flex size-10 items-center justify-center rounded-lg border bg-muted text-muted-foreground">
+        <div className="mx-auto mb-4 flex size-10 items-center justify-center rounded-lg border bg-surface-2 text-muted-foreground">
           <ServerCrash className="size-5" aria-hidden />
         </div>
         <h1 id="session-error-title" className="text-base font-medium">

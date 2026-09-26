@@ -2,6 +2,7 @@ import {
   Eye,
   FolderOpen,
   LayoutDashboard,
+  Network,
   ScanSearch,
   Settings,
   type LucideIcon,
@@ -26,5 +27,11 @@ export const primaryNavigation: readonly NavItem[] = [
     keywords: ['scan', 'message', 'url'],
   },
   { title: 'Watchlist', path: '/watchlist', icon: Eye, keywords: ['identifiers', 'flagged'] },
+  {
+    title: 'Campaigns',
+    path: '/campaigns',
+    icon: Network,
+    keywords: ['clusters', 'linked cases', 'shared identifiers'],
+  },
   { title: 'Settings', path: '/settings', icon: Settings, keywords: ['health', 'integrations'] },
 ]

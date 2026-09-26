@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router'
 
-import { UserMenu } from '@/features/auth'
+import { useMe, UserMenu } from '@/features/auth'
 import { ApiStatusIndicator } from '@/features/system-status'
 import { primaryNavigation } from '@/shared/config/navigation'
 import {
@@ -21,24 +21,31 @@ function isActivePath(current: string, target: string): boolean {
   return current === target || current.startsWith(`${target}/`)
 }
 
-/** Collapsible (icon rail) primary navigation. Ctrl+B toggles it. */
+/** Primary navigation: 240px, or a 56px icon rail with tooltips (Ctrl+B). */
 export function AppSidebar() {
   const { pathname } = useLocation()
+  const { data: account } = useMe()
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="h-12 justify-center border-b px-2 py-0 group-data-[collapsible=icon]:px-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild tooltip="VAJRANEX AI">
-              <Link to="/dashboard">
-                <span className="flex aspect-square size-8 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
+            <SidebarMenuButton
+              asChild
+              tooltip="VAJRANEX AI"
+              className="h-10 hover:bg-transparent group-data-[collapsible=icon]:hover:bg-surface-2"
+            >
+              <Link to="/dashboard" aria-label="VAJRANEX AI, go to dashboard">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]">
                   V
                 </span>
-                <span className="grid flex-1 text-left leading-tight">
-                  <span className="truncate text-sm font-semibold tracking-tight">VAJRANEX AI</span>
+                <span className="grid min-w-0 flex-1 text-left leading-tight">
+                  <span className="truncate text-sm font-semibold text-foreground">
+                    VAJRANEX AI
+                  </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    Investigation workspace
+                    {account?.workspace.name ?? 'Investigation workspace'}
                   </span>
                 </span>
               </Link>
@@ -49,10 +56,12 @@ export function AppSidebar() {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[11px] font-medium tracking-[0.04em] text-muted-foreground uppercase">
+            Workspace
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <nav aria-label="Primary">
-              <SidebarMenu>
+              <SidebarMenu className="gap-0.5">
                 {primaryNavigation.map(({ title, path, icon: Icon }) => {
                   const active = isActivePath(pathname, path)
                   return (
@@ -72,9 +81,9 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter>
-        <ApiStatusIndicator />
+      <SidebarFooter className="gap-1 border-t">
         <UserMenu />
+        <ApiStatusIndicator />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

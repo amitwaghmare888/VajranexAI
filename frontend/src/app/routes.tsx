@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, type RouteObject } from 'react-router'
 
 import { RequireAuth } from '@/features/auth'
+import { CampaignsPage } from '@/pages/campaigns-page'
 import { CasesPage } from '@/pages/cases-page'
 import { DashboardPage } from '@/pages/dashboard-page'
 import { NotFoundPage } from '@/pages/not-found-page'
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
           page('cases', 'Cases', <CasesPage />),
           page('quick-check', 'Quick Check', <QuickCheckPage />),
           page('watchlist', 'Watchlist', <WatchlistPage />),
+          page('campaigns', 'Campaigns', <CampaignsPage />),
           page('settings', 'Settings', <SettingsPage />),
           page('*', 'Not found', <NotFoundPage />),
         ],

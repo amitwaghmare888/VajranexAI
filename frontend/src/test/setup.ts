@@ -22,6 +22,11 @@ if (typeof globalThis.ResizeObserver !== 'function') {
   }
 }
 
+// jsdom does not implement scrollIntoView; cmdk scrolls the selected command into view.
+if (typeof Element.prototype.scrollIntoView !== 'function') {
+  Element.prototype.scrollIntoView = () => undefined
+}
+
 // jsdom does not implement matchMedia; the sidebar's mobile breakpoint hook needs it.
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {

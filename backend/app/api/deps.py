@@ -13,7 +13,10 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.errors import PermissionDenied
 from app.core.security import CsrfTokens, PasswordHasher, TokenCodec
+from app.decide.service import DecisionService
 from app.infra.database import DatabaseProbe
+from app.infra.llm import LlmClient
+from app.infra.llm_probe import LlmGatewayProbe
 from app.infra.rate_limit import SlidingWindowRateLimiter
 from app.repositories.models import Role
 from app.services.audit_service import AuditService
@@ -58,9 +61,27 @@ def get_csrf_tokens(request: Request) -> CsrfTokens:
     return csrf
 
 
-def get_health_service(engine: Annotated[Engine, Depends(get_engine)]) -> HealthService:
-    """Build the health service with a real database probe."""
-    return HealthService(database=DatabaseProbe(engine))
+def get_llm_client(request: Request) -> LlmClient:
+    """Process-wide OmniRoute client (created in the lifespan; disabled in offline mode)."""
+    llm: LlmClient = request.app.state.llm_client
+    return llm
+
+
+def get_decision_service(request: Request) -> DecisionService:
+    """Process-wide decision layer (rules, Laya or LLM, chosen by DECIDE_BACKEND)."""
+    decisions: DecisionService = request.app.state.decision_service
+    return decisions
+
+
+def get_health_service(
+    request: Request, engine: Annotated[Engine, Depends(get_engine)]
+) -> HealthService:
+    """Build the health service with the database probe and the optional dependency checks."""
+    probe: LlmGatewayProbe = request.app.state.llm_probe
+    decisions: DecisionService = request.app.state.decision_service
+    return HealthService(
+        database=DatabaseProbe(engine), llm_gateway=probe, decision=decisions.status
+    )
 
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -69,6 +90,8 @@ ClockDep = Annotated[Clock, Depends(get_clock)]
 ClientIpDep = Annotated[str | None, Depends(get_client_ip)]
 CsrfTokensDep = Annotated[CsrfTokens, Depends(get_csrf_tokens)]
 HealthServiceDep = Annotated[HealthService, Depends(get_health_service)]
+LlmClientDep = Annotated[LlmClient, Depends(get_llm_client)]
+DecisionServiceDep = Annotated[DecisionService, Depends(get_decision_service)]
 
 
 def get_token_service(

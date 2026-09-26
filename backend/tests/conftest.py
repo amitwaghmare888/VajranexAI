@@ -7,9 +7,13 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlmodel import SQLModel
 
 from app.core.config import Settings
+from app.infra.cache import ResponseCache
+from app.infra.database import create_db_engine
 from app.main import create_app
+from app.repositories import models  # noqa: F401 - registers the tables
 
 TEST_JWT_SECRET = "test-secret-" + "x" * 40
 
@@ -37,6 +41,9 @@ def settings(tmp_path: Path) -> Settings:
         log_format="console",
         database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
         jwt_secret=TEST_JWT_SECRET,
+        # Offline, whatever the developer's environment says: tests never call a real gateway.
+        llm_enabled=False,
+        decide_backend="rules",
     )
 
 
@@ -55,3 +62,12 @@ def client(app: FastAPI) -> Iterator[TestClient]:
     """Test client with the app lifespan (startup/shutdown) running."""
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def response_cache(tmp_path: Path) -> Iterator[ResponseCache]:
+    """A response cache on its own temporary SQLite database (tables created from the models)."""
+    engine = create_db_engine(f"sqlite:///{(tmp_path / 'cache.db').as_posix()}")
+    SQLModel.metadata.create_all(engine)
+    yield ResponseCache(engine)
+    engine.dispose()

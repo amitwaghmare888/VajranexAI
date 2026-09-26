@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.tools.pii_mask import mask, unmask
+from app.tools.pii_mask import mask, unmask, unmask_json
 
 HINDI = "आपका खाता 123456789012 बंद हो जाएगा, तुरंत +91 98765 43210 पर कॉल करें। ईमेल: support@example.in"
 HINGLISH = "KYC pending hai, turant 98765 43210 par call karo, paise rahul.k@okaxis pe bhejo"
@@ -113,3 +113,13 @@ def test_round_trip_is_exact(text: str) -> None:
     result = mask(text)
 
     assert unmask(result.text, result.mapping) == text
+
+
+def test_unmask_json_restores_strings_in_nested_structures() -> None:
+    mapping = {"<PHONE_1>": "+91 98765 43210"}
+    tree = {"a": ["call <PHONE_1>", 3, None], "b": {"c": "<PHONE_1>", "d": True}}
+
+    assert unmask_json(tree, mapping) == {
+        "a": ["call +91 98765 43210", 3, None],
+        "b": {"c": "+91 98765 43210", "d": True},
+    }

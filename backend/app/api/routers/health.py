@@ -19,16 +19,21 @@ def live(service: HealthServiceDep, response: Response) -> LiveResponse:
 
 
 @router.get("/ready", response_model_exclude_none=True)
-def ready(service: HealthServiceDep, response: Response) -> ReadyResponse:
-    """Return 200 when all dependencies are reachable, otherwise 503 with per-check detail."""
+async def ready(service: HealthServiceDep, response: Response) -> ReadyResponse:
+    """Return 200 when required dependencies are reachable, otherwise 503 with per-check detail.
+
+    Optional checks (LLM gateway, decision model) are reported but never cause a 503.
+    """
     response.headers.update(_NO_STORE)
-    report = service.readiness()
+    report = await service.readiness()
     if not report.is_ready:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return ReadyResponse(
         status="ready" if report.is_ready else "not_ready",
         checks={
-            name: ComponentCheckOut(status=check.status, detail=check.detail)
+            name: ComponentCheckOut(
+                status=check.status, detail=check.detail, optional=check.optional or None
+            )
             for name, check in report.checks.items()
         },
     )

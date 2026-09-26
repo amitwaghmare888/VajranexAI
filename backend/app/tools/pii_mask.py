@@ -13,7 +13,7 @@ The same matched text always gets the same placeholder, so `unmask(*mask(t)) == 
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 import phonenumbers
 
@@ -66,6 +66,17 @@ def mask(text: str) -> MaskResult:
 def unmask(text: str, mapping: dict[str, str]) -> str:
     """Restore placeholders from `mapping`; unknown placeholder-like tokens are left as they are."""
     return PLACEHOLDER_RE.sub(lambda m: mapping.get(m.group(0), m.group(0)), text)
+
+
+def unmask_json(node: Any, mapping: dict[str, str]) -> Any:
+    """`unmask` every string inside a JSON-like tree of dicts, lists and scalars."""
+    if isinstance(node, str):
+        return unmask(node, mapping)
+    if isinstance(node, list):
+        return [unmask_json(item, mapping) for item in node]
+    if isinstance(node, dict):
+        return {key: unmask_json(item, mapping) for key, item in node.items()}
+    return node
 
 
 def _luhn_valid(digits: str) -> bool:

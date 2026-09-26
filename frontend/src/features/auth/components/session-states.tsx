@@ -1,6 +1,7 @@
 import { RotateCw, ServerCrash } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
+import { LogoMark } from '@/shared/ui/logo-mark'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 /** Shown while `/auth/me` resolves: the shape of the app shell, no blank screen. */
@@ -12,7 +13,10 @@ export function SessionSkeleton() {
       aria-label="Loading your session"
     >
       <div className="hidden w-60 shrink-0 flex-col gap-3 border-r bg-sidebar p-2 md:flex">
-        <Skeleton className="h-8 w-full" />
+        <div className="flex h-8 items-center gap-2.5 px-2">
+          <LogoMark size={28} decorative />
+          <Skeleton className="h-4 flex-1" />
+        </div>
         <div className="mt-4 space-y-1.5">
           {Array.from({ length: 5 }, (_, index) => (
             <Skeleton key={index} className="h-8 w-full" />

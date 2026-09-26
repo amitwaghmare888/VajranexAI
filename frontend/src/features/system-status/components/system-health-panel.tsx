@@ -6,7 +6,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 import { useReadiness } from '../api'
 
-const CHECK_LABEL: Record<string, string> = { database: 'Provenance database' }
+import { HealthCheckRow } from './health-check-row'
 
 /** Per-dependency readiness list with loading, error and success states. */
 export function SystemHealthPanel() {
@@ -20,7 +20,7 @@ export function SystemHealthPanel() {
             System health
           </h2>
           <p className="text-[13px] text-muted-foreground">
-            Live readiness of backend dependencies.
+            Live readiness of backend dependencies. Optional ones never block the app.
           </p>
         </div>
         <Button
@@ -58,23 +58,7 @@ export function SystemHealthPanel() {
       ) : (
         <ul className="divide-y">
           {Object.entries(data.checks).map(([name, check]) => (
-            <li key={name} className="flex items-center justify-between px-5 py-3 text-sm">
-              <span>{CHECK_LABEL[name] ?? name}</span>
-              <span className="flex items-center gap-2">
-                <span
-                  aria-hidden
-                  className={cn(
-                    'size-2 rounded-full',
-                    check.status === 'ok' ? 'bg-status-online' : 'bg-status-offline',
-                  )}
-                />
-                <span className="text-xs text-muted-foreground">
-                  {check.status === 'ok'
-                    ? 'Operational'
-                    : `Failing${check.detail ? `: ${check.detail}` : ''}`}
-                </span>
-              </span>
-            </li>
+            <HealthCheckRow key={name} name={name} check={check} />
           ))}
         </ul>
       )}

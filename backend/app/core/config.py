@@ -71,6 +71,24 @@ class Settings(BaseSettings):
     demo_user_name: str = "Demo Investigator"
     demo_user_password: SecretStr = SecretStr("")
 
+    # LLM gateway (OmniRoute, OpenAI-compatible). Disabled means offline mode: every LLM feature
+    # falls back to rules and local models. See the free-tier-llm skill.
+    llm_enabled: bool = False
+    llm_base_url: str = "http://localhost:20128/v1"
+    llm_api_key: SecretStr = SecretStr("")
+    llm_extract_combo: str = "vx-extract"
+    llm_narrate_combo: str = "vx-narrate"
+    llm_timeout_seconds: float = Field(default=45.0, gt=0, le=300)
+    llm_max_concurrency: int = Field(default=3, ge=1, le=16)
+
+    # Decision layer (typed choice/score/noul answers). `rules` needs no model and is the
+    # default; `laya` loads the checkpoint at startup (needs the `ml` dependency group).
+    decide_backend: Literal["laya", "rules", "llm"] = "rules"
+    laya_checkpoint: str = "convaiinnovations/laya-multilingual"
+    # Hugging Face commit of the checkpoint; pinned so answers do not change underneath us.
+    laya_revision: str = "e4e9ddf21a7b1903b7acffd8814ad4307bf63a67"
+    laya_device: Literal["cpu", "cuda"] = "cpu"
+
     @property
     def cookie_secure(self) -> bool:
         """Auth cookies carry the `Secure` flag in production (HTTPS only)."""

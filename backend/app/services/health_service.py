@@ -1,9 +1,13 @@
 """Liveness and readiness use cases."""
 
+import asyncio
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
-CheckStatus = Literal["ok", "fail"]
+from app.decide.service import DecisionStatus
+from app.infra.llm_probe import ProbeResult
+
+CheckStatus = Literal["ok", "fail", "disabled", "unavailable"]
 
 
 class DatabasePinger(Protocol):
@@ -14,46 +18,88 @@ class DatabasePinger(Protocol):
         ...
 
 
+class GatewayProber(Protocol):
+    """Anything that reports LLM gateway status (see `app.infra.llm_probe.LlmGatewayProbe`)."""
+
+    async def check(self) -> ProbeResult: ...
+
+
 @dataclass(frozen=True, slots=True)
 class ComponentCheck:
-    """Outcome of one readiness check."""
+    """Outcome of one readiness check. Optional checks never make the app not ready."""
 
     status: CheckStatus
     detail: str | None = None
+    optional: bool = False
 
 
 @dataclass(frozen=True, slots=True)
 class ReadinessReport:
-    """Aggregated readiness: ready only when every component check passed."""
+    """Aggregated readiness: ready when every required check passed."""
 
     checks: dict[str, ComponentCheck] = field(default_factory=dict)
 
     @property
     def is_ready(self) -> bool:
-        """True when all checks report `ok`."""
-        return all(check.status == "ok" for check in self.checks.values())
+        """True when all required checks report `ok`; optional ones are informational."""
+        return all(check.status == "ok" for check in self.checks.values() if not check.optional)
 
 
 class HealthService:
-    """Answers "is the process alive" and "can it serve traffic"."""
+    """Answers "is the process alive" and "can it serve traffic".
 
-    def __init__(self, database: DatabasePinger) -> None:
+    Args:
+        database: Required: the provenance database.
+        llm_gateway: Optional: OmniRoute. Offline mode is a supported state, so it never fails
+            readiness.
+        decision: Optional: status of the decision layer (rules, Laya or LLM).
+    """
+
+    def __init__(
+        self,
+        database: DatabasePinger,
+        llm_gateway: GatewayProber | None = None,
+        decision: DecisionStatus | None = None,
+    ) -> None:
         self._database = database
+        self._llm_gateway = llm_gateway
+        self._decision = decision
 
     def is_alive(self) -> bool:
         """Liveness never touches dependencies: reaching this code means the process is up."""
         return True
 
-    def readiness(self) -> ReadinessReport:
-        """Check every dependency the API needs to serve requests.
-
-        Neo4j, the decision model and OmniRoute join this list in later sprints; the app must
-        stay usable offline, so optional dependencies will report without failing readiness.
-        """
-        db_error = self._database.ping()
-        database = (
-            ComponentCheck(status="ok")
+    async def readiness(self) -> ReadinessReport:
+        """Check the database (required) and report optional dependencies alongside."""
+        db_error = await asyncio.to_thread(self._database.ping)
+        checks = {
+            "database": ComponentCheck(status="ok")
             if db_error is None
             else ComponentCheck(status="fail", detail=db_error)
-        )
-        return ReadinessReport(checks={"database": database})
+        }
+        gateway: ProbeResult | None = None
+        if self._llm_gateway is not None:
+            gateway = await self._llm_gateway.check()
+            checks["llm_gateway"] = ComponentCheck(gateway.status, gateway.detail, optional=True)
+        if self._decision is not None:
+            checks["decision_model"] = decision_check(self._decision, gateway)
+        return ReadinessReport(checks=checks)
+
+
+def decision_check(status: DecisionStatus, gateway: ProbeResult | None) -> ComponentCheck:
+    """Readiness of the configured decision backend; rules is always there, so it is `disabled`."""
+    if status.configured == "rules":
+        return ComponentCheck("disabled", "rules backend (no model configured)", optional=True)
+    if status.configured == "laya":
+        if status.active == "laya":
+            revision = (status.revision or "")[:7]
+            name = (status.model or "laya").rsplit("/", 1)[-1]
+            return ComponentCheck("ok", f"{name} @ {revision}", optional=True)
+        reason = status.detail or "model not loaded"
+        return ComponentCheck("unavailable", f"{reason}; answering with rules", optional=True)
+    # LLM backend: usable exactly when the gateway is.
+    if gateway is not None and gateway.status == "ok":
+        return ComponentCheck("ok", f"LLM via {status.model}", optional=True)
+    return ComponentCheck(
+        "unavailable", "LLM gateway not available; answering with rules", optional=True
+    )

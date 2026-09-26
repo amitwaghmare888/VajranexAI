@@ -247,3 +247,21 @@ class AuditLogEntry(SQLModel, table=True):
     ip: str | None = Field(default=None, max_length=45)  # fits IPv6 text form
     detail_json: dict[str, Any] = _json(dict)
     created_at: datetime = _timestamp(index=True)
+
+
+CACHE_NAMESPACE_MAX_LENGTH = 32
+
+
+class LlmCacheEntry(SQLModel, table=True):
+    """Cached response of an external call (LLM, decision model), keyed by the input hash.
+
+    Global rather than per workspace: the key is a SHA-256 of PII-masked input, and the value is
+    the masked response, so an entry holds no identifiers and equal inputs give equal answers.
+    """
+
+    __tablename__ = "llm_cache"
+
+    key: str = Field(primary_key=True, max_length=SHA256_HEX_LENGTH)
+    namespace: str = Field(max_length=CACHE_NAMESPACE_MAX_LENGTH, index=True)
+    value: dict[str, Any] = _json(dict)
+    created_at: datetime = _timestamp()

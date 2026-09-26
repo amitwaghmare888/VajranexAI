@@ -1,99 +1,96 @@
-import { FileCheck2, Moon, Network, Sun, TrendingUp, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Moon, Network, ShieldCheck, Sun, TrendingUp, type LucideIcon } from 'lucide-react'
+import { lazy, Suspense, useRef, type ReactNode } from 'react'
 
 import { useTheme } from '@/shared/lib/theme'
 import { Button } from '@/shared/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { BrandMark } from './brand-mark'
 
-const CAPABILITIES: { icon: LucideIcon; title: string; description: string }[] = [
-  {
-    icon: Network,
-    title: 'Evidence knowledge graph',
-    description:
-      'Phones, UPI IDs, links and accounts from chats, documents and calls, linked across cases.',
-  },
-  {
-    icon: FileCheck2,
-    title: 'Corroborated claims',
-    description: 'Every claim cites the tool run and artifact it came from.',
-  },
-  {
-    icon: TrendingUp,
-    title: 'Stage and next-step prediction',
-    description: 'The current fraud stage and the most likely next move, with reasons.',
-  },
+// Decorative, so it loads in its own chunk after the form.
+const GraphGlobe = lazy(() => import('./graph-globe').then((m) => ({ default: m.GraphGlobe })))
+
+const CAPABILITIES: { icon: LucideIcon; text: string }[] = [
+  { icon: Network, text: 'Correlate evidence across cases' },
+  { icon: ShieldCheck, text: 'Explain every claim with its evidence' },
+  { icon: TrendingUp, text: 'Predict the next fraud stage' },
 ]
 
 interface AuthLayoutProps {
   title: string
   description: string
   children: ReactNode
-  /** Link row under the form, e.g. "No account? Create one". */
+  /** Link row under the form, e.g. "New to VAJRANEX? Create an account". */
   footer: ReactNode
 }
 
-/** Split layout for Sign in and Sign up: product panel left (desktop), form right. */
+/**
+ * Sign in and Sign up (Stitch sign_in_3d_graph): dark brand panel with the graph globe on the
+ * left, form on the right. The brand panel stays dark in both themes; the form follows the theme.
+ */
 export function AuthLayout({ title, description, children, footer }: AuthLayoutProps) {
   const { theme, toggleTheme } = useTheme()
   const nextTheme = theme === 'dark' ? 'light' : 'dark'
+  const copyRef = useRef<HTMLDivElement>(null)
 
   return (
-    <div className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative hidden overflow-hidden border-r bg-sidebar lg:flex lg:flex-col lg:justify-between lg:p-10">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] mask-[linear-gradient(to_bottom,black,transparent_80%)] bg-size-[20px_20px]"
-        />
+    <div className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]">
+      <aside className="dark relative hidden overflow-hidden border-r bg-background text-foreground lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <Suspense fallback={null}>
+          <GraphGlobe clearOf={copyRef} className="absolute inset-0 size-full" />
+        </Suspense>
         <BrandMark className="relative" />
-        <div className="relative max-w-md space-y-8">
-          <div className="space-y-3">
-            <h2 className="text-[28px] leading-tight font-semibold tracking-tight text-balance">
-              Trace multi-stage cyber fraud from the first message to the next move.
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              A multi-agent investigation workspace for cyber-crime cells and fraud analysts.
-            </p>
-          </div>
-          <ul className="space-y-5">
-            {CAPABILITIES.map(({ icon: Icon, title: capability, description: text }) => (
-              <li key={capability} className="flex gap-3">
-                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border bg-background/60 text-primary">
-                  <Icon className="size-4" aria-hidden />
-                </span>
-                <div>
-                  <p className="text-sm font-medium">{capability}</p>
-                  <p className="text-sm text-muted-foreground">{text}</p>
-                </div>
+        <div ref={copyRef} className="relative isolate max-w-[520px] space-y-8">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -inset-16 -z-10 bg-[radial-gradient(closest-side,var(--background),transparent)]"
+          />
+          <h2 className="text-[40px] leading-[1.15] font-semibold tracking-[-0.02em]">
+            See the whole fraud chain,
+            <br />
+            not just the message.
+          </h2>
+          <ul className="space-y-4">
+            {CAPABILITIES.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-3 text-[15px]">
+                <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+                {text}
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-muted-foreground">
-          Major project · Dept. of Computer Engineering, Saraswati College of Engineering
+        <p className="relative font-mono text-xs text-muted-foreground">
+          Major project · Saraswati College of Engineering, Kharghar
         </p>
       </aside>
 
-      <main id="main" className="flex flex-col px-6 py-6 sm:px-10">
+      <main id="main" className="flex flex-col bg-card px-6 py-6 sm:px-10">
         <div className="flex items-center justify-between lg:justify-end">
           <BrandMark className="lg:hidden" />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${nextTheme} theme`}
-          >
-            {theme === 'dark' ? <Sun aria-hidden /> : <Moon aria-hidden />}
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={toggleTheme}
+                aria-label={`Switch to ${nextTheme} theme`}
+              >
+                {theme === 'dark' ? <Sun aria-hidden /> : <Moon aria-hidden />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Switch to {nextTheme} theme</TooltipContent>
+          </Tooltip>
         </div>
         <div className="flex flex-1 items-center justify-center py-10">
-          <div className="w-full max-w-sm space-y-6">
-            <div className="space-y-1.5">
-              <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          <div className="w-full max-w-[400px]">
+            <div className="space-y-2">
+              <h1 className="text-2xl font-semibold">{title}</h1>
               <p className="text-sm text-muted-foreground">{description}</p>
             </div>
-            {children}
-            <div className="text-sm text-muted-foreground">{footer}</div>
+            <div className="mt-8">{children}</div>
+            <div className="mt-8 border-t pt-6 text-center text-sm text-muted-foreground">
+              {footer}
+            </div>
           </div>
         </div>
       </main>

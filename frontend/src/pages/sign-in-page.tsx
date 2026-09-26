@@ -10,14 +10,14 @@ export function SignInPage() {
   return (
     <RedirectIfAuthenticated>
       <AuthLayout
-        title="Sign in to VAJRANEX"
-        description="Welcome back. Sign in to continue to your workspace."
+        title="Sign in"
+        description="Welcome back to your workspace."
         footer={
           <>
             New to VAJRANEX?{' '}
             <Link
               to={signUpPath}
-              className="font-medium text-foreground underline-offset-4 hover:underline"
+              className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Create an account
             </Link>

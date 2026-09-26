@@ -37,7 +37,7 @@ describe('auth routes', () => {
     const router = renderAt('/watchlist?filter=upi')
     const user = userEvent.setup()
 
-    await screen.findByRole('heading', { name: 'Sign in to VAJRANEX' })
+    await screen.findByRole('heading', { name: 'Sign in' })
     expect(router.state.location.pathname).toBe('/sign-in')
     expect(router.state.location.search).toBe('?next=%2Fwatchlist%3Ffilter%3Dupi')
 

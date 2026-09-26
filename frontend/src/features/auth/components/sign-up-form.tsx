@@ -90,7 +90,7 @@ export function SignUpForm() {
         {...register('password')}
       />
       {formError ? <FormAlert message={formError} /> : null}
-      <Button type="submit" className="h-9 w-full" disabled={isSubmitting}>
+      <Button type="submit" className="h-10 w-full" disabled={isSubmitting}>
         {isSubmitting ? (
           <>
             <LoaderCircle className="animate-spin" aria-hidden />

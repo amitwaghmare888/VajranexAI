@@ -22,6 +22,10 @@ if (typeof globalThis.ResizeObserver !== 'function') {
   }
 }
 
+// jsdom has no canvas: return no context (the sign-in globe then skips drawing) instead of
+// logging "Not implemented" for every render.
+HTMLCanvasElement.prototype.getContext = () => null
+
 // jsdom does not implement scrollIntoView; cmdk scrolls the selected command into view.
 if (typeof Element.prototype.scrollIntoView !== 'function') {
   Element.prototype.scrollIntoView = () => undefined

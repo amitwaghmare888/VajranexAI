@@ -30,7 +30,7 @@ export function FormField({ label, error, hint, type, className, ...inputProps }
           type={isPassword && revealed ? 'text' : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
-          className={cn('h-9', isPassword && 'pr-9', className)}
+          className={cn('h-10', isPassword && 'pr-10', className)}
           {...inputProps}
         />
         {isPassword ? (
@@ -39,7 +39,7 @@ export function FormField({ label, error, hint, type, className, ...inputProps }
             onClick={() => {
               setRevealed((value) => !value)
             }}
-            className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-lg text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             aria-label={revealed ? 'Hide password' : 'Show password'}
             aria-pressed={revealed}
           >

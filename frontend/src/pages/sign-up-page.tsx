@@ -11,13 +11,13 @@ export function SignUpPage() {
     <RedirectIfAuthenticated>
       <AuthLayout
         title="Create your workspace"
-        description="Set up an investigation workspace for your team. It takes a minute."
+        description="Set up an investigation workspace for your team."
         footer={
           <>
             Already have an account?{' '}
             <Link
               to={signInPath}
-              className="font-medium text-foreground underline-offset-4 hover:underline"
+              className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Sign in
             </Link>

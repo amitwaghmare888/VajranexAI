@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { useMe, UserMenu } from '@/features/auth'
 import { ApiStatusIndicator } from '@/features/system-status'
 import { primaryNavigation } from '@/shared/config/navigation'
+import { LogoMark } from '@/shared/ui/logo-mark'
 import {
   Sidebar,
   SidebarContent,
@@ -37,9 +38,7 @@ export function AppSidebar() {
               className="h-10 hover:bg-transparent group-data-[collapsible=icon]:hover:bg-surface-2"
             >
               <Link to="/dashboard" aria-label="VAJRANEX AI, go to dashboard">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]">
-                  V
-                </span>
+                <LogoMark size={28} decorative />
                 <span className="grid min-w-0 flex-1 text-left leading-tight">
                   <span className="truncate text-sm font-semibold text-foreground">
                     VAJRANEX AI

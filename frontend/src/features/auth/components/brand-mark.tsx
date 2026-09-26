@@ -1,15 +1,11 @@
 import { cn } from '@/shared/lib/utils'
+import { LogoMark } from '@/shared/ui/logo-mark'
 
-/** Product mark used on auth pages (matches the sidebar header). */
+/** Product mark and name used on auth pages (matches the sidebar header). */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <div className={cn('flex items-center gap-2.5', className)}>
-      <span
-        aria-hidden
-        className="flex size-8 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground"
-      >
-        V
-      </span>
+      <LogoMark size={32} decorative />
       <span className="text-sm font-semibold tracking-tight">VAJRANEX AI</span>
     </div>
   )

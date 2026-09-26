@@ -67,7 +67,7 @@ Starts both servers in one terminal (Ctrl+C stops both):
 |---|---|
 | http://localhost:5173 | Web app (Vite dev server; proxies `/api` and `/health` to the backend) |
 | http://localhost:8000/health/live | Liveness probe |
-| http://localhost:8000/health/ready | Readiness probe (503 if the database is unreachable) |
+| http://localhost:8000/health/ready | Readiness probe (503 if the database is unreachable; LLM gateway and decision model are reported but optional) |
 | http://localhost:8000/docs | OpenAPI docs for `/api/v1` |
 | http://localhost:7474 | Neo4j Browser (after `just neo4j`) |
 
@@ -93,6 +93,47 @@ New migration: `uv --directory backend run alembic revision --autogenerate -m "d
 ## Configuration
 
 All settings live in `.env` at the repo root and are documented in `.env.example`. The backend, docker compose and the Vite dev server read the same file. `.env` is gitignored; never commit secrets. The app is designed to run with zero API keys (offline mode).
+
+## Enable Laya and OmniRoute
+
+Both are optional. Without them the app runs offline: LLM features fall back to rules and local models, and the decision layer uses its rules backend. Settings > System health shows what is on.
+
+### OmniRoute (LLM gateway)
+
+1. Start the gateway once. It restarts with Docker Desktop:
+   ```powershell
+   docker run -d --name omniroute -p 20128:20128 --restart unless-stopped diegosouzapw/omniroute
+   ```
+2. Open http://localhost:20128. Add providers with **your own API keys from official providers only** (e.g. Groq, Google AI Studio, Cerebras, Mistral). Do not use anonymous or no-auth provider pools: case evidence must not go to unknown third parties.
+3. Create two combos:
+   - `vx-extract`: fast models that return good JSON, with a fallback chain across at least three providers. If a compression feature breaks JSON output, turn it off for this combo.
+   - `vx-narrate`: the strongest available model, used for report text.
+4. Create an OmniRoute API key and put these lines in `.env`:
+   ```
+   LLM_ENABLED=true
+   LLM_BASE_URL=http://localhost:20128/v1
+   LLM_API_KEY=<the OmniRoute key, not a provider key>
+   ```
+5. Check it:
+   ```powershell
+   uv --directory backend run python -m scripts.llm_smoke
+   ```
+   This makes one call per combo on synthetic text and prints the model that answered, the latency and whether the repeat call hit the cache. Free-tier calls take about 5 to 12 seconds.
+
+### Laya (decision model)
+
+1. Install the optional ML dependencies (torch, transformers, laya; about 1 GB):
+   ```powershell
+   uv --directory backend sync --group ml
+   ```
+2. In `.env`, set `DECIDE_BACKEND=laya`. `LAYA_CHECKPOINT` and the pinned `LAYA_REVISION` are already in `.env.example`.
+3. Start the backend. The first start downloads the checkpoint (about 650 MB) into the Hugging Face cache; later starts load it in seconds. If loading fails, the API still starts, `decision_model` shows Unavailable with the reason, and the rules backend answers.
+4. Optional check against the real model:
+   ```powershell
+   $env:LAYA_INTEGRATION = "1"; uv --directory backend run pytest -s tests/integration/decide; Remove-Item Env:LAYA_INTEGRATION
+   ```
+
+`DECIDE_BACKEND=llm` uses OmniRoute for typed decisions instead. It is mainly an evaluation baseline: it spends quota, and its probabilities are self-reported.
 
 ## Troubleshooting (Windows)
 

@@ -1,50 +1,65 @@
 /*
- * VAJRANEX design tokens (shadcn/ui CSS variables).
- * Provisional values per the premium-saas-ui skill until docs/DESIGN.md (Stitch) exists:
- * near-black neutral background, surfaces 1-3 steps lighter, low-contrast 1px borders,
- * ONE accent (indigo). Severity colors are reserved for data, never for chrome.
+ * VAJRANEX design tokens, from docs/DESIGN.md (the design source of truth).
+ *
  * Dark is the default theme (class="dark" on <html>); light is fully supported.
+ * Surfaces step up from the canvas and are separated by hairline borders, never heavy shadows.
+ * ONE accent (indigo) for primary actions, the active nav item, focus rings and selection.
+ * Severity, claim-status and entity colours are for DATA only, never for chrome or decoration.
+ *
+ * shadcn/ui variable mapping:
+ *   background = canvas, card = surface 1, popover/muted = surface 2, secondary/accent = surface 3,
+ *   input = hairline border of form controls, ring = accent.
+ * Radii: --radius-lg (8px) controls, --radius-xl (12px) cards/dialogs/palette, --radius-md (6px) chips.
  */
 
 :root {
-  --radius: 0.5rem; /* 8px cards; inputs resolve to ~6px via --radius-md */
+  --radius: 0.75rem; /* card radius, 12px */
 
+  /* Canvas, surfaces, borders, text (light) */
   --background: #fbfbfc;
-  --foreground: #0b0d10;
-  --card: #ffffff;
-  --card-foreground: #0b0d10;
-  --popover: #ffffff;
-  --popover-foreground: #0b0d10;
-  --primary: #4f46e5;
-  --primary-foreground: #ffffff;
-  --secondary: #f1f2f4;
-  --secondary-foreground: #1a1d23;
-  --muted: #f1f2f4;
-  --muted-foreground: #5b6270;
-  --accent: #eceef1;
-  --accent-foreground: #0b0d10;
-  --destructive: #dc2626;
+  --surface-1: #ffffff;
+  --surface-2: #f4f5f7;
+  --surface-3: #eef0f3;
   --border: #e3e5e9;
-  --input: #dcdfe4;
-  --ring: #4f46e5;
+  --border-strong: #d3d7dd;
+  --foreground: #0b0d10;
+  --muted-foreground: #5b6270;
+  --text-tertiary: #8a909a;
 
-  --sidebar: #f6f7f8;
-  --sidebar-foreground: #2a2f37;
-  --sidebar-primary: #4f46e5;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eceef1;
-  --sidebar-accent-foreground: #0b0d10;
-  --sidebar-border: #e3e5e9;
-  --sidebar-ring: #4f46e5;
+  /* Accent (light) */
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-pressed: #3730a3;
+  --primary-foreground: #ffffff;
+  --primary-subtle: rgb(79 70 229 / 0.1);
 
-  /* Data-only severity scale. */
+  /* Translucent material: top bar, popovers, dialogs, command palette only */
+  --material-bar: rgb(251 251 252 / 0.8);
+  --material-popover: rgb(255 255 255 / 0.86);
+
+  /* Data semantics (light: darker for AA contrast on white) */
   --severity-critical: #dc2626;
   --severity-high: #ea580c;
   --severity-medium: #d97706;
   --severity-low: #64748b;
   --severity-confirmed: #16a34a;
 
-  /* System status (API health indicator). */
+  --claim-confirmed: #15803d;
+  --claim-confirmed-bg: rgb(22 163 74 / 0.1);
+  --claim-inferred: var(--primary);
+  --claim-context: var(--muted-foreground);
+
+  --entity-person: #7c3aed;
+  --entity-phone: #0284c7;
+  --entity-email: #0d9488;
+  --entity-url: #db2777;
+  --entity-domain: #e11d48;
+  --entity-ip: #b45309;
+  --entity-upi: #059669;
+  --entity-organization: #4f46e5;
+  --entity-message: #64748b;
+  --entity-document: #475569;
+
   --status-online: #16a34a;
   --status-degraded: #d97706;
   --status-offline: #dc2626;
@@ -52,32 +67,23 @@
 
 .dark {
   --background: #0b0d10;
-  --foreground: #e6e8eb;
-  --card: #111418;
-  --card-foreground: #e6e8eb;
-  --popover: #14181d;
-  --popover-foreground: #e6e8eb;
-  --primary: #6366f1;
-  --primary-foreground: #ffffff;
-  --secondary: #171b21;
-  --secondary-foreground: #e6e8eb;
-  --muted: #171b21;
-  --muted-foreground: #8b929c;
-  --accent: #1b2027;
-  --accent-foreground: #e6e8eb;
-  --destructive: #ef4444;
+  --surface-1: #111418;
+  --surface-2: #14181d;
+  --surface-3: #1b2027;
   --border: #22272f;
-  --input: #262c35;
-  --ring: #6366f1;
+  --border-strong: #2c323c;
+  --foreground: #e6e8eb;
+  --muted-foreground: #8b929c;
+  --text-tertiary: #5f6670;
 
-  --sidebar: #0e1014;
-  --sidebar-foreground: #c9ced6;
-  --sidebar-primary: #6366f1;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #181c22;
-  --sidebar-accent-foreground: #e6e8eb;
-  --sidebar-border: #1d2228;
-  --sidebar-ring: #6366f1;
+  --primary: #6366f1;
+  --primary-hover: #7174f3;
+  --primary-pressed: #5558e6;
+  --primary-foreground: #ffffff;
+  --primary-subtle: rgb(99 102 241 / 0.12);
+
+  --material-bar: rgb(11 13 16 / 0.8);
+  --material-popover: rgb(20 24 29 / 0.86);
 
   --severity-critical: #ef4444;
   --severity-high: #f97316;
@@ -85,7 +91,49 @@
   --severity-low: #94a3b8;
   --severity-confirmed: #22c55e;
 
+  --claim-confirmed: #22c55e;
+  --claim-confirmed-bg: rgb(34 197 94 / 0.12);
+  --claim-inferred: #818cf8;
+  --claim-context: var(--muted-foreground);
+
+  --entity-person: #a78bfa;
+  --entity-phone: #38bdf8;
+  --entity-email: #2dd4bf;
+  --entity-url: #f472b6;
+  --entity-domain: #fb7185;
+  --entity-ip: #fbbf24;
+  --entity-upi: #34d399;
+  --entity-organization: #818cf8;
+  --entity-message: #94a3b8;
+  --entity-document: #cbd5e1;
+
   --status-online: #22c55e;
   --status-degraded: #f59e0b;
   --status-offline: #ef4444;
+}
+
+/* shadcn/ui semantic variables, derived from the tokens above (both themes). */
+:root,
+.dark {
+  --card: var(--surface-1);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-2);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--surface-3);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-2);
+  --accent: var(--surface-3);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--severity-critical);
+  --input: var(--border);
+  --ring: var(--primary);
+
+  --sidebar: var(--surface-1);
+  --sidebar-foreground: var(--muted-foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--surface-3);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--primary);
 }

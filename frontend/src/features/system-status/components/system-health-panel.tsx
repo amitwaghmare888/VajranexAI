@@ -13,7 +13,7 @@ export function SystemHealthPanel() {
   const { data, isPending, isError, error, refetch, isFetching } = useReadiness()
 
   return (
-    <section aria-labelledby="system-health-title" className="rounded-lg border bg-card">
+    <section aria-labelledby="system-health-title" className="rounded-xl border bg-card">
       <div className="flex items-center justify-between border-b px-4 py-3">
         <div>
           <h2 id="system-health-title" className="text-sm font-medium">

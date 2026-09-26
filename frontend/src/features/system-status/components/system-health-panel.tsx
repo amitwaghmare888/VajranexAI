@@ -14,12 +14,14 @@ export function SystemHealthPanel() {
 
   return (
     <section aria-labelledby="system-health-title" className="rounded-xl border bg-card">
-      <div className="flex items-center justify-between border-b px-4 py-3">
+      <div className="flex items-center justify-between border-b px-5 py-4">
         <div>
-          <h2 id="system-health-title" className="text-sm font-medium">
+          <h2 id="system-health-title" className="text-base font-semibold">
             System health
           </h2>
-          <p className="text-xs text-muted-foreground">Live readiness of backend dependencies.</p>
+          <p className="text-[13px] text-muted-foreground">
+            Live readiness of backend dependencies.
+          </p>
         </div>
         <Button
           variant="ghost"
@@ -34,12 +36,12 @@ export function SystemHealthPanel() {
       </div>
 
       {isPending ? (
-        <div className="space-y-2 p-4" aria-label="Loading system health">
+        <div className="space-y-2 px-5 py-4" aria-label="Loading system health">
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-5 w-1/2" />
         </div>
       ) : isError ? (
-        <div role="alert" className="flex items-start gap-3 p-4 text-sm">
+        <div role="alert" className="flex items-start gap-3 px-5 py-4 text-sm">
           <ServerCrash className="mt-0.5 size-4 shrink-0 text-status-offline" aria-hidden />
           <div>
             <p className="font-medium">The API is not reachable.</p>
@@ -56,7 +58,7 @@ export function SystemHealthPanel() {
       ) : (
         <ul className="divide-y">
           {Object.entries(data.checks).map(([name, check]) => (
-            <li key={name} className="flex items-center justify-between px-4 py-3 text-sm">
+            <li key={name} className="flex items-center justify-between px-5 py-3 text-sm">
               <span>{CHECK_LABEL[name] ?? name}</span>
               <span className="flex items-center gap-2">
                 <span

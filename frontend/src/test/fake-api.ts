@@ -23,7 +23,18 @@ export const signedOutSession =
   () =>
     Response.json({ authenticated: false, can_refresh: canRefresh, account: null })
 
-export const readyBody = { status: 'ready', checks: { database: { status: 'ok' } } }
+export const readyBody = {
+  status: 'ready',
+  checks: {
+    database: { status: 'ok' },
+    llm_gateway: { status: 'disabled', detail: 'offline mode (LLM_ENABLED=false)', optional: true },
+    decision_model: {
+      status: 'disabled',
+      detail: 'rules backend (no model configured)',
+      optional: true,
+    },
+  },
+}
 
 export function problem(status: number, code: string, detail: string): Response {
   return Response.json(

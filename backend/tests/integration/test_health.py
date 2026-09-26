@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.deps import get_health_service
+from app.decide.service import DecisionStatus
+from app.infra.llm_probe import ProbeResult
 from app.services.health_service import HealthService
 
 
@@ -20,11 +22,58 @@ def test_live_returns_ok(client: TestClient) -> None:
     assert response.headers["X-Request-ID"]
 
 
-def test_ready_reports_database_ok(client: TestClient) -> None:
+def test_ready_reports_database_ok_and_offline_optional_checks(client: TestClient) -> None:
     response = client.get("/health/ready")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ready", "checks": {"database": {"status": "ok"}}}
+    assert response.json() == {
+        "status": "ready",
+        "checks": {
+            "database": {"status": "ok"},
+            "llm_gateway": {
+                "status": "disabled",
+                "detail": "offline mode (LLM_ENABLED=false)",
+                "optional": True,
+            },
+            "decision_model": {
+                "status": "disabled",
+                "detail": "rules backend (no model configured)",
+                "optional": True,
+            },
+        },
+    }
+
+
+class _DownGateway:
+    async def check(self) -> ProbeResult:
+        return ProbeResult("unavailable", "gateway unreachable (ConnectError)")
+
+
+class _OkDatabase:
+    def ping(self) -> str | None:
+        return None
+
+
+def test_unavailable_optional_checks_never_make_the_app_not_ready(
+    app: FastAPI, client: TestClient
+) -> None:
+    status = DecisionStatus(
+        configured="laya", active="rules", model=None, revision=None, detail="not installed"
+    )
+    app.dependency_overrides[get_health_service] = lambda: HealthService(
+        _OkDatabase(), llm_gateway=_DownGateway(), decision=status
+    )
+
+    response = client.get("/health/ready")
+
+    assert response.status_code == 200
+    checks = response.json()["checks"]
+    assert checks["llm_gateway"]["status"] == "unavailable"
+    assert checks["decision_model"] == {
+        "status": "unavailable",
+        "detail": "not installed; answering with rules",
+        "optional": True,
+    }
 
 
 def test_ready_returns_503_when_database_fails(app: FastAPI, client: TestClient) -> None:

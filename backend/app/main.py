@@ -20,7 +20,11 @@ from app.core.clock import Clock, system_clock
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.core.security import CsrfTokens, PasswordHasher, TokenCodec
+from app.decide.service import create_decision_service
+from app.infra.cache import ResponseCache
 from app.infra.database import create_db_engine
+from app.infra.llm import LlmClient, LlmConfig
+from app.infra.llm_probe import LlmGatewayProbe
 from app.infra.rate_limit import SlidingWindowRateLimiter
 
 logger = structlog.get_logger(__name__)
@@ -44,10 +48,24 @@ def create_app(settings: Settings | None = None, clock: Clock = system_clock) ->
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_db_engine(settings.database_url)
         app.state.engine = engine
-        logger.info("startup", env=settings.app_env, version=__version__)
+        cache = ResponseCache(engine)
+        llm_config = LlmConfig.from_settings(settings)
+        llm = LlmClient(llm_config, cache=cache)
+        app.state.llm_client = llm
+        app.state.llm_probe = LlmGatewayProbe(llm_config)
+        # Loads Laya only when DECIDE_BACKEND=laya; any failure leaves the rules backend in place.
+        app.state.decision_service = await create_decision_service(settings, llm, cache)
+        logger.info(
+            "startup",
+            env=settings.app_env,
+            version=__version__,
+            llm_enabled=settings.llm_enabled,
+            decide_backend=app.state.decision_service.status.active,
+        )
         try:
             yield
         finally:
+            await llm.aclose()
             engine.dispose()
             logger.info("shutdown")
 

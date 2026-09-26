@@ -16,10 +16,30 @@ import tseslint from 'typescript-eslint'
  *   shared   -> shared
  * Imports inside one element (e.g. within a single feature) are always allowed.
  * src/main.tsx (bootstrap) and src/styles are outside the layer model.
+ * Test files (*.test.ts[x]) may additionally import the shared test helpers in src/test.
  */
 const to = (/** @type {Record<string, string>} */ element) => ({ to: { element } })
 const featurePublicApi = to({ type: 'feature', fileInternalPath: 'index.ts' })
 const shared = to({ type: 'shared' })
+const testSupport = to({ type: 'test' })
+
+const layerPolicies = [
+  { from: { element: { type: 'app' } }, allow: [to({ type: 'pages' }), featurePublicApi, shared] },
+  { from: { element: { type: 'pages' } }, allow: [featurePublicApi, shared] },
+  { from: { element: { type: 'feature' } }, allow: [featurePublicApi, shared] },
+  { from: { element: { type: 'shared' } }, allow: [shared] },
+  { from: { element: { type: 'test' } }, allow: [shared] },
+]
+
+/** @param {typeof layerPolicies} policies */
+const boundaryRule = (policies) => [
+  'error',
+  {
+    default: 'disallow',
+    message: 'Layer violation: see the feature-sliced rules in eslint.config.js.',
+    policies,
+  },
+]
 
 export default defineConfig([
   globalIgnores(['dist', 'coverage', 'src/shared/api/schema.d.ts']),
@@ -63,23 +83,16 @@ export default defineConfig([
       ],
     },
     rules: {
-      'boundaries/dependencies': [
-        'error',
-        {
-          default: 'disallow',
-          message: 'Layer violation: see the feature-sliced rules in eslint.config.js.',
-          policies: [
-            {
-              from: { element: { type: 'app' } },
-              allow: [to({ type: 'pages' }), featurePublicApi, shared],
-            },
-            { from: { element: { type: 'pages' } }, allow: [featurePublicApi, shared] },
-            { from: { element: { type: 'feature' } }, allow: [featurePublicApi, shared] },
-            { from: { element: { type: 'shared' } }, allow: [shared] },
-            { from: { element: { type: 'test' } }, allow: [shared] },
-          ],
-        },
-      ],
+      'boundaries/dependencies': boundaryRule(layerPolicies),
+    },
+  },
+
+  {
+    files: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'boundaries/dependencies': boundaryRule(
+        layerPolicies.map((policy) => ({ ...policy, allow: [...policy.allow, testSupport] })),
+      ),
     },
   },
 

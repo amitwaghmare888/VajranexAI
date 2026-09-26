@@ -20,16 +20,25 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-primary-subtle: var(--primary-subtle);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-tertiary: var(--text-tertiary);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
 
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -46,14 +55,46 @@
   --color-severity-low: var(--severity-low);
   --color-severity-confirmed: var(--severity-confirmed);
 
+  --color-claim-confirmed: var(--claim-confirmed);
+  --color-claim-confirmed-bg: var(--claim-confirmed-bg);
+  --color-claim-inferred: var(--claim-inferred);
+  --color-claim-context: var(--claim-context);
+
+  --color-entity-person: var(--entity-person);
+  --color-entity-phone: var(--entity-phone);
+  --color-entity-email: var(--entity-email);
+  --color-entity-url: var(--entity-url);
+  --color-entity-domain: var(--entity-domain);
+  --color-entity-ip: var(--entity-ip);
+  --color-entity-upi: var(--entity-upi);
+  --color-entity-organization: var(--entity-organization);
+  --color-entity-message: var(--entity-message);
+  --color-entity-document: var(--entity-document);
+
   --color-status-online: var(--status-online);
   --color-status-degraded: var(--status-degraded);
   --color-status-offline: var(--status-offline);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  /* Explicit radii (DESIGN.md): chips 6px, controls 8px, cards/dialogs/palette 12px. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: var(--radius);
+  --radius-2xl: 16px;
+
+  /* Console motion: functional only, 150-250ms. */
+  --ease-console: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Translucent material, allowed ONLY for the top bar, popovers, dialogs and command palette. */
+@utility material-bar {
+  background-color: var(--material-bar);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+@utility material-popover {
+  background-color: var(--material-popover);
+  backdrop-filter: blur(20px) saturate(140%);
 }
 
 @layer base {
@@ -70,5 +111,24 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: 'cv11', 'ss01';
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
+  }
+  ::placeholder {
+    color: var(--text-tertiary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

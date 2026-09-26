@@ -15,6 +15,27 @@ export default defineConfig(({ mode }) => {
   return {
     envDir,
     plugins: [react(), tailwindcss()],
+    build: {
+      rolldownOptions: {
+        output: {
+          // Stable vendor chunks: cached across deploys and each well under the 500 kB warning.
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/,
+              },
+              { name: 'vendor-radix', test: /node_modules[\\/](radix-ui|@radix-ui)[\\/]/ },
+              { name: 'vendor-query', test: /node_modules[\\/]@tanstack[\\/]/ },
+              {
+                name: 'vendor-forms',
+                test: /node_modules[\\/](zod|react-hook-form|@hookform)[\\/]/,
+              },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },

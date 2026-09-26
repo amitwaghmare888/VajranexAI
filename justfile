@@ -63,9 +63,9 @@ gen-api:
     uv --directory backend run python -m scripts.export_openapi
     pnpm --dir frontend gen:api
 
-# Load demo cases (stub until Sprint 1)
-seed:
-    @echo "seed: not implemented yet (Sprint 1: synthetic demo cases)."
+# Create the demo workspace, admin and investigator from .env (idempotent). Demo cases: Sprint 1.
+seed: migrate
+    uv --directory backend run python -m scripts.seed
 
 # Run the offline demo end to end (stub until Sprint 4)
 demo:

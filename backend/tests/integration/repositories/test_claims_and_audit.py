@@ -10,7 +10,12 @@ from app.repositories.audit_log import AuditLogRepository
 from app.repositories.cases import CaseRepository
 from app.repositories.claims import ClaimRepository, SupportInput
 from app.repositories.tool_runs import ToolRunRepository
-from tests.integration.repositories.conftest import WORKSPACE_A, WORKSPACE_B, Chain
+from tests.integration.repositories.conftest import (
+    ACTOR_USER_ID,
+    WORKSPACE_A,
+    WORKSPACE_B,
+    Chain,
+)
 
 
 def _create_claim(session: Session, chain: Chain, supports: list[SupportInput]) -> None:
@@ -152,7 +157,7 @@ def test_audit_log_records_and_lists_newest_first(session: Session, chain: Chain
         target_type="case",
         target_id=chain.case.id,
         workspace_id=WORKSPACE_A,
-        actor_user_id="user-1",
+        actor_user_id=ACTOR_USER_ID,
         ip="203.0.113.7",
     )
     exported = repo.record(
@@ -160,7 +165,7 @@ def test_audit_log_records_and_lists_newest_first(session: Session, chain: Chain
         target_type="case",
         target_id=chain.case.id,
         workspace_id=WORKSPACE_A,
-        actor_user_id="user-1",
+        actor_user_id=ACTOR_USER_ID,
         ip="2001:db8::1",
         detail={"format": "pdf"},
     )

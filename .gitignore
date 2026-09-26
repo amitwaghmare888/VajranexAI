@@ -32,9 +32,13 @@ frontend/coverage/
 # Data (large public datasets stay local)
 data/public/
 
+# Playwright MCP run artefacts (snapshots, console logs, screenshots)
+.playwright-mcp/
+
 # OS / editors
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+.kilo/

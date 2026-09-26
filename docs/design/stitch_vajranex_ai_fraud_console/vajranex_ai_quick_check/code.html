@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface-bright": "#37393d",
+          "surface-dim": "#111317",
+          "surface-tint": "#c0c1ff",
+          "on-primary-fixed-variant": "#2f2ebe",
+          "tertiary-fixed": "#6bff8f",
+          "border-hairline": "#22272F",
+          "on-surface": "#e2e2e6",
+          "primary-container": "#8083ff",
+          "text-primary": "#E6E8EB",
+          "on-primary": "#1000a9",
+          "surface-container": "#1e2023",
+          "entity-document": "#CBD5E1",
+          "border-strong": "#2C323C",
+          "on-tertiary": "#003915",
+          "secondary-fixed": "#dee2ec",
+          "on-secondary-container": "#b1b5bf",
+          "secondary-container": "#42474f",
+          "entity-domain": "#FB7185",
+          "on-primary-fixed": "#07006c",
+          "surface-container-high": "#282a2d",
+          "entity-account": "#34D399",
+          "severity-high": "#F97316",
+          "on-secondary": "#2c3138",
+          "tertiary-container": "#00a74b",
+          "text-tertiary": "#5F6670",
+          "text-secondary": "#8B929C",
+          "outline": "#908fa0",
+          "surface": "#111317",
+          "secondary-fixed-dim": "#c2c7d0",
+          "surface-2": "#14181D",
+          "entity-ip": "#FBBF24",
+          "primary": "#c0c1ff",
+          "on-primary-container": "#0d0096",
+          "accent-subtle": "rgba(99, 102, 241, 0.12)",
+          "severity-critical": "#EF4444",
+          "entity-email": "#2DD4BF",
+          "surface-container-lowest": "#0c0e11",
+          "severity-confirmed": "#22C55E",
+          "on-tertiary-fixed": "#002109",
+          "surface-container-low": "#1a1c1f",
+          "outline-variant": "#464554",
+          "secondary": "#c2c7d0",
+          "entity-person": "#A78BFA",
+          "on-secondary-fixed-variant": "#42474f",
+          "on-secondary-fixed": "#171c23",
+          "surface-1": "#111418",
+          "background": "#111317",
+          "primary-fixed-dim": "#c0c1ff",
+          "on-surface-variant": "#c7c4d7",
+          "error": "#ffb4ab",
+          "on-error": "#690005",
+          "on-error-container": "#ffdad6",
+          "entity-message": "#94A3B8",
+          "primary-fixed": "#e1e0ff",
+          "on-tertiary-container": "#003111",
+          "error-container": "#93000a",
+          "accent-pressed": "#5558E6",
+          "tertiary": "#4ae176",
+          "tertiary-fixed-dim": "#4ae176",
+          "canvas": "#0B0D10",
+          "surface-variant": "#333538",
+          "severity-medium": "#F59E0B",
+          "entity-phone": "#38BDF8",
+          "inverse-surface": "#e2e2e6",
+          "severity-low": "#94A3B8",
+          "surface-container-highest": "#333538",
+          "on-background": "#e2e2e6",
+          "surface-3": "#1B2027",
+          "inverse-primary": "#494bd6",
+          "entity-url": "#F472B6",
+          "on-tertiary-fixed-variant": "#005321",
+          "entity-organization": "#818CF8",
+          "inverse-on-surface": "#2f3034",
+          "accent-hover": "#7174F3"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.125rem",
+          "lg": "0.25rem",
+          "xl": "0.5rem",
+          "full": "0.75rem"
+        },
+        "spacing": {
+          "space-lg": "1rem",
+          "gutter-mobile": "0.75rem",
+          "gutter": "1rem",
+          "margin-mobile": "1rem",
+          "space-xl": "1.5rem",
+          "margin": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-md": "0.75rem",
+          "space-xs": "0.25rem"
+        },
+        "fontFamily": {
+          "code-meta": ["JetBrains Mono"],
+          "kpi-stat": ["JetBrains Mono"],
+          "display-hero": ["Inter"],
+          "code-tabular": ["JetBrains Mono"],
+          "display-hero-mobile": ["Inter"],
+          "label-uppercase": ["Inter"],
+          "headline-page": ["Inter"],
+          "label-ui": ["Inter"],
+          "code-regular": ["JetBrains Mono"],
+          "body-dense": ["Inter"],
+          "title-card": ["Inter"],
+          "body-regular": ["Inter"]
+        },
+        "fontSize": {
+          "code-meta": ["11px", {"lineHeight": "14px", "fontWeight": "400"}],
+          "kpi-stat": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "500"}],
+          "display-hero": ["64px", {"lineHeight": "72px", "letterSpacing": "-0.03em", "fontWeight": "600"}],
+          "code-tabular": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+          "display-hero-mobile": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+          "label-uppercase": ["11px", {"lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "500"}],
+          "headline-page": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "label-ui": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+          "code-regular": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "body-dense": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "title-card": ["16px", {"lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-regular": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+        }
+      }
+    }
+  }</script></head><body class="bg-canvas font-body-regular text-text-primary antialiased selection:bg-accent-subtle selection:text-primary"><aside class="fixed left-0 top-0 h-full w-[240px] bg-surface-1 border-r border-border-hairline z-50 flex flex-col justify-between select-none"><div class="flex flex-col"><div class="h-12 px-space-md border-b border-border-hairline flex items-center gap-space-sm"><div class="w-7 h-7 rounded-xl bg-inverse-primary flex items-center justify-center text-on-primary font-headline-page text-title-card font-bold shadow-sm">V</div><div class="flex flex-col leading-none overflow-hidden"><span class="font-headline-page text-label-ui font-semibold text-text-primary tracking-wide uppercase truncate">VAJRANEX AI</span><span class="font-code-meta text-code-meta text-text-tertiary truncate">Investigation workspace</span></div></div><div class="px-space-md pt-space-md pb-space-xs"><span class="font-label-uppercase text-label-uppercase text-text-tertiary tracking-wider font-semibold uppercase">OPERATIONS</span></div><nav class="flex flex-col px-space-xs gap-0.5" data-active-classes="bg-surface-container-high text-text-primary"><a class="flex items-center gap-space-sm px-space-sm h-8 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors text-body-dense font-body-dense" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[18px] text-text-tertiary">dashboard</span><span>Dashboard</span></a><a class="flex items-center gap-space-sm px-space-sm h-8 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors text-body-dense font-body-dense" data-path="cases" href="#"><span class="material-symbols-outlined text-[18px] text-text-tertiary">folder_open</span><span>Cases</span></a><a aria-current="page" class="flex items-center gap-space-sm px-space-sm h-8 rounded-lg transition-colors font-body-dense bg-surface-container-high text-text-primary" data-path="quick-check" href="#"><span class="material-symbols-outlined text-[18px] text-primary">bolt</span><span>Quick Check</span></a><a class="flex items-center gap-space-sm px-space-sm h-8 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors text-body-dense font-body-dense" data-path="watchlist" href="#"><span class="material-symbols-outlined text-[18px] text-text-tertiary">visibility</span><span>Watchlist</span></a><a class="flex items-center gap-space-sm px-space-sm h-8 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors text-body-dense font-body-dense" data-path="campaigns" href="#"><span class="material-symbols-outlined text-[18px] text-text-tertiary">hub</span><span>Campaigns</span></a><a class="flex items-center gap-space-sm px-space-sm h-8 rounded-lg text-text-secondary hover:bg-surface-2 hover:text-text-primary transition-colors text-body-dense font-body-dense" data-path="settings" href="#"><span class="material-symbols-outlined text-[18px] text-text-tertiary">settings</span><span>Settings</span></a></nav></div><div class="border-t border-border-hairline bg-surface-1 p-space-sm flex flex-col gap-space-xs"><div class="flex items-center justify-between px-space-xs"><div class="flex items-center gap-1.5"><div class="w-2 h-2 rounded-full bg-severity-confirmed animate-pulse"></div><span class="font-code-meta text-code-meta text-text-secondary">API online</span></div><span class="font-code-meta text-[10px] text-text-tertiary border border-border-hairline px-1 rounded bg-surface-3">v2.4.1</span></div><div class="flex items-center gap-space-sm p-space-xs rounded-lg bg-surface-2 border border-border-hairline"><div class="w-7 h-7 rounded-full bg-surface-3 border border-border-strong flex items-center justify-center font-code-meta text-code-meta font-medium text-text-primary">AW</div><div class="flex flex-col min-w-0 flex-1 leading-tight"><span class="font-body-dense text-body-dense font-medium text-text-primary truncate">Amit Waghmare</span><span class="font-label-uppercase text-[10px] text-primary tracking-wider font-semibold uppercase">INVESTIGATOR</span></div></div></div></aside><div class="pl-[240px]"><header class="fixed top-0 left-[240px] right-0 h-12 bg-canvas/80 backdrop-blur-md border-b border-border-hairline z-40 flex items-center justify-between px-space-lg"><div class="flex items-center gap-space-sm font-body-dense text-body-dense"><span class="text-text-tertiary">Workspace</span><span class="text-text-tertiary font-code-meta text-code-meta">/</span><span class="text-text-primary font-medium">Quick Check</span></div><div class="flex items-center gap-space-md"><div class="relative flex items-center"><span class="material-symbols-outlined text-[16px] absolute left-2.5 text-text-tertiary pointer-events-none">search</span><input class="h-8 pl-8 pr-14 w-64 lg:w-80 rounded-xl bg-surface-3 border border-border-hairline text-text-primary placeholder:text-text-tertiary font-body-dense text-body-dense focus:outline-none focus:border-inverse-primary focus:ring-1 focus:ring-inverse-primary transition-all" placeholder="Search cases, phones, URLs" type="text"/><div class="absolute right-2 flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-surface-2 border border-border-strong text-text-tertiary font-code-meta text-[10px]">Ctrl K</div></div><div class="h-4 w-px bg-border-hairline"></div><button aria-label="Notifications" class="relative w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-2 transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-severity-critical font-code-meta text-[9px] font-semibold text-on-error">3</span></button><button aria-label="Toggle Theme" class="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-2 transition-colors"><span class="material-symbols-outlined text-[19px]">dark_mode</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-12 min-h-screen bg-canvas"><div class="flex flex-col w-full">
+<div class="w-full max-w-[760px] mx-auto py-8 px-4 sm:px-6 flex flex-col gap-6">
+<!-- Header -->
+<header class="flex flex-col">
+<h1 class="font-headline-page text-headline-page font-semibold text-text-primary">Quick Check</h1>
+<p class="font-body-regular text-body-regular text-text-secondary mt-1">Paste a suspicious message or link. Nothing leaves your workspace.</p>
+</header>
+<!-- Input Card -->
+<section class="bg-surface-1 border border-border-hairline rounded-[12px] p-5 shadow-sm">
+<div class="relative">
+<label class="sr-only" for="message-input">Suspicious message or link</label>
+<textarea class="w-full bg-surface-3 border border-border-hairline rounded-lg p-4 font-code-regular text-code-regular text-text-primary leading-relaxed resize-none focus:outline-none focus:ring-1 focus:ring-inverse-primary focus:border-inverse-primary placeholder:text-text-tertiary selection:bg-accent-subtle selection:text-primary transition-all" id="message-input" placeholder="Paste message, email, or URL here..." rows="4" spellcheck="false">Congratulations! Aapka TechNova me selection ho gaya hai. Joining ke liye Rs 2,999 registration fee is UPI pe bhejo: hr.technova@okaxis. Offer letter: technova-careers.in/offer</textarea>
+</div>
+<div class="flex items-center justify-between mt-4">
+<!-- Segmented Control: English | हिन्दी -->
+<div aria-label="Language selection" class="inline-flex items-center h-8 p-0.5 bg-surface-3 border border-border-hairline rounded-lg" role="group">
+<button class="px-3 h-full rounded-md font-label-ui text-label-ui font-medium bg-surface-1 text-text-primary shadow-xs transition-colors" id="lang-en" onclick="setLanguage('en')" type="button">
+            English
+          </button>
+<button class="px-3 h-full rounded-md font-label-ui text-label-ui font-medium text-text-secondary hover:text-text-primary transition-colors" id="lang-hi" onclick="setLanguage('hi')" type="button">
+            हिन्दी
+          </button>
+</div>
+<!-- Primary Trigger Button -->
+<button class="h-8 px-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#6366F1] hover:bg-accent-hover active:bg-accent-pressed text-white text-sm font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-all select-none" id="btn-check" onclick="triggerAnalysis()" type="button">
+<span class="material-symbols-outlined text-[16px]">bolt</span>
+<span>Check</span>
+</button>
+</div>
+</section>
+<!-- Result Card -->
+<article class="bg-surface-1 border border-border-hairline rounded-[12px] p-6 space-y-6 shadow-sm" id="result-card">
+<!-- Top Row: Risk Level & Stage Pills -->
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-severity-high inline-block"></span>
+<span class="font-headline-page text-title-card font-semibold text-severity-high">High</span>
+</div>
+<div class="flex items-center gap-2 flex-wrap">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-3 border border-border-hairline text-text-secondary font-label-ui text-label-ui">
+<span>Likely stage:</span>
+<span class="font-code-meta text-code-meta text-text-primary font-medium">S2</span>
+<span>Social eng.</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-3 border border-border-hairline text-text-secondary font-label-ui text-label-ui">
+<span>Likely next:</span>
+<span class="font-code-meta text-code-meta text-text-primary font-medium">S7</span>
+<span>Payment</span>
+</div>
+</div>
+</div>
+<!-- Indicators Section -->
+<div class="border-t border-border-hairline pt-5">
+<h2 class="font-label-ui text-label-ui font-medium text-text-secondary mb-3.5 tracking-wide">Indicators</h2>
+<div class="flex flex-col space-y-1">
+<!-- Row 1 -->
+<div class="flex items-center justify-between gap-4 py-1.5">
+<span class="font-body-dense text-body-dense text-text-primary min-w-0 truncate">Requests payment or fee</span>
+<div class="flex items-center gap-3 shrink-0">
+<div class="w-36 sm:w-48 h-1 bg-surface-3 rounded-full overflow-hidden">
+<div class="h-full bg-severity-high rounded-full transition-all duration-500" style="width: 94%;"></div>
+</div>
+<span class="w-9 text-right font-code-tabular text-code-tabular text-text-primary">0.94</span>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="flex items-center justify-between gap-4 py-1.5">
+<span class="font-body-dense text-body-dense text-text-primary min-w-0 truncate">Unrealistic offer</span>
+<div class="flex items-center gap-3 shrink-0">
+<div class="w-36 sm:w-48 h-1 bg-surface-3 rounded-full overflow-hidden">
+<div class="h-full bg-severity-high rounded-full transition-all duration-500" style="width: 88%;"></div>
+</div>
+<span class="w-9 text-right font-code-tabular text-code-tabular text-text-primary">0.88</span>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="flex items-center justify-between gap-4 py-1.5">
+<span class="font-body-dense text-body-dense text-text-primary min-w-0 truncate">Urgency</span>
+<div class="flex items-center gap-3 shrink-0">
+<div class="w-36 sm:w-48 h-1 bg-surface-3 rounded-full overflow-hidden">
+<div class="h-full bg-[#6366F1] rounded-full transition-all duration-500" style="width: 71%;"></div>
+</div>
+<span class="w-9 text-right font-code-tabular text-code-tabular text-text-primary">0.71</span>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="flex items-center justify-between gap-4 py-1.5">
+<span class="font-body-dense text-body-dense text-text-primary min-w-0 truncate">Moves off platform</span>
+<div class="flex items-center gap-3 shrink-0">
+<div class="w-36 sm:w-48 h-1 bg-surface-3 rounded-full overflow-hidden">
+<div class="h-full bg-text-tertiary rounded-full transition-all duration-500" style="width: 35%;"></div>
+</div>
+<span class="w-9 text-right font-code-tabular text-code-tabular text-text-secondary">0.35</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Detected Identifiers Section -->
+<div class="border-t border-border-hairline pt-5">
+<h2 class="font-label-ui text-label-ui font-medium text-text-secondary mb-3 tracking-wide">Detected identifiers</h2>
+<div class="flex items-center gap-2 flex-wrap">
+<div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-surface-3 border border-border-hairline font-code-meta text-code-meta text-text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-entity-account shrink-0"></span>
+<span>UPI hr.technova@okaxis</span>
+</div>
+<div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-surface-3 border border-border-hairline font-code-meta text-code-meta text-text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-entity-domain shrink-0"></span>
+<span>Domain technova-careers[.]in</span>
+</div>
+</div>
+</div>
+<!-- Advice Box -->
+<div class="bg-surface-2 border border-border-hairline rounded-lg p-4 mt-2">
+<h3 class="font-body-dense text-body-dense font-semibold text-text-primary mb-2.5">What to do</h3>
+<ol class="font-body-dense text-body-dense text-text-secondary space-y-1.5 list-none">
+<li class="flex items-start gap-2">
+<span class="font-code-meta text-code-meta text-text-tertiary shrink-0 mt-0.5">1.</span>
+<span>Do not pay any fee or share OTPs.</span>
+</li>
+<li class="flex items-start gap-2">
+<span class="font-code-meta text-code-meta text-text-tertiary shrink-0 mt-0.5">2.</span>
+<span>Block and report the number and UPI ID.</span>
+</li>
+<li class="flex items-start gap-2">
+<span class="font-code-meta text-code-meta text-text-tertiary shrink-0 mt-0.5">3.</span>
+<span>Keep screenshots as evidence.</span>
+</li>
+</ol>
+<div class="mt-3 pt-2.5 border-t border-border-hairline font-label-ui text-label-ui font-medium text-text-primary flex items-center gap-2">
+<span>Lost money? Call</span>
+<span class="font-code-meta text-code-regular font-semibold text-severity-high px-1 py-0.5 rounded bg-surface-3 border border-border-hairline">1930</span>
+<span>immediately.</span>
+</div>
+</div>
+<!-- Footer Row -->
+<div class="flex items-center justify-end pt-2">
+<button class="h-8 px-3.5 inline-flex items-center gap-1.5 rounded-lg bg-surface-3 border border-border-hairline hover:bg-border-hairline text-sm font-medium text-text-primary transition-colors select-none" type="button">
+<span class="material-symbols-outlined text-[16px] text-text-secondary">folder_shared</span>
+<span>Open as full case</span>
+</button>
+</div>
+</article>
+</div>
+<script>
+    function setLanguage(lang) {
+      const enBtn = document.getElementById('lang-en');
+      const hiBtn = document.getElementById('lang-hi');
+      if (lang === 'en') {
+        enBtn.className = 'px-3 h-full rounded-md font-label-ui text-label-ui font-medium bg-surface-1 text-text-primary shadow-xs transition-colors';
+        hiBtn.className = 'px-3 h-full rounded-md font-label-ui text-label-ui font-medium text-text-secondary hover:text-text-primary transition-colors';
+      } else {
+        hiBtn.className = 'px-3 h-full rounded-md font-label-ui text-label-ui font-medium bg-surface-1 text-text-primary shadow-xs transition-colors';
+        enBtn.className = 'px-3 h-full rounded-md font-label-ui text-label-ui font-medium text-text-secondary hover:text-text-primary transition-colors';
+      }
+    }
+
+    function triggerAnalysis() {
+      const btn = document.getElementById('btn-check');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>Checking...</span>';
+      btn.classList.add('opacity-80', 'pointer-events-none');
+      setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.classList.remove('opacity-80', 'pointer-events-none');
+      }, 450);
+    }
+  </script>
+</div></main></div></body></html>

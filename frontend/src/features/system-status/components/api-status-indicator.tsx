@@ -1,4 +1,3 @@
-import { Activity } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { cn } from '@/shared/lib/utils'
@@ -41,14 +40,8 @@ export function ApiStatusIndicator() {
       <SidebarMenuItem>
         <SidebarMenuButton asChild size="sm" tooltip={label}>
           <Link to="/settings" aria-label={`${label}. Open system health`}>
-            <span className="relative flex size-4 items-center justify-center" aria-hidden>
-              <Activity className="size-4 text-muted-foreground" />
-              <span
-                className={cn(
-                  'absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-sidebar',
-                  STATE_DOT[state],
-                )}
-              />
+            <span className="flex size-4 items-center justify-center" aria-hidden>
+              <span className={cn('size-2 rounded-full', STATE_DOT[state])} />
             </span>
             <span className="text-xs text-muted-foreground">{label}</span>
           </Link>

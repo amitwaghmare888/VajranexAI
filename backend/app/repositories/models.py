@@ -1,7 +1,8 @@
 """Provenance tables: every conclusion traces Tool run -> Artifact -> Evidence -> Claim.
 
-See the provenance-claims skill. Rows that belong to a workspace carry `workspace_id` so every
-query can be scoped (the `workspaces` table and its foreign keys arrive with auth).
+See the provenance-claims skill. Rows that belong to a workspace carry `workspace_id` (a foreign
+key to `workspaces`) so every query can be scoped. Users, workspaces and refresh tokens live here
+too so one migration history covers the whole database.
 Keep column types Postgres-compatible: bounded strings, JSON, timezone-aware timestamps.
 """
 
@@ -24,12 +25,26 @@ SQLModel.metadata.naming_convention = {
 CaseStatus = Literal["open", "investigating", "closed"]
 ToolRunStatus = Literal["running", "succeeded", "failed"]
 AuditAction = Literal[
-    "create", "view", "update", "delete", "export", "login", "login_failed", "logout"
+    "create",
+    "view",
+    "update",
+    "delete",
+    "export",
+    "signup",
+    "login",
+    "login_failed",
+    "logout",
+    "token_reuse",
 ]
+Role = Literal["admin", "investigator", "viewer"]
+ROLES: tuple[Role, ...] = ("admin", "investigator", "viewer")
 
 ID_LENGTH = 36
 SHA256_HEX_LENGTH = 64
 ERROR_MAX_LENGTH = 1000
+EMAIL_MAX_LENGTH = 254  # RFC 5321 path limit
+NAME_MAX_LENGTH = 100
+PASSWORD_HASH_MAX_LENGTH = 255
 
 
 def new_id() -> str:
@@ -51,7 +66,54 @@ def _json(default: type[dict[str, Any]] | type[list[Any]]) -> Any:
 
 
 def _workspace_id() -> Any:
-    return Field(max_length=ID_LENGTH, index=True)
+    """Owning workspace; deleting a workspace deletes everything it owns."""
+    return Field(max_length=ID_LENGTH, foreign_key="workspaces.id", ondelete="CASCADE", index=True)
+
+
+class Workspace(SQLModel, table=True):
+    """A team's isolated investigation space. Every user belongs to exactly one."""
+
+    __tablename__ = "workspaces"
+
+    id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
+    name: str = Field(max_length=NAME_MAX_LENGTH)
+    created_at: datetime = _timestamp()
+
+
+class User(SQLModel, table=True):
+    """An account. `email` is stored lowercased and is unique across all workspaces."""
+
+    __tablename__ = "users"
+
+    id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
+    workspace_id: str = _workspace_id()
+    email: str = Field(max_length=EMAIL_MAX_LENGTH, unique=True, index=True)
+    name: str = Field(max_length=NAME_MAX_LENGTH)
+    password_hash: str = Field(max_length=PASSWORD_HASH_MAX_LENGTH)
+    role: str = Field(max_length=16)
+    is_active: bool = Field(default=True)
+    created_at: datetime = _timestamp()
+
+
+class RefreshToken(SQLModel, table=True):
+    """One issued refresh token. Tokens rotated from one login share a `family_id`.
+
+    A token is single-use: refreshing sets `used_at` and `replaced_by_jti`. Presenting a used
+    token again (outside the grace window) revokes the whole family.
+    """
+
+    __tablename__ = "refresh_tokens"
+
+    jti: str = Field(primary_key=True, max_length=ID_LENGTH)
+    family_id: str = Field(max_length=ID_LENGTH, index=True)
+    user_id: str = Field(
+        max_length=ID_LENGTH, foreign_key="users.id", ondelete="CASCADE", index=True
+    )
+    issued_at: datetime = Field(sa_type=DateTime(timezone=True))
+    expires_at: datetime = Field(sa_type=DateTime(timezone=True))
+    used_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    replaced_by_jti: str | None = Field(default=None, max_length=ID_LENGTH)
+    revoked_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
 class Case(SQLModel, table=True):
@@ -171,10 +233,14 @@ class AuditLogEntry(SQLModel, table=True):
     __tablename__ = "audit_log"
 
     id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
-    # Null for events outside a workspace, e.g. a failed login.
-    workspace_id: str | None = Field(default=None, max_length=ID_LENGTH, index=True)
-    # Plain string until the users table exists; becomes a foreign key with auth.
-    actor_user_id: str | None = Field(default=None, max_length=ID_LENGTH, index=True)
+    # Null for events outside a workspace, e.g. a failed login for an unknown email. No cascade:
+    # audit history must not disappear as a side effect of another delete.
+    workspace_id: str | None = Field(
+        default=None, max_length=ID_LENGTH, foreign_key="workspaces.id", index=True
+    )
+    actor_user_id: str | None = Field(
+        default=None, max_length=ID_LENGTH, foreign_key="users.id", index=True
+    )
     action: str = Field(max_length=32)
     target_type: str = Field(max_length=32)
     target_id: str | None = Field(default=None, max_length=ID_LENGTH)

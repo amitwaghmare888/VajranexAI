@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.errors import AppError
+from app.core.errors import AppError, RateLimited
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
@@ -31,7 +31,7 @@ class ProblemDetail(BaseModel):
     errors: list[dict[str, Any]] | None = None
 
 
-def _problem_response(
+def problem_response(
     request: Request,
     *,
     status: int,
@@ -41,6 +41,7 @@ def _problem_response(
     errors: list[dict[str, Any]] | None = None,
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
+    """Build an `application/problem+json` response (also used by middleware)."""
     problem = ProblemDetail(
         type=f"urn:vajranex:problem:{code}",
         title=title,
@@ -62,8 +63,16 @@ def _problem_response(
 async def _handle_app_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)  # noqa: S101 - narrowing for the registered type
     logger.info("app_error", code=exc.code, status=exc.status)
-    return _problem_response(
-        request, status=exc.status, code=exc.code, title=exc.title, detail=exc.detail
+    headers = (
+        {"Retry-After": str(exc.retry_after_seconds)} if isinstance(exc, RateLimited) else None
+    )
+    return problem_response(
+        request,
+        status=exc.status,
+        code=exc.code,
+        title=exc.title,
+        detail=exc.detail,
+        headers=headers,
     )
 
 
@@ -74,7 +83,7 @@ async def _handle_validation_error(request: Request, exc: Exception) -> JSONResp
         {"loc": list(err.get("loc", ())), "msg": err.get("msg", ""), "type": err.get("type", "")}
         for err in exc.errors()
     ]
-    return _problem_response(
+    return problem_response(
         request,
         status=422,
         code="request_validation_failed",
@@ -88,7 +97,7 @@ async def _handle_http_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)  # noqa: S101
     status = HTTPStatus(exc.status_code)
     detail = exc.detail if isinstance(exc.detail, str) and exc.detail != status.phrase else None
-    return _problem_response(
+    return problem_response(
         request,
         status=status.value,
         code=status.name.lower(),
@@ -100,7 +109,7 @@ async def _handle_http_error(request: Request, exc: Exception) -> JSONResponse:
 
 async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     logger.exception("unhandled_error", error_type=type(exc).__name__)
-    return _problem_response(
+    return problem_response(
         request,
         status=500,
         code="internal_error",

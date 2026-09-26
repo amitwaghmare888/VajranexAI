@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            canvas: "#0B0D10",
+            "surface-1": "#111418",
+            "surface-2": "#14181D",
+            "surface-3": "#1B2027",
+            "border-hairline": "#22272F",
+            "border-strong": "#2C323C",
+            "text-primary": "#E6E8EB",
+            "text-secondary": "#8B929C",
+            "text-tertiary": "#5F6670",
+            "accent-indigo": "#6366F1",
+            "accent-hover": "#7174F3",
+            "accent-pressed": "#5558E6",
+            "entity-phone": "#38BDF8"
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        background-color: #0B0D10;
+      }
+    }
+  </style>
+</head>
+<body class="bg-canvas font-sans text-text-primary antialiased selection:bg-accent-indigo/20 selection:text-text-primary h-screen w-screen overflow-hidden">
+<!-- Main 2-Column Full Screen Container -->
+<div class="flex w-full h-screen overflow-hidden">
+<!-- LEFT 55%: Brand Canvas Panel -->
+<div class="relative hidden md:flex md:w-[55%] h-full flex-col justify-between p-10 bg-canvas overflow-hidden select-none">
+<!-- 3D Three.js Scene: Connected Sphere of Glowing Points -->
+<!-- STITCH_THREEJS_START:ANIMATION_25 class="absolute inset-0 w-full h-full bg-transparent pointer-events-none z-0" -->
+<div class="absolute inset-0 w-full h-full bg-transparent pointer-events-none z-0" style="display:block;">
+<script src="https://ajax.googleapis.com/ajax/libs/threejs/r125/three.min.js"></script>
+<div id="threejs-container-ANIMATION_25" style="width:100%;height:100%"></div>
+<script>
+(function() {
+  const container = document.getElementById('threejs-container-ANIMATION_25');
+  const devicePixelRatio = window.devicePixelRatio || 1;
+  // Three.js 3D Knowledge Graph Sphere
+const width = container.clientWidth || window.innerWidth;
+const height = container.clientHeight || window.innerHeight;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+camera.position.z = 240;
+
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+renderer.setSize(width, height);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+container.appendChild(renderer.domElement);
+
+// Group to hold the globe
+const globeGroup = new THREE.Group();
+scene.add(globeGroup);
+
+// Generate ~120 points on a Fibonacci sphere
+const numPoints = 125;
+const radius = 80;
+const points = [];
+const pointColors = [];
+
+const colorIndigo = new THREE.Color(0x6366F1);
+const colorCyan = new THREE.Color(0x38BDF8);
+const colorTeal = new THREE.Color(0x2DD4BF);
+const colorViolet = new THREE.Color(0xA78BFA);
+
+const phi = Math.PI * (3 - Math.sqrt(5)); // Golden angle
+
+for (let i = 0; i < numPoints; i++) {
+  const y = 1 - (i / (numPoints - 1)) * 2; // y goes from 1 to -1
+  const radiusAtY = Math.sqrt(1 - y * y);
+  const theta = phi * i;
+
+  const x = Math.cos(theta) * radiusAtY;
+  const z = Math.sin(theta) * radiusAtY;
+
+  // Add subtle organic jitter to avoid mechanical perfection
+  const jitter = 0.95 + Math.random() * 0.1;
+  const p = new THREE.Vector3(x * radius * jitter, y * radius * jitter, z * radius * jitter);
+  points.push(p);
+
+  // Pick color
+  const rand = Math.random();
+  let c;
+  if (rand < 0.6) c = colorIndigo;
+  else if (rand < 0.85) c = colorCyan;
+  else if (rand < 0.95) c = colorViolet;
+  else c = colorTeal;
+  pointColors.push(c);
+}
+
+// Create Points (sprites/particles)
+// Canvas circle texture for smooth glowing dots
+const canvas = document.createElement('canvas');
+canvas.width = 64;
+canvas.height = 64;
+const ctx = canvas.getContext('2d');
+const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+gradient.addColorStop(0.3, 'rgba(99, 102, 241, 0.85)');
+gradient.addColorStop(0.7, 'rgba(56, 189, 248, 0.4)');
+gradient.addColorStop(1, 'rgba(11, 13, 16, 0)');
+ctx.fillStyle = gradient;
+ctx.beginPath();
+ctx.arc(32, 32, 30, 0, Math.PI * 2);
+ctx.fill();
+
+const texture = new THREE.CanvasTexture(canvas);
+
+const geometry = new THREE.BufferGeometry();
+const positions = new Float32Array(numPoints * 3);
+const colors = new Float32Array(numPoints * 3);
+
+for (let i = 0; i < numPoints; i++) {
+  positions[i * 3] = points[i].x;
+  positions[i * 3 + 1] = points[i].y;
+  positions[i * 3 + 2] = points[i].z;
+
+  colors[i * 3] = pointColors[i].r;
+  colors[i * 3 + 1] = pointColors[i].g;
+  colors[i * 3 + 2] = pointColors[i].b;
+}
+
+geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+const pointsMaterial = new THREE.PointsMaterial({
+  size: 7,
+  map: texture,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.95,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+
+const pointCloud = new THREE.Points(geometry, pointsMaterial);
+globeGroup.add(pointCloud);
+
+// Connect nearest neighbor nodes with lines
+const linePositions = [];
+const lineColors = [];
+const maxDistance = 32; // Connection threshold
+
+for (let i = 0; i < numPoints; i++) {
+  for (let j = i + 1; j < numPoints; j++) {
+    const dist = points[i].distanceTo(points[j]);
+    if (dist < maxDistance) {
+      linePositions.push(points[i].x, points[i].y, points[i].z);
+      linePositions.push(points[j].x, points[j].y, points[j].z);
+
+      const c1 = pointColors[i];
+      const c2 = pointColors[j];
+      lineColors.push(c1.r, c1.g, c1.b);
+      lineColors.push(c2.r, c2.g, c2.b);
+    }
+  }
+}
+
+const lineGeometry = new THREE.BufferGeometry();
+lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+lineGeometry.setAttribute('color', new THREE.Float32BufferAttribute(lineColors, 3));
+
+const lineMaterial = new THREE.LineBasicMaterial({
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.28,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+
+const lines = new THREE.LineSegments(lineGeometry, lineMaterial);
+globeGroup.add(lines);
+
+// Subtle glow halo in the center
+const haloGeo = new THREE.SphereGeometry(radius * 0.95, 32, 32);
+const haloMat = new THREE.MeshBasicMaterial({
+  color: 0x4f46e5,
+  transparent: true,
+  opacity: 0.04,
+  wireframe: false
+});
+const halo = new THREE.Mesh(haloGeo, haloMat);
+globeGroup.add(halo);
+
+// Position globe slightly to the center-right of its panel
+globeGroup.position.set(40, -10, 0);
+
+// Animation Loop
+let animationFrameId;
+const onResize = () => {
+  const w = container.clientWidth || window.innerWidth;
+  const h = container.clientHeight || window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+};
+window.addEventListener('resize', onResize);
+
+function animate() {
+  animationFrameId = requestAnimationFrame(animate);
+  globeGroup.rotation.y += 0.0022;
+  globeGroup.rotation.x += 0.0008;
+  renderer.render(scene, camera);
+}
+animate();
+
+})();
+</script>
+</div>
+<!-- STITCH_THREEJS_END:ANIMATION_25 -->
+<!-- Radial Vignette Overlay -->
+<div class="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_70%_50%,rgba(11,13,16,0)_20%,rgba(11,13,16,0.75)_70%,#0B0D10_100%)] z-[1]"></div>
+<!-- Top-left Brand Identity -->
+<div class="relative z-10 flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-accent-indigo flex items-center justify-center shadow-sm">
+<span class="text-white font-sans text-base font-bold tracking-tight">V</span>
+</div>
+<span class="font-sans text-[16px] font-semibold text-text-primary tracking-tight">VAJRANEX AI</span>
+</div>
+<!-- Vertically Centered Content -->
+<div class="relative z-10 max-w-lg pl-10 my-auto">
+<h1 class="font-sans text-[36px] font-semibold text-[#F1F3F5] tracking-tight leading-snug mb-8">
+          See the whole fraud chain, not just the message.
+        </h1>
+<!-- Three Capabilities -->
+<div class="flex flex-col gap-5">
+<!-- 1. Correlate evidence across cases -->
+<div class="flex items-center gap-3.5 text-text-primary">
+<span class="material-symbols-outlined text-[20px] text-accent-indigo font-light">hub</span>
+<span class="text-[14px] font-medium tracking-tight">Correlate evidence across cases</span>
+</div>
+<!-- 2. Explain every claim with its evidence -->
+<div class="flex items-center gap-3.5 text-text-primary">
+<span class="material-symbols-outlined text-[20px] text-accent-indigo font-light">verified_user</span>
+<span class="text-[14px] font-medium tracking-tight">Explain every claim with its evidence</span>
+</div>
+<!-- 3. Predict the next fraud stage -->
+<div class="flex items-center gap-3.5 text-text-primary">
+<span class="material-symbols-outlined text-[20px] text-accent-indigo font-light">trending_up</span>
+<span class="text-[14px] font-medium tracking-tight">Predict the next fraud stage</span>
+</div>
+</div>
+</div>
+<!-- Bottom-left Academic / Project Affiliation -->
+<div class="relative z-10">
+<span class="font-mono text-xs text-gray-500 tracking-normal">
+          Major Project · Saraswati College of Engineering, Kharghar
+        </span>
+</div>
+</div>
+<!-- RIGHT 45%: Sign In Panel -->
+<div class="w-full md:w-[45%] h-full bg-surface-1 border-l border-border-hairline flex items-center justify-center p-8 sm:p-12 z-20">
+<div class="w-full max-w-[380px] flex flex-col">
+<!-- Header -->
+<h2 class="text-[24px] font-semibold text-text-primary tracking-tight mb-2">
+          Sign in
+        </h2>
+<p class="text-[14px] text-text-secondary mb-8">
+          Welcome back to your workspace
+        </p>
+<!-- Sign In Form -->
+<form class="flex flex-col" onsubmit="event.preventDefault();">
+<!-- Email Field -->
+<div class="flex flex-col mb-5">
+<label class="font-mono text-[11px] text-text-secondary tracking-wider uppercase mb-2 font-medium" for="signin-email">
+              EMAIL
+            </label>
+<input autocomplete="email" class="w-full h-10 px-3.5 bg-surface-3 rounded-lg border border-border-hairline text-text-primary placeholder:text-text-tertiary text-[14px] focus:outline-none focus:border-accent-indigo focus:ring-1 focus:ring-accent-indigo transition-colors" id="signin-email" placeholder="investigator@agency.gov.in" required="" type="email"/>
+</div>
+<!-- Password Field -->
+<div class="flex flex-col mb-4">
+<label class="font-mono text-[11px] text-text-secondary tracking-wider uppercase mb-2 font-medium" for="signin-password">
+              PASSWORD
+            </label>
+<div class="relative flex items-center">
+<input autocomplete="current-password" class="w-full h-10 pl-3.5 pr-10 bg-surface-3 rounded-lg border border-border-hairline text-text-primary placeholder:text-text-tertiary text-[14px] font-mono tracking-wider focus:outline-none focus:border-accent-indigo focus:ring-1 focus:ring-accent-indigo transition-colors" id="signin-password" placeholder="••••••••••••" required="" type="password"/>
+<button aria-label="Toggle password visibility" class="absolute right-2.5 w-7 h-7 flex items-center justify-center text-text-tertiary hover:text-text-secondary transition-colors" id="toggle-password" type="button">
+<span class="material-symbols-outlined text-[18px]" id="eye-icon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Remember Me & Forgot Password -->
+<div class="flex items-center justify-between mt-1 mb-6">
+<label class="flex items-center gap-2 cursor-pointer select-none">
+<input class="w-4 h-4 rounded bg-surface-3 border-border-hairline text-accent-indigo focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#6366F1]" id="remember-me" type="checkbox"/>
+<span class="text-[13px] text-text-secondary hover:text-text-primary transition-colors">
+                Remember me
+              </span>
+</label>
+<a class="text-[13px] text-text-secondary hover:text-text-primary transition-colors" href="#">
+              Forgot password?
+            </a>
+</div>
+<!-- Submit Button -->
+<button class="w-full h-10 rounded-lg bg-accent-indigo hover:bg-accent-hover active:bg-accent-pressed text-white text-[14px] font-medium flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer" id="signin-btn" type="submit">
+<span>Sign in</span>
+</button>
+</form>
+<!-- Subtle Divider -->
+<div class="w-full border-t border-border-hairline my-6"></div>
+<!-- Registration Link -->
+<div class="text-center text-[13px] text-text-secondary">
+<span>New to VAJRANEX?</span>
+<a class="text-accent-indigo hover:text-accent-hover font-medium ml-1 transition-colors" href="#">
+            Create an account
+          </a>
+</div>
+</div>
+</div>
+</div>
+<!-- Runtime Logic: Three.js Execution + Password Toggle -->
+<script>
+    // Initialize 3D Knowledge Graph Sphere from specification
+    (function initGlobe() {
+      const container = document.getElementById('threejs-canvas-host');
+      if (!container || typeof THREE === 'undefined') return;
+
+      const width = container.clientWidth || window.innerWidth * 0.55;
+      const height = container.clientHeight || window.innerHeight;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+      camera.position.z = 240;
+
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const globeGroup = new THREE.Group();
+      scene.add(globeGroup);
+
+      const numPoints = 125;
+      const radius = 80;
+      const points = [];
+      const pointColors = [];
+
+      const colorIndigo = new THREE.Color(0x6366F1);
+      const colorCyan = new THREE.Color(0x38BDF8);
+      const colorTeal = new THREE.Color(0x2DD4BF);
+      const colorViolet = new THREE.Color(0xA78BFA);
+
+      const phi = Math.PI * (3 - Math.sqrt(5));
+
+      for (let i = 0; i < numPoints; i++) {
+        const y = 1 - (i / (numPoints - 1)) * 2;
+        const radiusAtY = Math.sqrt(1 - y * y);
+        const theta = phi * i;
+
+        const x = Math.cos(theta) * radiusAtY;
+        const z = Math.sin(theta) * radiusAtY;
+
+        const jitter = 0.95 + Math.random() * 0.1;
+        const p = new THREE.Vector3(x * radius * jitter, y * radius * jitter, z * radius * jitter);
+        points.push(p);
+
+        const rand = Math.random();
+        let c;
+        if (rand < 0.6) c = colorIndigo;
+        else if (rand < 0.85) c = colorCyan;
+        else if (rand < 0.95) c = colorViolet;
+        else c = colorTeal;
+        pointColors.push(c);
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+      gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      gradient.addColorStop(0.3, 'rgba(99, 102, 241, 0.85)');
+      gradient.addColorStop(0.7, 'rgba(56, 189, 248, 0.4)');
+      gradient.addColorStop(1, 'rgba(11, 13, 16, 0)');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(32, 32, 30, 0, Math.PI * 2);
+      ctx.fill();
+
+      const texture = new THREE.CanvasTexture(canvas);
+
+      const geometry = new THREE.BufferGeometry();
+      const positions = new Float32Array(numPoints * 3);
+      const colors = new Float32Array(numPoints * 3);
+
+      for (let i = 0; i < numPoints; i++) {
+        positions[i * 3] = points[i].x;
+        positions[i * 3 + 1] = points[i].y;
+        positions[i * 3 + 2] = points[i].z;
+
+        colors[i * 3] = pointColors[i].r;
+        colors[i * 3 + 1] = pointColors[i].g;
+        colors[i * 3 + 2] = pointColors[i].b;
+      }
+
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const pointsMaterial = new THREE.PointsMaterial({
+        size: 7,
+        map: texture,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const pointCloud = new THREE.Points(geometry, pointsMaterial);
+      globeGroup.add(pointCloud);
+
+      const linePositions = [];
+      const lineColors = [];
+      const maxDistance = 32;
+
+      for (let i = 0; i < numPoints; i++) {
+        for (let j = i + 1; j < numPoints; j++) {
+          const dist = points[i].distanceTo(points[j]);
+          if (dist < maxDistance) {
+            linePositions.push(points[i].x, points[i].y, points[i].z);
+            linePositions.push(points[j].x, points[j].y, points[j].z);
+
+            const c1 = pointColors[i];
+            const c2 = pointColors[j];
+            lineColors.push(c1.r, c1.g, c1.b);
+            lineColors.push(c2.r, c2.g, c2.b);
+          }
+        }
+      }
+
+      const lineGeometry = new THREE.BufferGeometry();
+      lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+      lineGeometry.setAttribute('color', new THREE.Float32BufferAttribute(lineColors, 3));
+
+      const lineMaterial = new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const lines = new THREE.LineSegments(lineGeometry, lineMaterial);
+      globeGroup.add(lines);
+
+      const haloGeo = new THREE.SphereGeometry(radius * 0.95, 32, 32);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: 0x4f46e5,
+        transparent: true,
+        opacity: 0.04,
+        wireframe: false
+      });
+      const halo = new THREE.Mesh(haloGeo, haloMat);
+      globeGroup.add(halo);
+
+      // Position sphere in center-right of left panel
+      globeGroup.position.set(50, -5, 0);
+
+      const onResize = () => {
+        const w = container.clientWidth || window.innerWidth * 0.55;
+        const h = container.clientHeight || window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      };
+      window.addEventListener('resize', onResize);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        globeGroup.rotation.y += 0.0022;
+        globeGroup.rotation.x += 0.0008;
+        renderer.render(scene, camera);
+      }
+      animate();
+    })();
+
+    // Password visibility toggle
+    (function initUI() {
+      const toggleBtn = document.getElementById('toggle-password');
+      const passwordInput = document.getElementById('signin-password');
+      const eyeIcon = document.getElementById('eye-icon');
+
+      if (toggleBtn && passwordInput && eyeIcon) {
+        toggleBtn.addEventListener('click', function() {
+          const isPassword = passwordInput.getAttribute('type') === 'password';
+          passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+          eyeIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+        });
+      }
+    })();
+  </script>
+</body></html>

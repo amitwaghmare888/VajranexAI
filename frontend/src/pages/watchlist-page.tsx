@@ -1,7 +1,8 @@
-import { Eye, FolderOpen } from 'lucide-react'
+import { Eye, FolderOpen, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { Button } from '@/shared/ui/button'
+import { ComingSoonButton } from '@/shared/ui/coming-soon-button'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { PageHeader } from '@/shared/ui/page-header'
 
@@ -10,7 +11,8 @@ export function WatchlistPage() {
     <div className="space-y-6">
       <PageHeader
         title="Watchlist"
-        description="Identifiers marked malicious. New cases that contain them are flagged automatically."
+        description="Identifiers marked by investigators. New evidence containing them is flagged automatically."
+        actions={<ComingSoonButton label="Add identifier" icon={Plus} availableIn="Sprint 3" />}
       />
       <EmptyState
         icon={Eye}

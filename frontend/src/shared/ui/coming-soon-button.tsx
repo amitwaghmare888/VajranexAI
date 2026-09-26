@@ -19,7 +19,7 @@ export function ComingSoonButton({ label, icon: Icon, availableIn }: ComingSoonB
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="rounded-md">
+        <span tabIndex={0} className="rounded-lg">
           <Button disabled aria-disabled>
             {Icon ? <Icon aria-hidden /> : null}
             {label}

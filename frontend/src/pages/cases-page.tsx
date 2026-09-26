@@ -7,10 +7,7 @@ import { PageHeader } from '@/shared/ui/page-header'
 export function CasesPage() {
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Cases"
-        description="Each case groups evidence, the knowledge graph, claims and the report for one incident."
-      />
+      <PageHeader title="Cases" description="All investigations in this workspace." />
       <EmptyState
         icon={FolderOpen}
         title="No cases yet"

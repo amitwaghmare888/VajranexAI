@@ -16,7 +16,7 @@ from app.infra.llm import LlmConfig
 
 ProbeStatus = Literal["ok", "disabled", "unavailable"]
 
-PROBE_TIMEOUT_SECONDS = 3.0
+PROBE_TIMEOUT_SECONDS = 5.0  # a cold OmniRoute lists models in about 2.5 s
 PROBE_CACHE_SECONDS = 60.0
 
 

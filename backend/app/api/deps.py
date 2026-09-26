@@ -1,13 +1,26 @@
 """Dependency providers. This is the only place where services are wired to infra adapters."""
 
+from collections.abc import Callable, Iterator
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import Depends, Request
 from sqlalchemy import Engine
+from sqlmodel import Session
 
+from app.api.cookies import ACCESS_COOKIE
+from app.core.clock import Clock
 from app.core.config import Settings
+from app.core.errors import PermissionDenied
+from app.core.security import CsrfTokens, PasswordHasher, TokenCodec
 from app.infra.database import DatabaseProbe
+from app.infra.rate_limit import SlidingWindowRateLimiter
+from app.repositories.models import Role
+from app.services.audit_service import AuditService
+from app.services.auth_service import AuthService, Principal
+from app.services.case_service import CaseService
 from app.services.health_service import HealthService
+from app.services.token_service import TokenPolicy, TokenService
 
 
 def get_settings(request: Request) -> Settings:
@@ -22,10 +35,112 @@ def get_engine(request: Request) -> Engine:
     return engine
 
 
+def get_clock(request: Request) -> Clock:
+    """Wall clock (a fake in tests)."""
+    clock: Clock = request.app.state.clock
+    return clock
+
+
+def get_session(engine: Annotated[Engine, Depends(get_engine)]) -> Iterator[Session]:
+    """One database session per request. Services commit; anything uncommitted is rolled back."""
+    with Session(engine, expire_on_commit=False) as session:
+        yield session
+
+
+def get_client_ip(request: Request) -> str | None:
+    """Peer address of the connection. Proxy headers are not trusted (no proxy is configured)."""
+    return request.client.host if request.client else None
+
+
+def get_csrf_tokens(request: Request) -> CsrfTokens:
+    """CSRF token signer shared with the CSRF middleware."""
+    csrf: CsrfTokens = request.app.state.csrf_tokens
+    return csrf
+
+
 def get_health_service(engine: Annotated[Engine, Depends(get_engine)]) -> HealthService:
     """Build the health service with a real database probe."""
     return HealthService(database=DatabaseProbe(engine))
 
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+SessionDep = Annotated[Session, Depends(get_session)]
+ClockDep = Annotated[Clock, Depends(get_clock)]
+ClientIpDep = Annotated[str | None, Depends(get_client_ip)]
+CsrfTokensDep = Annotated[CsrfTokens, Depends(get_csrf_tokens)]
 HealthServiceDep = Annotated[HealthService, Depends(get_health_service)]
+
+
+def get_token_service(
+    request: Request, session: SessionDep, settings: SettingsDep, clock: ClockDep
+) -> TokenService:
+    """Token issuing and rotation with the lifetimes from settings."""
+    codec: TokenCodec = request.app.state.token_codec
+    policy = TokenPolicy(
+        access_ttl=timedelta(minutes=settings.access_token_ttl_minutes),
+        refresh_ttl=timedelta(days=settings.refresh_token_ttl_days),
+        reuse_grace=timedelta(seconds=settings.refresh_reuse_grace_seconds),
+    )
+    return TokenService(session, codec=codec, policy=policy, clock=clock)
+
+
+def get_auth_service(
+    request: Request,
+    session: SessionDep,
+    settings: SettingsDep,
+    tokens: Annotated[TokenService, Depends(get_token_service)],
+) -> AuthService:
+    """Auth use cases with the process-wide hasher and rate limiters."""
+    hasher: PasswordHasher = request.app.state.password_hasher
+    login_limiter: SlidingWindowRateLimiter = request.app.state.login_limiter
+    signup_limiter: SlidingWindowRateLimiter = request.app.state.signup_limiter
+    return AuthService(
+        session,
+        hasher=hasher,
+        tokens=tokens,
+        login_limiter=login_limiter,
+        signup_limiter=signup_limiter,
+        signup_enabled=settings.signup_enabled,
+    )
+
+
+AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def get_current_principal(request: Request, auth: AuthServiceDep) -> Principal:
+    """The signed-in caller, from the access-token cookie.
+
+    Raises:
+        AuthenticationRequired: (401) no valid session.
+    """
+    return auth.authenticate(request.cookies.get(ACCESS_COOKIE))
+
+
+CurrentPrincipal = Annotated[Principal, Depends(get_current_principal)]
+
+
+def require_role(*allowed: Role) -> Callable[[Principal], Principal]:
+    """Build a dependency that admits only callers whose role is in `allowed`.
+
+    Raises:
+        PermissionDenied: (403) the caller is signed in but lacks the role.
+    """
+
+    def dependency(principal: CurrentPrincipal) -> Principal:
+        if principal.role not in allowed:
+            raise PermissionDenied("Your role does not allow this action.")
+        return principal
+
+    return dependency
+
+
+def get_audit_service(session: SessionDep) -> AuditService:
+    return AuditService(session)
+
+
+def get_case_service(session: SessionDep) -> CaseService:
+    return CaseService(session)
+
+
+AuditServiceDep = Annotated[AuditService, Depends(get_audit_service)]
+CaseServiceDep = Annotated[CaseService, Depends(get_case_service)]

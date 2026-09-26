@@ -7,7 +7,7 @@ import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import inspect
+from sqlalchemy import inspect, text
 from sqlmodel import SQLModel
 
 from alembic import command
@@ -16,6 +16,9 @@ from app.infra.database import create_db_engine
 from app.repositories import models  # noqa: F401 - registers the tables
 
 PROVENANCE_TABLES = {
+    "workspaces",
+    "users",
+    "refresh_tokens",
     "cases",
     "evidence",
     "tool_runs",
@@ -58,5 +61,39 @@ def test_upgrade_matches_models_and_downgrade_cleans_up(database_url: str) -> No
 
         with engine.connect() as connection:
             assert not PROVENANCE_TABLES & set(inspect(connection).get_table_names())
+    finally:
+        engine.dispose()
+
+
+def test_auth_revision_backfills_workspaces_for_existing_rows(database_url: str) -> None:
+    """Rows written before workspaces existed get a placeholder workspace, keeping FKs valid."""
+    config = _alembic_config()
+    engine = create_db_engine(database_url)
+    try:
+        command.upgrade(config, "281a307874e0")
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO cases (id, workspace_id, title, status, created_at) "
+                    "VALUES ('case-1', 'legacy-ws', 'Old case', 'open', CURRENT_TIMESTAMP)"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO audit_log (id, workspace_id, actor_user_id, action, target_type,"
+                    " detail_json, created_at) VALUES ('a-1', 'legacy-ws', 'ghost-user', 'view',"
+                    " 'case', '{}', CURRENT_TIMESTAMP)"
+                )
+            )
+
+        command.upgrade(config, "head")
+
+        with engine.connect() as connection:
+            workspaces = connection.execute(text("SELECT id FROM workspaces")).scalars().all()
+            actor = connection.execute(text("SELECT actor_user_id FROM audit_log")).scalar_one()
+            violations = connection.execute(text("PRAGMA foreign_key_check")).all()
+        assert workspaces == ["legacy-ws"]
+        assert actor is None
+        assert violations == []
     finally:
         engine.dispose()

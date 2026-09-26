@@ -12,11 +12,12 @@ from app.repositories import models  # noqa: F401 - registers the tables
 from app.repositories.artifacts import ArtifactRepository
 from app.repositories.cases import CaseRepository
 from app.repositories.evidence import EvidenceRepository
-from app.repositories.models import Artifact, Case, Evidence, ToolRun
+from app.repositories.models import Artifact, Case, Evidence, ToolRun, User, Workspace
 from app.repositories.tool_runs import ToolRunRepository
 
 WORKSPACE_A = "ws-a"
 WORKSPACE_B = "ws-b"
+ACTOR_USER_ID = "user-1"
 EVIDENCE_SHA256 = "a" * 64
 
 
@@ -35,6 +36,21 @@ def session(tmp_path: Path) -> Iterator[Session]:
     engine = create_db_engine(f"sqlite:///{(tmp_path / 'provenance.db').as_posix()}")
     SQLModel.metadata.create_all(engine)
     with Session(engine) as db_session:
+        # Workspace and user rows the provenance rows reference (foreign keys are enforced).
+        db_session.add(Workspace(id=WORKSPACE_A, name="Workspace A"))
+        db_session.add(Workspace(id=WORKSPACE_B, name="Workspace B"))
+        db_session.flush()
+        db_session.add(
+            User(
+                id=ACTOR_USER_ID,
+                workspace_id=WORKSPACE_A,
+                email="actor@example.com",
+                name="Actor",
+                password_hash="not-a-real-hash",
+                role="investigator",
+            )
+        )
+        db_session.commit()
         yield db_session
     engine.dispose()
 

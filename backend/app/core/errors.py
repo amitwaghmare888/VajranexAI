@@ -54,3 +54,31 @@ class QuotaExceeded(AppError):  # noqa: N818
     code = "quota_exceeded"
     status = 429
     title = "Quota exceeded"
+
+
+class AuthenticationRequired(AppError):  # noqa: N818
+    """No valid session: the caller must sign in (or refresh) first."""
+
+    code = "unauthenticated"
+    status = 401
+    title = "Authentication required"
+
+
+class PermissionDenied(AppError):  # noqa: N818
+    """The caller is signed in but their role does not allow this action."""
+
+    code = "forbidden"
+    status = 403
+    title = "Permission denied"
+
+
+class RateLimited(AppError):  # noqa: N818
+    """Too many attempts from this client; retry after `retry_after_seconds`."""
+
+    code = "rate_limited"
+    status = 429
+    title = "Too many requests"
+
+    def __init__(self, detail: str, *, retry_after_seconds: int) -> None:
+        super().__init__(detail)
+        self.retry_after_seconds = retry_after_seconds

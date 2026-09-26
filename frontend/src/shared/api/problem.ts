@@ -9,6 +9,10 @@ export const problemSchema = z.object({
   detail: z.string().optional(),
   instance: z.string().optional(),
   request_id: z.string().optional(),
+  /** Field-level validation errors (422): `loc` is e.g. `["body", "password"]`. */
+  errors: z
+    .array(z.object({ loc: z.array(z.union([z.string(), z.number()])), msg: z.string() }))
+    .optional(),
 })
 
 export type Problem = z.infer<typeof problemSchema>
@@ -32,9 +36,36 @@ export class ApiError extends Error {
  */
 export async function toApiError(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => undefined)
+  return apiErrorFromBody(response.status, body)
+}
+
+/**
+ * Build an `ApiError` from an already-parsed error body (as `openapi-fetch` returns it).
+ * Never throws; a body that is not a problem document yields a generic message.
+ */
+export function apiErrorFromBody(status: number, body: unknown): ApiError {
   const parsed = problemSchema.safeParse(body)
   if (parsed.success) {
-    return new ApiError(response.status, parsed.data.detail ?? parsed.data.title, parsed.data)
+    return new ApiError(status, parsed.data.detail ?? parsed.data.title, parsed.data)
   }
-  return new ApiError(response.status, `Request failed with status ${String(response.status)}`)
+  return new ApiError(status, `Request failed with status ${String(status)}`)
+}
+
+interface ClientResult<T> {
+  data?: T
+  error?: unknown
+  response: Response
+}
+
+/** Return the body of a successful `apiClient` call, or throw its `ApiError`. */
+export function expectData<T>(result: ClientResult<T>): T {
+  if (!result.response.ok || result.data === undefined) {
+    throw apiErrorFromBody(result.response.status, result.error)
+  }
+  return result.data
+}
+
+/** Throw the `ApiError` of a failed `apiClient` call that has no response body (e.g. 204). */
+export function expectOk(result: ClientResult<unknown>): void {
+  if (!result.response.ok) throw apiErrorFromBody(result.response.status, result.error)
 }

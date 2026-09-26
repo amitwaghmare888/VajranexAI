@@ -11,22 +11,27 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
+from app.api.cookies import CSRF_HEADER
+from app.api.middleware import REQUEST_ID_HEADER, CsrfMiddleware, RequestContextMiddleware
 from app.api.problem import install_exception_handlers
 from app.api.routers.health import router as health_router
 from app.api.v1 import api_router
+from app.core.clock import Clock, system_clock
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
+from app.core.security import CsrfTokens, PasswordHasher, TokenCodec
 from app.infra.database import create_db_engine
+from app.infra.rate_limit import SlidingWindowRateLimiter
 
 logger = structlog.get_logger(__name__)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, clock: Clock = system_clock) -> FastAPI:
     """Build a configured FastAPI app.
 
     Args:
         settings: Explicit settings (tests); defaults to values from the environment and `.env`.
+        clock: Wall clock for token expiry and rate limits (tests pass a controllable fake).
 
     Returns:
         The application with middleware, error handlers and routers installed. Infra clients
@@ -51,15 +56,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=__version__,
         lifespan=lifespan,
     )
-    app.state.settings = settings
+    _install_auth_state(app, settings, clock)
 
+    # Starlette runs the last-added middleware first: CORS -> request context -> CSRF -> routes.
+    app.add_middleware(CsrfMiddleware, csrf=app.state.csrf_tokens)
     app.add_middleware(RequestContextMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "Authorization", REQUEST_ID_HEADER],
+        allow_headers=["Content-Type", REQUEST_ID_HEADER, CSRF_HEADER],
         expose_headers=[REQUEST_ID_HEADER],
     )
     install_exception_handlers(app)
@@ -67,3 +74,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(api_router)
     return app
+
+
+def _install_auth_state(app: FastAPI, settings: Settings, clock: Clock) -> None:
+    """Process-wide auth components, shared by every request of this app instance."""
+    secret = settings.jwt_secret.get_secret_value()
+    window = settings.login_rate_limit_window_seconds
+    attempts = settings.login_rate_limit_attempts
+    app.state.settings = settings
+    app.state.clock = clock
+    app.state.token_codec = TokenCodec(secret)
+    app.state.csrf_tokens = CsrfTokens(secret)
+    app.state.password_hasher = PasswordHasher()
+    app.state.login_limiter = SlidingWindowRateLimiter(
+        limit=attempts, window_seconds=window, clock=clock
+    )
+    app.state.signup_limiter = SlidingWindowRateLimiter(
+        limit=attempts, window_seconds=window, clock=clock
+    )

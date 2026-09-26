@@ -3,11 +3,13 @@
 Every setting is documented in `.env.example` at the repository root.
 """
 
+import os
+import secrets
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # backend/app/core/config.py -> parents[3] is the repository root.
@@ -15,6 +17,11 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 BACKEND_ROOT = REPO_ROOT / "backend"
 
 _SQLITE_PREFIX = "sqlite:///"
+# HS256 signing keys shorter than this are refused (32 bytes of entropy, per RFC 7518 3.2).
+MIN_SECRET_LENGTH = 32
+# Owner read/write only. On Windows only the read-only bit is honoured; the file lives in the
+# gitignored backend/var/ directory either way.
+_SECRET_FILE_MODE = 0o600
 
 
 class Settings(BaseSettings):
@@ -42,6 +49,46 @@ class Settings(BaseSettings):
     neo4j_user: str = "neo4j"
     neo4j_password: SecretStr = SecretStr("")
 
+    # Signs access/refresh JWTs and CSRF tokens. Required in production; in development and
+    # test a random key is generated once and kept in `secret_key_file` so restarts keep sessions.
+    jwt_secret: SecretStr = SecretStr("")
+    secret_key_file: Path = BACKEND_ROOT / "var" / ".secret_key"
+    access_token_ttl_minutes: int = Field(default=15, ge=1, le=60)
+    refresh_token_ttl_days: int = Field(default=7, ge=1, le=30)
+    # Two tabs refreshing at once present the same refresh token; within this window the
+    # previous token gets the same successor instead of triggering reuse detection.
+    refresh_reuse_grace_seconds: int = Field(default=10, ge=0, le=60)
+    login_rate_limit_attempts: int = Field(default=5, ge=1)
+    login_rate_limit_window_seconds: int = Field(default=60, ge=1)
+    signup_enabled: bool = True
+
+    # `just seed` creates this workspace with one admin and one investigator.
+    demo_workspace_name: str = "Demo Workspace"
+    demo_admin_email: str = "admin@vajranex.example"
+    demo_admin_name: str = "Demo Admin"
+    demo_admin_password: SecretStr = SecretStr("")
+    demo_user_email: str = "investigator@vajranex.example"
+    demo_user_name: str = "Demo Investigator"
+    demo_user_password: SecretStr = SecretStr("")
+
+    @property
+    def cookie_secure(self) -> bool:
+        """Auth cookies carry the `Secure` flag in production (HTTPS only)."""
+        return self.app_env == "production"
+
+    @model_validator(mode="after")
+    def _resolve_jwt_secret(self) -> Self:
+        """Require JWT_SECRET in production; elsewhere load or create the persisted dev key."""
+        configured = self.jwt_secret.get_secret_value()
+        if configured:
+            if len(configured) < MIN_SECRET_LENGTH:
+                raise ValueError(f"JWT_SECRET must be at least {MIN_SECRET_LENGTH} characters")
+            return self
+        if self.app_env == "production":
+            raise ValueError("JWT_SECRET must be set in production")
+        self.jwt_secret = SecretStr(load_or_create_secret(self.secret_key_file))
+        return self
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
@@ -60,6 +107,32 @@ class Settings(BaseSettings):
         if path == ":memory:" or path.startswith("/") or Path(path).is_absolute():
             return value
         return f"{_SQLITE_PREFIX}{(BACKEND_ROOT / path).resolve().as_posix()}"
+
+
+def load_or_create_secret(path: Path) -> str:
+    """Return the signing key stored at `path`, creating it once if the file does not exist.
+
+    The file is created exclusively (`O_EXCL`), so two processes starting together (uvicorn
+    `--reload`) cannot overwrite each other; the loser reads the winner's key.
+
+    Raises:
+        ValueError: the file exists but holds a key shorter than `MIN_SECRET_LENGTH`.
+    """
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        secret = secrets.token_urlsafe(48)
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, _SECRET_FILE_MODE)
+        except FileExistsError:
+            pass
+        else:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(secret)
+            return secret
+    stored = path.read_text(encoding="utf-8").strip()
+    if len(stored) < MIN_SECRET_LENGTH:
+        raise ValueError(f"{path} holds an invalid key; delete it to generate a new one")
+    return stored
 
 
 @lru_cache

@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router'
 
+import { UserMenu } from '@/features/auth'
 import { ApiStatusIndicator } from '@/features/system-status'
 import { primaryNavigation } from '@/shared/config/navigation'
 import {
@@ -73,6 +74,7 @@ export function AppSidebar() {
 
       <SidebarFooter>
         <ApiStatusIndicator />
+        <UserMenu />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

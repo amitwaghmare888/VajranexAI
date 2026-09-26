@@ -1,0 +1,119 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { describe, expect, it } from 'vitest'
+
+import { demoAccount, problem, readyBody, stubApi } from '@/test/fake-api'
+
+import { AppProviders } from './providers'
+import { createQueryClient } from './query-client'
+import { routes } from './routes'
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  render(
+    <AppProviders queryClient={createQueryClient()}>
+      <RouterProvider router={router} />
+    </AppProviders>,
+  )
+  return router
+}
+
+const signedOut = () => problem(401, 'unauthenticated', 'Sign in to continue.')
+
+describe('auth routes', () => {
+  it('redirects a signed-out visitor to sign in, then back to the original page', async () => {
+    let signedIn = false
+    stubApi({
+      'GET /api/v1/auth/me': () => (signedIn ? Response.json(demoAccount) : signedOut()),
+      'POST /api/v1/auth/refresh': signedOut,
+      'GET /api/v1/auth/csrf': () => Response.json({ csrf_token: 'tok' }),
+      'POST /api/v1/auth/login': () => {
+        signedIn = true
+        return Response.json(demoAccount)
+      },
+      'GET /health/ready': () => Response.json(readyBody),
+    })
+    const router = renderAt('/watchlist?filter=upi')
+    const user = userEvent.setup()
+
+    await screen.findByRole('heading', { name: 'Sign in to VAJRANEX' })
+    expect(router.state.location.pathname).toBe('/sign-in')
+    expect(router.state.location.search).toBe('?next=%2Fwatchlist%3Ffilter%3Dupi')
+
+    await user.type(screen.getByLabelText('Email'), 'asha@example.com')
+    await user.type(screen.getByLabelText('Password'), 'correct horse battery')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    await screen.findByRole('button', { name: 'Account menu for Asha Rao' })
+    expect(router.state.location.pathname).toBe('/watchlist')
+    expect(router.state.location.search).toBe('?filter=upi')
+  })
+
+  it('validates inline before calling the API', async () => {
+    const { requests } = stubApi({ 'GET /api/v1/auth/me': signedOut })
+    renderAt('/sign-in')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByText('Enter your email address.')).toBeInTheDocument()
+    expect(screen.getByText('Enter your password.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
+    expect(requests.some((r) => r.url.endsWith('/auth/login'))).toBe(false)
+  })
+
+  it('does not flag untouched fields before the first submit (no layout shift on blur)', async () => {
+    stubApi({ 'GET /api/v1/auth/me': signedOut, 'POST /api/v1/auth/refresh': signedOut })
+    renderAt('/sign-in')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByLabelText('Email'))
+    await user.tab()
+    await user.tab()
+
+    expect(screen.queryByText('Enter your email address.')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('shows the generic server error for wrong credentials', async () => {
+    stubApi({
+      'GET /api/v1/auth/me': signedOut,
+      'POST /api/v1/auth/refresh': signedOut,
+      'GET /api/v1/auth/csrf': () => Response.json({ csrf_token: 'tok' }),
+      'POST /api/v1/auth/login': () =>
+        problem(401, 'unauthenticated', 'Invalid email or password.'),
+    })
+    renderAt('/sign-in')
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Email'), 'asha@example.com')
+    await user.type(screen.getByLabelText('Password'), 'wrong password')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.')
+  })
+
+  it('shows the password policy on sign up', async () => {
+    stubApi({ 'GET /api/v1/auth/me': signedOut, 'POST /api/v1/auth/refresh': signedOut })
+    renderAt('/sign-up')
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Password'), 'short')
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(
+      await screen.findByText('Password must be 10 to 128 characters long.'),
+    ).toBeInTheDocument()
+  })
+
+  it('offers a retry when the API cannot be reached', async () => {
+    stubApi({ 'GET /api/v1/auth/me': () => problem(503, 'unavailable', 'Down') })
+    renderAt('/dashboard')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Cannot reach the VAJRANEX API' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
+  })
+})

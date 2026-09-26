@@ -128,6 +128,8 @@ Both are optional. Without them the app runs offline: LLM features fall back to 
    ```
 2. In `.env`, set `DECIDE_BACKEND=laya`. `LAYA_CHECKPOINT` and the pinned `LAYA_REVISION` are already in `.env.example`.
 3. Start the backend. The first start downloads the checkpoint (about 650 MB) into the Hugging Face cache; later starts load it in seconds. If loading fails, the API still starts, `decision_model` shows Unavailable with the reason, and the rules backend answers.
+   - Loading needs about 2 GB of free memory. On an 8 GB laptop, close Docker/WSL, other IDEs and browsers first; otherwise loading fails with `MemoryError`.
+   - If the first download stalls (the `.incomplete` file in `%USERPROFILE%\.cache\huggingface\hub` stops growing), stop the backend and set `$env:HF_HUB_DISABLE_XET = "1"` before starting again. That uses a plain resumable HTTP download.
 4. Optional check against the real model:
    ```powershell
    $env:LAYA_INTEGRATION = "1"; uv --directory backend run pytest -s tests/integration/decide; Remove-Item Env:LAYA_INTEGRATION

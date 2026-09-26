@@ -129,3 +129,86 @@ Empty, loading and error states:
 
 Do: align everything, use hairlines, keep one accent, show provenance, use monospace for evidence, make status readable without color.
 Do not: use emojis, stock imagery, glassmorphism on content cards, gradients on data, more than one accent, decorative animation in the console, Apple fonts, logos or product imagery.
+
+## 9. Screens
+
+Reference designs are the Stitch exports in `docs/design/stitch_vajranex_ai_fraud_console/<screen>/screen.png`. They are visual references only: their sample text and labels (for example "Engine v3.1", "Centrality", "Workspace overview") are placeholders, never product copy, and this document wins on any conflict. Labels are sentence case (Stitch shows some chips in capitals; ours do not).
+
+Built components to reuse (in `frontend/src/shared/ui`): `PageHeader`, `StatCard`, `SeverityDot`, `StatusChip`, `StagePill`, `ConfidenceBar`, `MonoText`, `EntityChip`, `EmptyState`, `Skeleton`, `ComingSoonButton`. Display vocabulary (stage labels, severities, claim statuses, entity types) lives in `shared/config/fraud.ts` and mirrors the backend enums.
+
+Every screen implements four states: loading (skeleton matching the final layout), empty (icon square, one-line title, one sentence, one primary action), error (human message, collapsible details, retry) and success.
+
+### 9.1 App shell (all console screens) — built
+
+- Sidebar 240px: logo square "V", product name and the workspace name; tiny uppercase section label; nav items 32px (Dashboard, Cases, Quick Check, Watchlist, Campaigns, Settings), active item surface 3 with accent icon. Footer: avatar, name, mono role badge (menu with Settings and Sign out), then a status dot with "API online".
+- Collapsed: 56px icon rail, 40px items, tooltip on hover, labels kept for screen readers. Ctrl+B or the top-bar button toggles; the choice is remembered per browser.
+- Top bar 48px, translucent material: sidebar toggle (tooltip with Ctrl B), breadcrumb "Workspace / Page", search field "Search cases, phones, URLs" with Ctrl K chip (opens the command palette), notifications menu, theme toggle. Every icon button has a tooltip.
+- Command palette: centred 640px, translucent, groups "Go to" and "Actions", keyboard legend in the footer.
+
+### 9.2 Sign in and Sign up (`sign_in_3d_graph`) — built
+
+- Split 55/45. Left brand panel (dark in both themes): logo, headline "See the whole fraud chain, not just the message.", three capability lines with accent icons, mono footer with the college credit, and the graph globe (2D canvas; see `features/auth/components/graph-globe.tsx`) placed toward the divider with a clear zone behind the headline.
+- Right: surface 1 panel, 400px form: title, one-line description, 40px inputs with sentence-case labels, password reveal, full-width primary button, hairline divider, link to the other page.
+- States: submit shows a spinner label; wrong credentials and rate limits show a form alert; unexpected failures show a toast with details. "Remember me" and "Forgot password" from the Stitch screen are not implemented (sessions last 7 days with rotation; password reset is out of scope for now).
+
+### 9.3 Dashboard (`investigator_dashboard`, `dashboard_sidebar_collapsed`) — layout built, data Sprint 4
+
+- Header: "Dashboard", description, date-range picker (later), primary "New case".
+- Row of four `StatCard`s: Open cases, High-risk cases, Confirmed claims, Cross-case links, each with a delta coloured by meaning ("+3 vs prev period" is bad for high-risk cases) and a sparkline.
+- "Cases by fraud stage": S1 to S8 bars, stage code in mono and short label below, the busiest stage in accent; caption naming it.
+- "Most reused identifiers": icon square, masked identifier in mono, "N cases" count, View link.
+- "Recent cases" table: title with mono case ID below, `SeverityDot`, `StagePill`, evidence count, last activity, owner avatar; header actions Filter and Export CSV.
+- "Live investigations": green dot title, one tile per running agent with target in mono, percentage and accent progress bar.
+- Now: KPI cards show "—", the stage chart is empty and the identifiers card explains when it fills.
+
+### 9.4 Cases list (`cases`) — Sprint 1
+
+- Header with primary "New case". Filter bar: search, Risk, Stage, Owner, Updated selects, "Showing 10 of 24".
+- Bulk-action bar when rows are selected (N selected, Assign, Export, Archive, clear), accent-tinted.
+- Table (40px rows, sticky 32px header): checkbox, case title with mono ID, `SeverityDot`, current `StagePill` (short), predicted next `StagePill` with probability, evidence count, linked-case count, updated. Selected row surface 3 with a 2px accent bar. Pagination "1–10 of 24" with Previous and Next.
+
+### 9.5 New case (`new_case`) — Sprint 1 and 2
+
+- Breadcrumb "Cases / New case". Left: "Case details" card (title, optional description, owner select) and "Add evidence" card with a dashed drop zone (allowed types, 20 MB each) and "Paste text" / "Add URLs" tabs.
+- Right: "Evidence" queue: file icon, name, size, type chip, SHA-256 truncated in mono, "Hashed" confirmation; rejected files in critical text with a remove button; note "Files are hashed on upload. Originals are never modified."
+- Sticky bottom bar: valid item count and total size, offline-mode switch, "Save draft", primary "Run investigation".
+
+### 9.6 Case workspace, Overview tab (`case_workspace_vx_2026_0142`) — Sprint 1 and 3
+
+- Case header: title, risk chip, meta line (mono case ID, owner, created date), actions Run investigation (primary), Export report, more menu. Tabs: Overview, Evidence (count), Graph, Claims (count), Timeline, Report, Provenance.
+- Fraud lifecycle card (signature component): S1 to S8 track, reached steps filled with a check and joined by a solid accent line, skipped steps dashed with a "Skipped" caption, current step with an accent ring, future steps hollow; caption "Current stage: Account takeover · confidence 0.84".
+- Top claims: `StatusChip`, severity dot, statement with inline identifiers in mono, `ConfidenceBar`, "N sources"; link to all claims.
+- Predicted next stage: one row per candidate (`StagePill` code, label, probability, bar), "Why" reason chips, disclaimer "An assessment based on evidence, not a certainty."
+- Investigation run: two-column checklist of agents with mono durations and a completion line. Linked cases: title, mono ID, shared identifier chip; "Explore full graph".
+
+### 9.7 Case workspace, Graph tab (`case_workspace_knowledge_graph`) — Sprint 3
+
+- Canvas (Cytoscape) with a floating toolbar: node search, Filter by type, layout select, fit, Cross-case links switch. Circular nodes coloured by entity type, 1px low-opacity edges with small relation labels, mono node labels, selected node with accent ring and highlighted edges. Zoom controls and mini-map bottom right, entity legend bottom left.
+- Inspector 360px: type chip and risk chip, entity value large in mono, "Appears in N cases" list, connected entities, supporting evidence excerpt with the match highlighted in accent subtle fill and SHA-256; actions "Open entity profile" (primary) and "Add to watchlist".
+
+### 9.8 Case workspace, Claims tab (`case_workspace_claims`) — Sprint 3
+
+- List grouped by status (Confirmed · 5, Inferred · 4, Context · 2) with a severity segmented filter. Row: `StatusChip`, severity dot, statement, `ConfidenceBar`, MITRE technique ID chip in mono.
+- Detail panel: chips, confidence large in mono, statement, "Independent sources · N" vertical corroboration chain (tool, verdict chip, run time and mono artifact ID), supporting evidence excerpt with SHA-256, footer "Confidence combines independent sources" with Reject (ghost) and Confirm (primary) feedback buttons.
+
+### 9.9 Quick Check (`quick_check`) — Sprint 4
+
+- Narrow reading column (about 880px). Input card: monospace textarea, language segmented control (English / हिन्दी), primary "Check".
+- Result card: risk as `SeverityDot` at title size; "Likely stage" and "Likely next" `StagePill`s; Indicators list with bars and two-decimal mono values; detected identifiers as `EntityChip`s; "What to do" numbered advice and the national helpline line ("Lost money? Call 1930 immediately."); secondary "Open as full case".
+- Now: header and an empty state; the Check action is marked as coming.
+
+### 9.10 Watchlist (`watchlist`) — Sprint 3
+
+- Header with primary "Add identifier". Two `StatCard`s (Matches this week, Cases auto-flagged). Search with Type and Status filters.
+- Table: identifier with type icon in mono, type, status chip (Malicious in critical tint, Suspicious in medium tint), note, added-by avatar, last match, match count, row menu. Expandable row shows "Recent matches" case tiles and "View all N matches".
+
+### 9.11 Campaigns (`campaigns`) — Sprint 3
+
+- Header "Groups of cases linked by shared identifiers." Left column of campaign cards: title, risk chip, "N cases · N shared identifiers · active N days", compact S1 to S8 track with the current stage highlighted, shared identifiers as `EntityChip`s, "View campaign".
+- Right: "Campaign graph" card (case and identifier nodes with a legend) and "Member cases" list with mono IDs.
+
+### 9.12 Settings (`settings`) — navigation built, sections Sprint 2 and 4
+
+- Left sub-navigation 200px: Profile, Workspace, Integrations, Offline mode, Usage, System health, Security; `?section=` deep-links.
+- Integrations: AI gateway card (OmniRoute status, endpoint in mono, Test connection), Decision model card (Laya status, "Runs locally", Calibrated chip), Threat intelligence list (name, masked key in mono, status dot, usage "42 of 500 today", Add key), note "API keys are stored on the server only and are never shown in full." Offline mode card with a switch.
+- Now: System health (live readiness) is the default section, Profile shows the signed-in account, other sections show an empty state.

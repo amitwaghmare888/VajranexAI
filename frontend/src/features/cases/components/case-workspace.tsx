@@ -31,8 +31,10 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
   const tab = params.get('tab') === 'report' ? 'report' : 'overview'
   const caseQuery = useCase(caseId)
   const runs = useCaseRuns(caseId)
-  const report = useCaseReport(caseId)
   const latest = runs.data?.[0]
+  const hasReport = runs.data?.some((run) => run.status === 'succeeded') ?? false
+  const report = useCaseReport(caseId, hasReport)
+  const reportData = hasReport ? (report.data ?? null) : null
   const { events } = useInvestigationEvents(caseId, latest?.id)
   const start = useStartInvestigation(caseId)
   const { data: account } = useMe()
@@ -119,7 +121,7 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
             Retry
           </Button>
         </div>
-      ) : runs.isPending || report.isPending ? (
+      ) : runs.isPending || (hasReport && report.isPending) ? (
         <WorkspaceSkeleton compact />
       ) : !latest ? (
         <EmptyState
@@ -129,15 +131,15 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
           actions={runButton}
         />
       ) : tab === 'report' ? (
-        report.data ? (
-          <ReportView report={report.data} />
+        reportData ? (
+          <ReportView report={reportData} />
         ) : (
           <p className="text-sm text-muted-foreground">
             The report appears when the investigation finishes.
           </p>
         )
       ) : (
-        <Overview run={latest} report={report.data} events={events} />
+        <Overview run={latest} report={reportData} events={events} />
       )}
     </div>
   )

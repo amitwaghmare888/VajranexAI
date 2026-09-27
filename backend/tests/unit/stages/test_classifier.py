@@ -87,3 +87,18 @@ def test_sim_events_and_credential_harvest_predict_account_takeover() -> None:
 
 def test_no_prediction_without_a_current_stage() -> None:
     assert predict_next(None, {}, set()) == []
+
+
+def test_a_hint_already_behind_a_claim_is_not_counted_twice() -> None:
+    llm_hint = hint("S7_FINANCIAL_EXPLOITATION", 0.7, "llm-artifact")
+    claim = StagedClaim(
+        stage="S7_FINANCIAL_EXPLOITATION",
+        status="INFERRED",
+        confidence=0.7,
+        artifact_ids=["llm-artifact"],
+    )
+
+    assessment = classify([llm_hint], [claim])
+
+    assert assessment.scores == {"S7_FINANCIAL_EXPLOITATION": 0.42}  # 0.6 * 0.7, once
+    assert assessment.current is None

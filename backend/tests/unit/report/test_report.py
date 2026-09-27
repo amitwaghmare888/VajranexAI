@@ -10,8 +10,9 @@ from app.core.schemas import (
     StageAssessment,
     StagePrediction,
 )
+from app.infra.llm_prompt import MAX_INPUT_CHARS
 from app.report.builder import ReportInputs, build_report, recommended_actions, risk_level
-from app.report.narrative import fact_check, write_narrative
+from app.report.narrative import fact_check, report_facts, write_narrative
 from tests.helpers import fake_llm
 
 NOW = datetime(2026, 9, 27, tzinfo=UTC)
@@ -134,3 +135,16 @@ async def test_offline_keeps_the_template() -> None:
     report = build_report(inputs(), NOW)
 
     assert (await write_narrative(fake_llm(None), report)).narrative_source == "template"
+
+
+def test_narrative_facts_stay_compact_for_a_large_report() -> None:
+    many = [
+        claim(f"Claim number {i} with a fairly long statement", "INFERRED", "HIGH", 0.7)
+        for i in range(40)
+    ]
+    report = build_report(inputs(claims=many), NOW)
+
+    facts = report_facts(report)
+
+    assert len(facts) < MAX_INPUT_CHARS
+    assert "Social engineering (confidence 0.93)" in facts

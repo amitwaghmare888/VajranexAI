@@ -7,11 +7,14 @@ within the word limit; otherwise it is regenerated once, then the template is us
 
 import json
 
+import structlog
 from pydantic import BaseModel, Field
 
 from app.core.schemas import CaseReport
 from app.infra.llm import LlmClient
 from app.tools.identifiers import extract_identifiers
+
+logger = structlog.get_logger(__name__)
 
 MAX_WORDS = 180
 _WORD_SLACK = 20  # the model counts words loosely; far beyond this is rejected
@@ -20,6 +23,8 @@ TASK = (
     "using only the facts in this case report. Do not add facts, identifiers or amounts that "
     "are not in the report. Describe predicted stages as assessments, not certainties."
 )
+MAX_CLAIMS = 8
+MAX_ACTIONS = 3
 RETRY_NOTE = " A previous draft added details that are not in the report: use only the report."
 
 
@@ -28,19 +33,41 @@ class Narrative(BaseModel):
 
 
 def report_facts(report: CaseReport) -> str:
-    """The structured fields the LLM may use (no previous narrative)."""
-    data = report.model_dump(
-        mode="json", exclude={"narrative", "narrative_source", "narrative_model", "generated_at"}
-    )
-    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    """A compact fact sheet of the structured report for the LLM (well under the prompt limit;
+    support excerpts and artifact ids are left out)."""
+    stage = report.current_stage
+    facts = {
+        "risk_level": report.risk_level,
+        "risk_rationale": report.risk_rationale,
+        "current_stage": f"{stage.name} (confidence {stage.confidence:.2f})" if stage else None,
+        "predicted_next": [
+            f"{p.name} ({p.probability:.2f}): {'; '.join(p.because)}" for p in report.predicted_next
+        ],
+        "claims": [
+            f"{c.status} {c.confidence:.2f}: {c.statement}" for c in report.claims[:MAX_CLAIMS]
+        ],
+        "identifiers": [f"{i.type}: {i.label}" for i in report.identifiers],
+        "recommended_actions": report.recommended_actions[:MAX_ACTIONS],
+        "limitations": report.limitations,
+    }
+    return json.dumps(facts, ensure_ascii=False, separators=(",", ":"))
 
 
 def fact_check(text: str, report: CaseReport) -> bool:
-    """True when every identifier in `text` is one of the report's, and the length is fine."""
-    if len(text.split()) > MAX_WORDS + _WORD_SLACK:
+    """True when every identifier in `text` is one of the report's, and the length is fine.
+
+    A rejection is logged with its reason only (never the text).
+    """
+    words = len(text.split())
+    if words > MAX_WORDS + _WORD_SLACK:
+        logger.warning("narrative_rejected", reason="too_long", words=words)
         return False
     known = {i.value for i in report.identifiers}
-    return all(item.value in known for item in extract_identifiers(text))
+    unknown = [item.type for item in extract_identifiers(text) if item.value not in known]
+    if unknown:
+        logger.warning("narrative_rejected", reason="unknown_identifier", types=unknown)
+        return False
+    return True
 
 
 async def write_narrative(llm: LlmClient, report: CaseReport) -> CaseReport:

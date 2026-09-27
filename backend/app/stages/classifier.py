@@ -74,7 +74,14 @@ def classify(
     config = config or load_config()
     scores: dict[str, float] = {}
     evidence: dict[str, list[str]] = {}
+    # A claim subsumes the hints it was built from: a hint whose artifacts all support a claim
+    # of the same stage is not counted a second time.
+    claimed: dict[str, set[str]] = {}
+    for claim in claims:
+        claimed.setdefault(claim.stage, set()).update(claim.artifact_ids)
     for hint in hints:
+        if set(hint.artifact_ids) <= claimed.get(hint.stage, set()):
+            continue
         scores[hint.stage] = scores.get(hint.stage, 0.0) + config.hint_weight * hint.confidence
         evidence.setdefault(hint.stage, []).extend(hint.artifact_ids)
     for claim in claims:

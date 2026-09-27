@@ -54,10 +54,14 @@ export function useCaseRuns(caseId: string) {
   })
 }
 
-/** Latest report, or `null` before the first successful investigation (the API answers 404). */
-export function useCaseReport(caseId: string) {
+/**
+ * Latest report, or `null` before the first successful investigation (the API answers 404).
+ * Pass `enabled: false` until a run has succeeded, so the page makes no failing request.
+ */
+export function useCaseReport(caseId: string, enabled = true) {
   return useQuery({
     queryKey: caseKeys.report(caseId),
+    enabled,
     queryFn: async ({ signal }): Promise<CaseReport | null> => {
       try {
         return expectData(

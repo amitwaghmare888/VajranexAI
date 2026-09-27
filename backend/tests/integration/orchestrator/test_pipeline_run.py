@@ -94,6 +94,7 @@ async def test_identifier_reused_in_another_case_becomes_an_inferred_claim(engin
         claims = ClaimRepository(session).list_for_run(later.workspace_id, later.run_id)
 
     reuse = [c for c in claims if c.template_id == "identifier_reuse"]
+    # The shared organisation name ("Globex Infotech Pvt Ltd") is not an identifier.
     assert [(c.statement, c.status, c.confidence) for c in reuse] == [
         ("Account globex.hr@okaxis also appears in 1 other case(s)", "INFERRED", 0.6)
     ]

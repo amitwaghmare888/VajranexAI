@@ -30,6 +30,7 @@ from app.services.evidence_service import EvidenceService, UploadLimits
 from app.services.health_service import HealthService
 from app.services.investigation_service import InvestigationService
 from app.services.investigation_worker import InvestigationWorker
+from app.services.timeline_service import TimelineService
 from app.services.token_service import TokenPolicy, TokenService
 
 
@@ -219,3 +220,10 @@ def get_evidence_service(
 
 
 EvidenceServiceDep = Annotated[EvidenceService, Depends(get_evidence_service)]
+
+
+def get_timeline_service(session: SessionDep) -> TimelineService:
+    return TimelineService(session)
+
+
+TimelineServiceDep = Annotated[TimelineService, Depends(get_timeline_service)]

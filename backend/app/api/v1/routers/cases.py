@@ -4,7 +4,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.deps import CaseServiceDep, ClientIpDep, CurrentPrincipal, require_role
+from app.api.deps import (
+    CaseServiceDep,
+    ClientIpDep,
+    CurrentPrincipal,
+    TimelineServiceDep,
+    require_role,
+)
 from app.api.v1.dto.cases import (
     CaseCreateIn,
     CaseGraphOut,
@@ -13,6 +19,7 @@ from app.api.v1.dto.cases import (
     EvidenceCreateIn,
     EvidenceOut,
 )
+from app.api.v1.dto.timeline import TimelineItemOut
 from app.services.auth_service import Principal
 
 router = APIRouter(prefix="/cases", tags=["cases"])
@@ -76,3 +83,13 @@ def add_evidence(
 def case_graph(case_id: str, principal: CurrentPrincipal, cases: CaseServiceDep) -> CaseGraphOut:
     """Knowledge graph of the case as Cytoscape JSON (nodes and edges `data` objects)."""
     return CaseGraphOut.model_validate(cases.graph(principal.workspace_id, case_id))
+
+
+@router.get("/{case_id}/timeline")
+def case_timeline(
+    case_id: str, principal: CurrentPrincipal, timeline: TimelineServiceDep
+) -> list[TimelineItemOut]:
+    """Evidence in the order it happened (message time, document date, else upload time), each
+    with the fraud stages its text points at."""
+    items = timeline.timeline(principal.workspace_id, case_id)
+    return [TimelineItemOut.model_validate(item) for item in items]

@@ -232,6 +232,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/cases/{case_id}/timeline': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Case Timeline
+     * @description Evidence in the order it happened (message time, document date, else upload time), each
+     *     with the fraud stages its text points at.
+     */
+    get: operations['case_timeline_api_v1_cases__case_id__timeline_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/dashboard/summary': {
     parameters: {
       query?: never
@@ -1032,6 +1053,56 @@ export interface components {
       /** Workspace Name */
       workspace_name: string
     }
+    /** TimelineHintOut */
+    TimelineHintOut: {
+      /**
+       * Stage
+       * @enum {string}
+       */
+      stage:
+        | 'S1_INITIAL_CONTACT'
+        | 'S2_SOCIAL_ENGINEERING'
+        | 'S3_PHISHING_DELIVERY'
+        | 'S4_CREDENTIAL_HARVEST'
+        | 'S5_IMPERSONATION'
+        | 'S6_ACCOUNT_TAKEOVER'
+        | 'S7_FINANCIAL_EXPLOITATION'
+        | 'S8_MONEY_MOVEMENT'
+      /** Reason */
+      reason: string
+    }
+    /**
+     * TimelineItemOut
+     * @description One evidence item placed in time. `excerpt` is evidence text: render it as text.
+     */
+    TimelineItemOut: {
+      /** Evidence Id */
+      evidence_id: string
+      /** Kind */
+      kind: string
+      /** Source Name */
+      source_name: string
+      /**
+       * Occurred At
+       * Format: date-time
+       */
+      occurred_at: string
+      /**
+       * Time Source
+       * @enum {string}
+       */
+      time_source: 'message' | 'document' | 'event' | 'added'
+      /** Sender */
+      sender: string | null
+      /** Excerpt */
+      excerpt: string | null
+      /** Media */
+      media: string | null
+      /** Parent Evidence Id */
+      parent_evidence_id: string | null
+      /** Stage Hints */
+      stage_hints: components['schemas']['TimelineHintOut'][]
+    }
     /** ValidationError */
     ValidationError: {
       /** Location */
@@ -1405,6 +1476,37 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CaseGraphOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  case_timeline_api_v1_cases__case_id__timeline_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TimelineItemOut'][]
         }
       }
       /** @description Validation Error */

@@ -1,6 +1,6 @@
 # VAJRANEX AI: Architecture
 
-Status: Sprint 0 foundation (scaffold, provenance, auth, design system, LLM client and decision layer). Other modules are empty packages; this page grows as they are implemented.
+Status: Sprint 1 vertical slice. Pasted text runs through the whole pipeline to an explainable report, as a background job with live progress. Document, URL, voice and telecom agents, Neo4j and the graph, claims and provenance tabs come in later sprints.
 
 ## Golden pipeline
 Evidence ingestion -> specialist agents -> entity/relation extraction -> knowledge graph -> corroboration (claims) -> fraud stage -> next-stage prediction -> explainable report.
@@ -21,10 +21,17 @@ main (create_app)
 | `core/` | `Settings` (pydantic-settings, repo-root `.env`), structlog setup, domain errors (`AppError` and subclasses with stable `code`), `schemas.py` (`AgentFinding` and the shared contracts/literals), `hashing.py` (streaming SHA-256 of evidence bytes), `normalize.py` (E.164 phones with default region IN, lowercase emails, canonical URLs, registered domain from tldextract's bundled suffix list, fully offline) |
 | `api/` | Thin routers. `/health/*` (unversioned, outside OpenAPI) and `/api/v1/*`. Every error is RFC 9457 `application/problem+json` with `code` and `request_id` |
 | `services/` | Use cases. Depend on small protocols, wired in `api/deps.py` |
-| `repositories/` | SQLModel tables in `models.py`: tenancy and auth (`workspaces`, `users`, `refresh_tokens`) and provenance (`cases`, `evidence`, `tool_runs`, `artifacts`, `claims`, `claim_support`, `anomalies`, `audit_log`) and one repository per table. Every workspace-owned row has `workspace_id` (foreign key to `workspaces`, cascade on delete); reads from another workspace behave like missing rows. Artifacts carry the SHA-256 of the evidence their tool run read; a claim must cite at least one artifact of its own case. Repositories flush, services commit. SQLite foreign keys are enabled per connection (disabled only while migrating) |
+| `repositories/` | SQLModel tables in `models.py`: tenancy and auth (`workspaces`, `users`, `refresh_tokens`) and provenance (`cases`, `evidence`, `tool_runs`, `artifacts`, `claims`, `claim_support`, `anomalies`, `audit_log`), investigation jobs (`investigation_runs`, `investigation_events`), the SQLite knowledge graph (`kg_nodes`, `kg_edges`) and the response cache (`llm_cache`), with one repository per table. Every workspace-owned row has `workspace_id` (foreign key to `workspaces`, cascade on delete); reads from another workspace behave like missing rows. Artifacts carry the SHA-256 of the evidence their tool run read; a claim must cite at least one artifact of its own case. Repositories flush, services commit. SQLite foreign keys are enabled per connection (disabled only while migrating) |
 | `tools/pii_mask.py` | Reversible masking before LLM prompts: `<PHONE_n>`, `<EMAIL_n>`, `<UPI_n>`, `<ACCOUNT_n>`, `<CARD_n>` (Luhn), `<AADHAAR_n>`; works on English, Hinglish and Hindi text; `unmask(mask(t)) == t`; `unmask_json` restores identifiers inside a whole JSON answer |
 | `infra/` | Adapters for external systems: database engine/probe, the in-memory sliding-window rate limiter, the response cache (`cache.py`), the OmniRoute client (`llm.py`, `llm_prompt.py`) and its readiness probe (`llm_probe.py`); Neo4j, threat intel and storage later |
 | `decide/` | Decision layer: typed Choice/Score/Noul answers with probabilities from the rules, Laya or LLM backend (see below) |
+| `tools/scam_patterns.py`, `tools/identifiers.py` | KAVACH-ported scam patterns (with attribution) plus Hinglish, Hindi, OTP, KYC and authority patterns; local identifier extraction (phones, emails, URLs and domains, UPI IDs, accounts, amounts), normalised with `core/normalize` |
+| `agents/` | `TextAgent` (text, chat) and `REGISTRY`. Each agent returns an `AgentFinding`; see "Investigation pipeline" |
+| `orchestrator/` | `pipeline.py` (nodes, runner, `ingest`), `nodes.py` (agents, kg_write, corroborate, stage nodes), `report_node.py`, `provenance.py` (tool runs and artifacts bound to the run), `build.py` (assembly), `contracts.py` (the worker's view). ADR 0003 |
+| `kg/` | `GraphStore` contract and `rows_for_finding` (`store.py`), `SqliteGraphStore` (default), Neo4j stub |
+| `corroboration/` | Claim templates as data (`templates.py`) and the noisy-OR engine (`engine.py`) |
+| `stages/` | Taxonomy S1 to S8, `config.yaml` (weights, threshold, prior matrix, boosts), classifier and predictor |
+| `report/` | Deterministic `CaseReport` builder, `actions.yaml`, fact-checked LLM narrative |
 | domain modules | `agents`, `tools`, `ml`, `decide`, `kg`, `orchestrator`, `corroboration`, `stages`, `report` (see the vajranex-architecture skill) |
 
 Contracts:
@@ -97,6 +104,33 @@ App wiring: the lifespan builds `ResponseCache`, `LlmClient`, `LlmGatewayProbe` 
 
 Migrations: Alembic (`backend/alembic`), URL taken from `Settings`, `render_as_batch=True` for SQLite, deterministic constraint names via a naming convention. `tests/integration/test_migrations.py` checks that `upgrade head` matches the models exactly.
 
+## Investigation pipeline (Sprint 1)
+Evidence intake: `POST /api/v1/cases`, then `POST /cases/{id}/evidence`. Pasted text is kept in `evidence.content_text`; `sha256` is taken over its UTF-8 bytes before anything else. Viewers are read-only, and creates are audited.
+
+Jobs (reliability-jobs skill):
+- `POST /cases/{id}/investigations` creates an `investigation_runs` row and returns 202. If a run is already queued or running, it returns that run instead.
+- `services/investigation_worker.py` is an asyncio queue served by `INVESTIGATION_CONCURRENCY` tasks (default 2), started in the lifespan.
+- Each run has a whole-run deadline (`INVESTIGATION_TIMEOUT_SECONDS`); each node has its own (`INVESTIGATION_NODE_TIMEOUT_SECONDS`).
+- Every node transition is stored in `investigation_events` (`seq` per run).
+- `GET /investigations/{id}/events` (SSE) replays stored events after `Last-Event-ID`, then streams live ones, and ends after the final `run` event.
+- At startup, runs left queued or running are marked failed ("Interrupted by a server restart").
+
+Nodes (ADR 0003). Each node records tool runs (linked to the run, outcome metadata in `tool_runs.meta_json`) and artifacts:
+
+| Node | Does |
+|---|---|
+| `ingest` | Re-hashes every evidence item and fails on a mismatch |
+| `agents` | `TextAgent`: four tool runs, each its own signal family: `scam_patterns` (`pattern_rules`), `identifier_extractor` (entities), `decision_layer` (`decide`; nouls >= 0.45 become signals, >= 0.75 at full severity; the stage choice becomes a hint), `llm_extraction` (`llm`, optional `vx-extract`: organisations, roles and indicators, kept only when their quoted span is in the text). A failing agent becomes a limitation, not a failed run |
+| `kg_write` | Merges nodes (`<type>:<value>`, unique per workspace) and edges (unique per endpoints, relation and case; each cites its artifact). Then reads `graph_features` and `shared_entities` |
+| `corroborate` | Templates: coordinated scam indicators, payment request (T1657), credential or OTP request (T1598, T1111), identifier reuse (graph family; real identifiers only), named organisation (CONTEXT). Noisy-OR over family maxima, capped at 0.97. CONFIRMED needs two or more families and 0.8. Claims are stored per run with `claim_support` rows |
+| `classify_stage` | Stage score = 0.6 x hint confidence + status weight x confidence of staged claims. Hints already behind a claim are not counted again. Reached at 0.5; current = latest reached stage |
+| `predict_next` | Prior row of the current stage (documented in `docs/REPORT_NOTES.md`) times graph-feature boosts, renormalised, top 2 with reasons |
+| `build_report` | Deterministic `CaseReport`, narrative via `vx-narrate` (fact-checked, template fallback), case summary columns updated for the Cases list |
+
+Read side: `GET /cases/{id}/report` (latest succeeded run), `GET /cases/{id}/graph` (Cytoscape JSON), `GET /cases/{id}/investigations`.
+
+Golden case: `backend/tests/golden/fake_job_hinglish/` (message and expected result), tested offline in `tests/golden/test_fake_job_hinglish.py`. End-to-end: `frontend/e2e/golden-case.e2e.ts` (`just e2e`, Playwright on the installed Edge).
+
 ## Frontend (`frontend/src`)
 Feature-sliced, enforced by `eslint-plugin-boundaries` (`frontend/eslint.config.js`):
 
@@ -114,9 +148,16 @@ Feature-sliced, enforced by `eslint-plugin-boundaries` (`frontend/eslint.config.
 - Design system: `docs/DESIGN.md` is the source of truth; `src/styles/tokens.css` implements it (canvas and surface 1-3, hairline and strong borders, three text levels, one indigo accent with hover/pressed/subtle, translucent `material-bar`/`material-popover` utilities for the top bar, popovers, dialogs and palette, and data-only severity, claim-status, entity and status colours) for dark (default) and light themes. Radii: 6px chips, 8px controls, 12px cards.
 - App shell (`app/layout`): 240px sidebar or 56px icon rail (Ctrl+B, remembered per browser via `shared/lib/use-local-storage-state.ts`), workspace name in the header, user menu and API status in the footer; 48px translucent top bar with breadcrumb, search field that opens the command palette (Ctrl+K), notifications and theme toggle.
 - Brand: `shared/ui/logo-mark.tsx` renders the vajra mark inline (gradient ids from `useId`; at 20px and below a simplified variant without the thin facet lines) in the sidebar header, auth brand panel and session skeleton. The favicon is the simplified mark. Guide: `docs/brand/README.md`.
+- Cases (`features/cases`, pages `cases`, `cases/new`, `cases/:caseId`):
+  - The Cases list is a table with cursor paging.
+  - New case creates the case, adds the pasted evidence and starts the run in one action.
+  - The case workspace has two tabs:
+    - Overview: fraud lifecycle track, top claims, predicted next stage with reasons, the live investigation checklist from `useInvestigationEvents` (SSE; closes on the final event and refreshes the queries), and identifiers.
+    - Report: narrative, claims with evidence excerpts rendered as text, actions and limitations.
+  - The report is requested only after a run has succeeded, so the console stays free of 404s.
 - System health (`features/system-status`): Settings lists every readiness check with a human label (Provenance database, LLM gateway (OmniRoute), Decision model), a status (Operational, Off, Unavailable, Failing) as text plus a dot, the backend's detail, and an Optional tag for checks that never block the app.
 - Shared data-display components (`shared/ui`, each with a Vitest test): `PageHeader` (title, description, meta line, actions, optional divider), `StatCard` (KPI with meaning-coloured delta, sparkline slot, loading skeleton), `SeverityDot`, `StatusChip` (Confirmed, Inferred, Context), `StagePill` ("S6 · Account takeover", optional probability), `ConfidenceBar` (meter role, two decimals, source tooltip), `MonoText`, `EntityChip`, plus `EmptyState`. Display vocabulary mirroring the backend enums is in `shared/config/fraud.ts`.
 
 ## Infrastructure
 - `docker-compose.yml`: Neo4j 5 Community (7474 browser, 7687 bolt), credentials from `.env`.
-- `justfile`: the only documented entry points (`dev`, `backend`, `frontend`, `test`, `lint`, `fmt`, `migrate`, `seed`, `demo`, `eval`, plus `install`, `neo4j`, `gen-api`).
+- `justfile`: the only documented entry points (`dev`, `backend`, `frontend`, `test`, `e2e`, `lint`, `fmt`, `migrate`, `seed`, `demo`, `eval`, plus `install`, `neo4j`, `gen-api`).

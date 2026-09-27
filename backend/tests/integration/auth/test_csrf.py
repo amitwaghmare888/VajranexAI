@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.security import CsrfTokens
-from tests.integration.auth.conftest import PASSWORD, ApiClient, UserFactory
+from tests.integration.conftest import PASSWORD, ApiClient, UserFactory
 
 LOGIN = "/api/v1/auth/login"
 CREDENTIALS = {"email": "ravi@example.com", "password": PASSWORD}

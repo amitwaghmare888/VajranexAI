@@ -29,6 +29,7 @@ class ToolRunRepository:
         tool_version: str,
         evidence_id: str | None = None,
         params: dict[str, Any] | None = None,
+        investigation_run_id: str | None = None,
     ) -> ToolRun:
         """Record that a tool started. `evidence_id` is None only for case-level runs.
 
@@ -47,6 +48,7 @@ class ToolRunRepository:
             tool=tool,
             tool_version=tool_version,
             params_json=params or {},
+            investigation_run_id=investigation_run_id,
         )
         self._session.add(run)
         self._session.flush()
@@ -56,24 +58,34 @@ class ToolRunRepository:
         """Return the tool run, or None if it is not in this workspace."""
         return get_scoped(self._session, ToolRun, workspace_id, run_id)
 
-    def finish(self, workspace_id: str, run_id: str) -> ToolRun:
-        """Mark a running tool run as succeeded.
+    def finish(self, workspace_id: str, run_id: str, meta: dict[str, Any] | None = None) -> ToolRun:
+        """Mark a running tool run as succeeded, storing outcome `meta` (model, latency...).
 
         Raises:
             NotFound: the run is not in this workspace.
             ValidationFailed: the run has already finished or failed.
         """
-        return self._close(workspace_id, run_id, status="succeeded", error=None)
+        return self._close(workspace_id, run_id, status="succeeded", error=None, meta=meta)
 
-    def fail(self, workspace_id: str, run_id: str, error: str) -> ToolRun:
+    def fail(
+        self, workspace_id: str, run_id: str, error: str, meta: dict[str, Any] | None = None
+    ) -> ToolRun:
         """Mark a running tool run as failed; `error` is truncated to the column size.
 
         The error must not contain secrets or raw evidence text. Raises like `finish`.
         """
-        return self._close(workspace_id, run_id, status="failed", error=error[:ERROR_MAX_LENGTH])
+        return self._close(
+            workspace_id, run_id, status="failed", error=error[:ERROR_MAX_LENGTH], meta=meta
+        )
 
     def _close(
-        self, workspace_id: str, run_id: str, *, status: ToolRunStatus, error: str | None
+        self,
+        workspace_id: str,
+        run_id: str,
+        *,
+        status: ToolRunStatus,
+        error: str | None,
+        meta: dict[str, Any] | None,
     ) -> ToolRun:
         run = require_scoped(self._session, ToolRun, workspace_id, run_id, "Tool run")
         if run.status != "running":
@@ -81,6 +93,8 @@ class ToolRunRepository:
         run.status = status
         run.error = error
         run.finished_at = utcnow()
+        if meta:
+            run.meta_json = dict(meta)
         self._session.add(run)
         self._session.flush()
         return run

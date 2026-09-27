@@ -5,7 +5,7 @@ from sqlmodel import Session, col, select
 
 from app.repositories.models import AuditLogEntry, User
 from tests.conftest import FakeClock
-from tests.integration.auth.conftest import PASSWORD, ApiClient, UserFactory
+from tests.integration.conftest import PASSWORD, ApiClient, UserFactory
 
 SIGNUP = {
     "name": "Asha Rao",

@@ -34,6 +34,10 @@ test:
     uv --directory backend run pytest -q --cov=app
     pnpm --dir frontend test
 
+# End-to-end test against running servers (see frontend/playwright.config.ts for E2E_* variables)
+e2e:
+    pnpm --dir frontend e2e
+
 # Lint, type-check and verify import boundaries (no changes made)
 lint:
     uv --directory backend run ruff check .

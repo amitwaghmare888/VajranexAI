@@ -16,6 +16,10 @@ from app.infra.database import create_db_engine
 from app.repositories import models  # noqa: F401 - registers the tables
 
 PROVENANCE_TABLES = {
+    "kg_nodes",
+    "kg_edges",
+    "investigation_runs",
+    "investigation_events",
     "llm_cache",
     "workspaces",
     "users",

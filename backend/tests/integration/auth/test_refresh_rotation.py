@@ -5,7 +5,7 @@ from sqlmodel import Session, select
 
 from app.repositories.models import AuditLogEntry, RefreshToken
 from tests.conftest import FakeClock
-from tests.integration.auth.conftest import ApiClient, UserFactory
+from tests.integration.conftest import ApiClient, UserFactory
 
 
 def _signed_in(api: ApiClient, make_user: UserFactory) -> str:

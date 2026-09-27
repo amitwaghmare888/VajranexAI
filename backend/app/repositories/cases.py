@@ -1,19 +1,28 @@
 """Cases: the root of every provenance chain, owned by one workspace."""
 
-from sqlmodel import Session, col, or_, select
+from collections.abc import Sequence
+
+from sqlmodel import Session, col, func, or_, select
 
 from app.core.errors import ValidationFailed
 from app.repositories.base import DEFAULT_PAGE_SIZE, Page, clamp_limit, get_scoped
-from app.repositories.models import Case, CaseStatus
+from app.repositories.models import Case, CaseStatus, Evidence, utcnow
 
 
 class CaseRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def create(self, *, workspace_id: str, title: str, status: CaseStatus = "open") -> Case:
+    def create(
+        self,
+        *,
+        workspace_id: str,
+        title: str,
+        description: str | None = None,
+        status: CaseStatus = "open",
+    ) -> Case:
         """Insert a new case and return it (flushed, not committed)."""
-        case = Case(workspace_id=workspace_id, title=title, status=status)
+        case = Case(workspace_id=workspace_id, title=title, description=description, status=status)
         self._session.add(case)
         self._session.flush()
         return case
@@ -46,3 +55,20 @@ class CaseRepository:
         rows = list(self._session.exec(query))
         next_cursor = rows[limit - 1].id if len(rows) > limit else None
         return Page(items=rows[:limit], next_cursor=next_cursor)
+
+    def touch(self, case: Case) -> None:
+        """Set `updated_at` to now (new evidence, finished run)."""
+        case.updated_at = utcnow()
+        self._session.add(case)
+        self._session.flush()
+
+    def evidence_counts(self, workspace_id: str, case_ids: Sequence[str]) -> dict[str, int]:
+        """Number of evidence items per case id (cases without evidence are absent)."""
+        if not case_ids:
+            return {}
+        query = (
+            select(Evidence.case_id, func.count())
+            .where(Evidence.workspace_id == workspace_id, col(Evidence.case_id).in_(case_ids))
+            .group_by(col(Evidence.case_id))
+        )
+        return dict(self._session.exec(query).all())

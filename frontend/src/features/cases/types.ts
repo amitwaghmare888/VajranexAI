@@ -1,0 +1,26 @@
+import { z } from 'zod'
+
+import type { components } from '@/shared/api/schema'
+
+type Schemas = components['schemas']
+
+export type CaseSummary = Schemas['CaseOut']
+export type CasePage = Schemas['CasePageOut']
+export type EvidenceItem = Schemas['EvidenceOut']
+export type InvestigationRun = Schemas['InvestigationRunOut']
+export type CaseReport = Schemas['CaseReport']
+export type ReportClaim = Schemas['ReportClaim']
+export type ReportIdentifier = Schemas['ReportIdentifier']
+export type ReportPrediction = Schemas['ReportPrediction']
+
+// The SSE stream is outside the OpenAPI schema (a streaming response), so its events are
+// validated here. Mirrors backend app/api/v1/dto/investigations.py InvestigationEventOut.
+export const investigationEventSchema = z.object({
+  seq: z.number(),
+  node: z.string(),
+  status: z.enum(['started', 'succeeded', 'failed', 'skipped', 'info']),
+  message: z.string(),
+  created_at: z.string(),
+})
+
+export type InvestigationEvent = z.infer<typeof investigationEventSchema>

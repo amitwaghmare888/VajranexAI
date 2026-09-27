@@ -1,0 +1,120 @@
+"""The investigation pipeline: a plain async sequence of explicit nodes (see ADR 0003).
+
+    ingest -> agents -> kg_write -> corroborate -> classify_stage -> predict_next -> build_report
+
+Each node gets the session and the run state, records its tool runs and artifacts, and returns
+a one-line message for the live timeline. The pipeline commits after every node and before any
+slow external call, because SQLite allows one writer at a time and two runs share it.
+"""
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+import structlog
+from sqlmodel import Session
+
+from app.core.errors import ValidationFailed
+from app.core.hashing import sha256_bytes
+from app.core.schemas import AgentFinding, EvidenceItem
+from app.orchestrator.contracts import Emit, RunRequest
+from app.orchestrator.provenance import Provenance
+from app.repositories.evidence import EvidenceRepository
+
+logger = structlog.get_logger(__name__)
+
+INGEST_TOOL_VERSION = "1"
+
+
+@dataclass
+class RunState:
+    """Everything the nodes pass along. Nodes append; nothing is read back from the database."""
+
+    request: RunRequest
+    evidence: list[EvidenceItem] = field(default_factory=list)
+    findings: list[AgentFinding] = field(default_factory=list)
+    limitations: list[str] = field(default_factory=list)
+    extras: dict[str, Any] = field(default_factory=dict)  # node outputs added by later steps
+
+
+Node = Callable[[Session, RunState, Provenance], Awaitable[str]]
+
+
+@dataclass(frozen=True, slots=True)
+class NodeSpec:
+    name: str
+    label: str  # shown in the timeline while the node runs
+    run: Node
+
+
+class InvestigationPipeline:
+    """Runs `nodes` in order with a per-node deadline. A failing node fails the run."""
+
+    def __init__(self, nodes: list[NodeSpec], *, node_timeout_seconds: float) -> None:
+        self._nodes = nodes
+        self._node_timeout = node_timeout_seconds
+
+    @property
+    def node_names(self) -> list[str]:
+        return [node.name for node in self._nodes]
+
+    async def run(self, session: Session, request: RunRequest, emit: Emit) -> dict[str, Any]:
+        state = RunState(request=request)
+        provenance = Provenance(session, request)
+        for node in self._nodes:
+            await emit(node.name, "started", node.label)
+            try:
+                async with asyncio.timeout(self._node_timeout):
+                    message = await node.run(session, state, provenance)
+                session.commit()
+            except TimeoutError:
+                session.rollback()
+                await emit(node.name, "failed", f"Timed out after {self._node_timeout:.0f} s")
+                raise
+            except Exception as exc:
+                session.rollback()
+                logger.exception("pipeline_node_failed", node=node.name, run_id=request.run_id)
+                await emit(node.name, "failed", _failure_message(exc))
+                raise
+            await emit(node.name, "succeeded", message)
+        report: dict[str, Any] = state.extras.get("report", {})
+        return report
+
+
+def _failure_message(exc: Exception) -> str:
+    """Domain errors carry safe, human messages; anything else only shows its type."""
+    if isinstance(exc, ValidationFailed):
+        return exc.detail
+    return f"Failed ({type(exc).__name__})"
+
+
+async def ingest(session: Session, state: RunState, prov: Provenance) -> str:
+    """Load the case's evidence and verify each item still matches its stored SHA-256."""
+    rows = EvidenceRepository(session).list_for_case(
+        state.request.workspace_id, state.request.case_id
+    )
+    for row in rows:
+        text = row.content_text or ""
+        run = prov.start("ingest", INGEST_TOOL_VERSION, evidence_id=row.id)
+        actual = sha256_bytes(text.encode("utf-8"))
+        if actual != row.sha256:
+            prov.fail(run, "SHA-256 mismatch")
+            raise ValidationFailed(f"Evidence {row.id} does not match its SHA-256")
+        payload = {"sha256": actual, "size_bytes": row.size_bytes, "kind": row.kind}
+        prov.artifact(run, "evidence_verified", payload)
+        prov.finish(run)
+        state.evidence.append(
+            EvidenceItem(
+                id=row.id,
+                case_id=row.case_id,
+                kind=row.kind,  # type: ignore[arg-type]  # validated on intake
+                sha256=row.sha256,
+                source_name=row.source_name,
+                storage_path=row.storage_path,
+                text=text,
+            )
+        )
+    if not state.evidence:
+        raise ValidationFailed("The case has no evidence")
+    return f"Verified {len(state.evidence)} evidence item(s) against their SHA-256"

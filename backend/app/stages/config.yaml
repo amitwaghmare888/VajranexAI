@@ -1,0 +1,45 @@
+# Stage classification and next-stage prediction (fraud-stage-prediction skill).
+# Every number here is a hand-set starting point, to be tuned on the dev split (Sprint 5).
+
+classification:
+  # Score of a stage = sum of (weight x confidence) over its hints and claims; a stage is
+  # "reached" when its score is at least `reached_threshold`.
+  reached_threshold: 0.5
+  # Agent stage hints are unconfirmed observations: weighted like an INFERRED claim.
+  hint_weight: 0.6
+  claim_weights: {CONFIRMED: 1.0, INFERRED: 0.6, CONTEXT: 0.2}
+
+prediction:
+  # P = normalize(lambda * P0 + (1 - lambda) * P1). P1 (learned from labelled synthetic case
+  # sequences, Laplace alpha 1) does not exist until Sprint 5, so P = P0 for now.
+  lambda: 0.5
+  top_k: 2
+
+  # Prior P0[current][next], written from Indian cyber-fraud typologies (task and job scams,
+  # KYC and customs impersonation, SIM swap). Each row sums to 1. Sources per row are in
+  # docs/REPORT_NOTES.md ("Stage transition prior").
+  prior:
+    S1_INITIAL_CONTACT:        {S2_SOCIAL_ENGINEERING: 0.45, S3_PHISHING_DELIVERY: 0.20, S5_IMPERSONATION: 0.15, S7_FINANCIAL_EXPLOITATION: 0.15, S4_CREDENTIAL_HARVEST: 0.05}
+    S2_SOCIAL_ENGINEERING:     {S7_FINANCIAL_EXPLOITATION: 0.40, S3_PHISHING_DELIVERY: 0.25, S4_CREDENTIAL_HARVEST: 0.15, S5_IMPERSONATION: 0.10, S6_ACCOUNT_TAKEOVER: 0.05, S8_MONEY_MOVEMENT: 0.05}
+    S3_PHISHING_DELIVERY:      {S4_CREDENTIAL_HARVEST: 0.55, S7_FINANCIAL_EXPLOITATION: 0.20, S6_ACCOUNT_TAKEOVER: 0.15, S2_SOCIAL_ENGINEERING: 0.05, S5_IMPERSONATION: 0.05}
+    S4_CREDENTIAL_HARVEST:     {S6_ACCOUNT_TAKEOVER: 0.55, S7_FINANCIAL_EXPLOITATION: 0.30, S5_IMPERSONATION: 0.10, S8_MONEY_MOVEMENT: 0.05}
+    S5_IMPERSONATION:          {S7_FINANCIAL_EXPLOITATION: 0.45, S4_CREDENTIAL_HARVEST: 0.30, S3_PHISHING_DELIVERY: 0.15, S6_ACCOUNT_TAKEOVER: 0.10}
+    S6_ACCOUNT_TAKEOVER:       {S8_MONEY_MOVEMENT: 0.60, S7_FINANCIAL_EXPLOITATION: 0.35, S4_CREDENTIAL_HARVEST: 0.05}
+    S7_FINANCIAL_EXPLOITATION: {S8_MONEY_MOVEMENT: 0.70, S2_SOCIAL_ENGINEERING: 0.15, S6_ACCOUNT_TAKEOVER: 0.10, S5_IMPERSONATION: 0.05}
+    S8_MONEY_MOVEMENT:         {S7_FINANCIAL_EXPLOITATION: 0.50, S2_SOCIAL_ENGINEERING: 0.30, S5_IMPERSONATION: 0.20}
+
+  # Evidence adjustment: multiply P[current][stage] by `factor` when the graph feature is
+  # positive or a claim of the template exists, then renormalise.
+  boosts:
+    - {stage: S7_FINANCIAL_EXPLOITATION, factor: 1.5, feature: has_payment_identifier,
+       reason: "A payment identifier (UPI ID, account or amount) is present"}
+    - {stage: S3_PHISHING_DELIVERY, factor: 1.3, feature: has_url,
+       reason: "The evidence contains a link"}
+    - {stage: S5_IMPERSONATION, factor: 1.2, feature: has_organization_claim,
+       reason: "The message names an organisation"}
+    - {stage: S6_ACCOUNT_TAKEOVER, factor: 1.5, feature: has_sim_event,
+       reason: "SIM events are recorded for a phone in the case"}
+    - {stage: S8_MONEY_MOVEMENT, factor: 1.5, feature: has_transfer,
+       reason: "Transfers between accounts are recorded"}
+    - {stage: S6_ACCOUNT_TAKEOVER, factor: 1.3, claim: credential_request,
+       reason: "Credentials or an OTP were requested"}

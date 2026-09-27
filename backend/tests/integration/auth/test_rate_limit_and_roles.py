@@ -6,7 +6,7 @@ from sqlmodel import Session, select
 from app.repositories.cases import CaseRepository
 from app.repositories.models import AuditLogEntry, Role
 from tests.conftest import FakeClock
-from tests.integration.auth.conftest import PASSWORD, ApiClient, UserFactory
+from tests.integration.conftest import PASSWORD, ApiClient, UserFactory
 
 
 def test_sixth_login_attempt_in_a_minute_is_rate_limited(

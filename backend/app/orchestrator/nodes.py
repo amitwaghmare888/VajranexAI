@@ -1,0 +1,227 @@
+"""Pipeline nodes that need injected services, as closures over those services."""
+
+from collections import Counter
+
+import structlog
+from sqlmodel import Session
+
+from app.agents import REGISTRY
+from app.agents.base import AgentContext
+from app.core.config import Settings
+from app.core.schemas import StageAssessment
+from app.corroboration.engine import (
+    OrganizationFact,
+    ReuseFact,
+    claims_from_organizations,
+    claims_from_reuse,
+    claims_from_signals,
+)
+from app.decide.service import DecisionService
+from app.infra.llm import LlmClient
+from app.kg.neo4j_store import create_graph_store
+from app.kg.store import SharedEntity, rows_for_finding
+from app.orchestrator.pipeline import Node, RunState
+from app.orchestrator.provenance import Provenance
+from app.repositories.artifacts import ArtifactRepository
+from app.repositories.claims import ClaimRepository, SupportInput
+from app.stages.classifier import StagedClaim, classify, predict_next
+from app.stages.taxonomy import stage_name
+
+ENGINE_VERSION = "1"
+# Only real identifiers raise an "identifier reused" claim; a shared organisation name or amount
+# is common and says little about a shared operator.
+REUSE_IDENTIFIER_TYPES = frozenset({"Phone", "Email", "URL", "Domain", "Account", "IP"})
+STAGES_VERSION = "1"
+
+logger = structlog.get_logger(__name__)
+
+
+def agents_node(llm: LlmClient, decisions: DecisionService) -> Node:
+    """Run the matching specialist agent on every evidence item.
+
+    A failing agent never fails the run: the failure becomes a report limitation.
+    """
+
+    async def run(session: Session, state: RunState, prov: Provenance) -> str:
+        ctx = AgentContext(session=session, prov=prov, llm=llm, decisions=decisions)
+        for evidence in state.evidence:
+            agent = next((a for a in REGISTRY if evidence.kind in a.handles), None)
+            if agent is None:
+                state.limitations.append(f"No agent analyses {evidence.kind} evidence yet.")
+                continue
+            try:
+                state.findings.append(await agent.run(evidence, ctx))
+            except Exception as exc:
+                session.rollback()
+                logger.exception("agent_failed", agent=agent.name, evidence_id=evidence.id)
+                state.limitations.append(
+                    f"{agent.name} could not analyse one evidence item ({type(exc).__name__})."
+                )
+        if not llm.enabled:
+            state.limitations.append(
+                "LLM extraction was off (offline mode): organisations and roles come only from "
+                "pattern rules."
+            )
+        if decisions.status.active == "rules":
+            state.limitations.append(
+                "The decision layer used its rules backend (keyword heuristics), not a trained "
+                "model."
+            )
+        signals = sum(len(f.signals) for f in state.findings)
+        entities = sum(len(f.entities) for f in state.findings)
+        return f"{len(state.findings)} finding(s): {signals} signals, {entities} entities"
+
+    return run
+
+
+def kg_write_node(settings: Settings) -> Node:
+    """Merge every finding into the knowledge graph, then read back the graph features."""
+
+    async def run(session: Session, state: RunState, prov: Provenance) -> str:
+        store, note = create_graph_store(settings, session)
+        if note:
+            state.limitations.append(note)
+        ws, case_id = state.request.workspace_id, state.request.case_id
+        tool_run = prov.start("kg_writer", "1")
+        n_nodes = n_edges = 0
+        for finding in state.findings:
+            nodes, edges = rows_for_finding(case_id, finding)
+            store.upsert(ws, case_id, nodes, edges)
+            n_nodes, n_edges = n_nodes + len(nodes), n_edges + len(edges)
+        features = store.graph_features(ws, case_id)
+        shared = store.shared_entities(ws, case_id)
+        prov.artifact(tool_run, "graph_features", features)
+        prov.finish(tool_run, {"nodes": n_nodes, "edges": n_edges, "shared": len(shared)})
+        state.extras.update(graph=store, graph_features=features, shared_entities=shared)
+        return f"Merged {n_nodes} nodes and {n_edges} edges; {len(shared)} shared with other cases"
+
+    return run
+
+
+# Artifact kinds that record an organisation name, and the family of the tool behind them.
+_ORGANIZATION_ARTIFACTS = {"company_mention": "pattern_rules", "llm_organization": "llm"}
+
+
+def corroborate_node() -> Node:
+    """Build claims from all signals, identifier reuse and named organisations; store them."""
+
+    async def run(session: Session, state: RunState, prov: Provenance) -> str:
+        ws, case_id = state.request.workspace_id, state.request.case_id
+        signals = [signal for finding in state.findings for signal in finding.signals]
+        shared: list[SharedEntity] = [
+            item
+            for item in state.extras.get("shared_entities", [])
+            if item.type in REUSE_IDENTIFIER_TYPES
+        ]
+        kg_run = prov.start("kg_query", "1", params={"query": "shared_entities"})
+        reuse = [
+            ReuseFact(
+                type=item.type,
+                label=item.label,
+                other_cases=len(item.other_case_ids),
+                artifact_id=prov.artifact(
+                    kg_run,
+                    "shared_entity",
+                    {"key": item.key, "other_case_ids": item.other_case_ids},
+                    span=item.label,
+                ).id,
+            )
+            for item in shared
+        ]
+        prov.finish(kg_run, {"shared": len(reuse)})
+        drafts = [
+            *claims_from_signals(signals),
+            *claims_from_reuse(reuse),
+            *claims_from_organizations(_organization_facts(session, state)),
+        ]
+        corroboration_run = prov.start("corroboration", ENGINE_VERSION)
+        repo = ClaimRepository(session)
+        claims = [
+            (
+                repo.create(
+                    workspace_id=ws,
+                    case_id=case_id,
+                    statement=draft.statement,
+                    status=draft.status,
+                    severity=draft.severity,
+                    confidence=draft.confidence,
+                    supports=[
+                        SupportInput(s.artifact_id, s.family, s.weight) for s in draft.supports
+                    ],
+                    stage_id=draft.stage,
+                    mitre_ids=draft.mitre_ids,
+                    investigation_run_id=state.request.run_id,
+                    template_id=draft.template_id,
+                ),
+                draft,
+            )
+            for draft in drafts
+        ]
+        counts: Counter[str] = Counter(draft.status for draft in drafts)
+        prov.finish(corroboration_run, {"claims": len(drafts), **counts})
+        state.extras["claims"] = claims
+        return (
+            f"{len(drafts)} claims: {counts['CONFIRMED']} confirmed, "
+            f"{counts['INFERRED']} inferred, {counts['CONTEXT']} context"
+        )
+
+    return run
+
+
+def _organization_facts(session: Session, state: RunState) -> list[OrganizationFact]:
+    artifacts = ArtifactRepository(session)
+    facts = []
+    for finding in state.findings:
+        for entity in finding.entities:
+            if entity.type != "Organization" or entity.artifact_id is None:
+                continue
+            artifact = artifacts.get(state.request.workspace_id, entity.artifact_id)
+            family = _ORGANIZATION_ARTIFACTS.get(artifact.kind) if artifact else None
+            if family:
+                facts.append(OrganizationFact(entity.raw, entity.artifact_id, family))
+    return facts
+
+
+async def classify_stage(session: Session, state: RunState, prov: Provenance) -> str:
+    """Current stage from agent stage hints and staged claims."""
+    hints = [hint for finding in state.findings for hint in finding.stage_hints]
+    claims = [
+        StagedClaim(
+            stage=draft.stage,
+            status=draft.status,
+            confidence=draft.confidence,
+            artifact_ids=[support.artifact_id for support in draft.supports],
+        )
+        for _, draft in state.extras.get("claims", [])
+        if draft.stage
+    ]
+    assessment = classify(hints, claims)
+    tool_run = prov.start("stage_classifier", STAGES_VERSION)
+    prov.artifact(tool_run, "stage_assessment", assessment.model_dump())
+    prov.finish(tool_run, {"current": assessment.current, "reached": len(assessment.reached)})
+    state.extras["stage"] = assessment
+    if assessment.current is None:
+        return "No fraud stage reached"
+    return (
+        f"Current stage: {stage_name(assessment.current)} (confidence {assessment.confidence:.2f})"
+    )
+
+
+async def predict_next_stage(session: Session, state: RunState, prov: Provenance) -> str:
+    """Top-2 likely next stages from the transition prior and graph-feature boosts."""
+    assessment: StageAssessment = state.extras["stage"]
+    templates = {draft.template_id for _, draft in state.extras.get("claims", [])}
+    predictions = predict_next(
+        assessment.current, state.extras.get("graph_features", {}), templates
+    )
+    tool_run = prov.start("next_stage_predictor", STAGES_VERSION)
+    prov.artifact(
+        tool_run, "stage_prediction", {"predictions": [p.model_dump() for p in predictions]}
+    )
+    prov.finish(tool_run, {"candidates": len(predictions)})
+    state.extras["prediction"] = predictions
+    if not predictions:
+        return "No prediction without a current stage"
+    return "Likely next: " + ", ".join(
+        f"{stage_name(p.stage)} ({p.probability:.2f})" for p in predictions
+    )

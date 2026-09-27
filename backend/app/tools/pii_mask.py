@@ -24,11 +24,11 @@ PiiKind = Literal["PHONE", "EMAIL", "UPI", "ACCOUNT", "CARD", "AADHAAR"]
 PLACEHOLDER_RE = re.compile(r"<(?:PHONE|EMAIL|UPI|ACCOUNT|CARD|AADHAAR)_\d+>")
 
 # ASCII-only boundaries: Devanagari letters count as \w, and numbers are often glued to them.
-_EMAIL_RE = re.compile(
+EMAIL_RE = re.compile(
     r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"
 )
 # UPI virtual payment address: handle@psp, the PSP part has no dot (e.g. name@okaxis, 98..@ybl).
-_UPI_RE = re.compile(
+UPI_RE = re.compile(
     r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9]{1,63}(?![A-Za-z0-9])"
 )
 # Card-shaped groupings: 4-4-4-4(-1..3), Amex 4-6-5, or 13 to 19 contiguous digits.
@@ -41,7 +41,7 @@ _CARD_RE = re.compile(
 _AADHAAR_GROUPED_RE = re.compile(r"(?<!\d)(?<!\d[ -])[2-9]\d{3}([ -])\d{4}\1\d{4}(?![ -]?\d)")
 _AADHAAR_CONTIGUOUS_RE = re.compile(r"(?<!\d)[2-9]\d{11}(?!\d)")
 # Indian mobile numbers glued to Latin text ("9876543210par"), which PhoneNumberMatcher skips.
-_IN_MOBILE_RE = re.compile(r"(?<!\d)(?:(?:\+|00)?91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}(?!\d)")
+IN_MOBILE_RE = re.compile(r"(?<!\d)(?:(?:\+|00)?91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}(?!\d)")
 # Indian bank account numbers are 9 to 18 digits; longer runs are masked too (recall-first).
 _ACCOUNT_RE = re.compile(r"(?<!\d)\d{9,}(?!\d)")
 
@@ -101,12 +101,12 @@ class _Masker:
 
     def run(self) -> MaskResult:
         text = self._text
-        text = _EMAIL_RE.sub(self._fixed("EMAIL"), text)
-        text = _UPI_RE.sub(self._fixed("UPI"), text)
+        text = EMAIL_RE.sub(self._fixed("EMAIL"), text)
+        text = UPI_RE.sub(self._fixed("UPI"), text)
         text = _CARD_RE.sub(self._card, text)
         text = _AADHAAR_GROUPED_RE.sub(self._fixed("AADHAAR"), text)
         text = self._phones(text)
-        text = _IN_MOBILE_RE.sub(self._mobile, text)
+        text = IN_MOBILE_RE.sub(self._mobile, text)
         text = _AADHAAR_CONTIGUOUS_RE.sub(self._fixed("AADHAAR"), text)
         text = _ACCOUNT_RE.sub(self._fixed("ACCOUNT"), text)
         return MaskResult(text=text, mapping=dict(self._mapping))

@@ -10,7 +10,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from sqlalchemy import JSON, Column, DateTime, Text
+from sqlalchemy import JSON, Column, DateTime, Text, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 # Deterministic constraint names so SQLite batch migrations and Postgres agree.
@@ -116,14 +116,29 @@ class RefreshToken(SQLModel, table=True):
     revoked_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
+CASE_TITLE_MAX_LENGTH = 200
+CASE_DESCRIPTION_MAX_LENGTH = 2000
+
+
 class Case(SQLModel, table=True):
+    """A case. The summary columns (risk to linked cases) are copied from the latest succeeded
+    investigation run so the Cases list needs no joins; they are null before the first run."""
+
     __tablename__ = "cases"
 
     id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
     workspace_id: str = _workspace_id()
-    title: str = Field(max_length=200)
+    title: str = Field(max_length=CASE_TITLE_MAX_LENGTH)
+    description: str | None = Field(default=None, sa_type=Text)
     status: str = Field(default="open", max_length=16)
     created_at: datetime = _timestamp(index=True)
+    updated_at: datetime = _timestamp(index=True)
+    risk_level: str | None = Field(default=None, max_length=16)
+    current_stage: str | None = Field(default=None, max_length=32)
+    current_stage_confidence: float | None = None
+    # [{"stage": "S7_...", "probability": 0.41}, ...], top-2 from the latest run.
+    predicted_next_json: list[Any] = _json(list)
+    linked_case_count: int = Field(default=0)
 
 
 class Evidence(SQLModel, table=True):
@@ -138,6 +153,53 @@ class Evidence(SQLModel, table=True):
     source_name: str = Field(max_length=255)
     sha256: str = Field(max_length=SHA256_HEX_LENGTH, index=True)
     storage_path: str | None = Field(default=None, max_length=512)
+    # Pasted text evidence is kept in the row; `sha256` is of its UTF-8 bytes. Files use
+    # `storage_path` instead (Sprint 2).
+    content_text: str | None = Field(default=None, sa_type=Text)
+    size_bytes: int = Field(default=0)
+    created_at: datetime = _timestamp()
+
+
+RunStatus = Literal["queued", "running", "succeeded", "failed"]
+TERMINAL_RUN_STATUSES: tuple[RunStatus, ...] = ("succeeded", "failed")
+
+
+class InvestigationRun(SQLModel, table=True):
+    """One background investigation of a case (see the reliability-jobs skill)."""
+
+    __tablename__ = "investigation_runs"
+
+    id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
+    workspace_id: str = _workspace_id()
+    case_id: str = Field(
+        max_length=ID_LENGTH, foreign_key="cases.id", ondelete="CASCADE", index=True
+    )
+    requested_by: str | None = Field(
+        default=None, max_length=ID_LENGTH, foreign_key="users.id", ondelete="SET NULL"
+    )
+    status: str = Field(default="queued", max_length=16, index=True)
+    current_node: str | None = Field(default=None, max_length=32)
+    error: str | None = Field(default=None, max_length=ERROR_MAX_LENGTH)
+    # The CaseReport built by the run's last node (empty until it succeeds).
+    report_json: dict[str, Any] = _json(dict)
+    created_at: datetime = _timestamp(index=True)
+    started_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    finished_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+
+
+class InvestigationEvent(SQLModel, table=True):
+    """Progress of a run, one row per node transition, replayed by the SSE endpoint."""
+
+    __tablename__ = "investigation_events"
+
+    id: int | None = Field(default=None, primary_key=True)
+    run_id: str = Field(
+        max_length=ID_LENGTH, foreign_key="investigation_runs.id", ondelete="CASCADE", index=True
+    )
+    seq: int
+    node: str = Field(max_length=32)
+    status: str = Field(max_length=16)
+    message: str = Field(max_length=500)
     created_at: datetime = _timestamp()
 
 
@@ -157,9 +219,19 @@ class ToolRun(SQLModel, table=True):
         ondelete="CASCADE",
         index=True,
     )
+    # The investigation run that invoked the tool (null for tools run outside a run).
+    investigation_run_id: str | None = Field(
+        default=None,
+        max_length=ID_LENGTH,
+        foreign_key="investigation_runs.id",
+        ondelete="CASCADE",
+        index=True,
+    )
     tool: str = Field(max_length=64)
     tool_version: str = Field(max_length=32)
     params_json: dict[str, Any] = _json(dict)
+    # Outcome metadata: backend, model that answered, latency, tokens, cache hit, fallback.
+    meta_json: dict[str, Any] = _json(dict)
     started_at: datetime = _timestamp()
     finished_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     status: str = Field(default="running", max_length=16)
@@ -196,6 +268,15 @@ class Claim(SQLModel, table=True):
     confidence: float
     stage_id: str | None = Field(default=None, max_length=32)
     mitre_ids_json: list[str] = _json(list)
+    # Claims are recomputed per run; old runs keep theirs for history.
+    investigation_run_id: str | None = Field(
+        default=None,
+        max_length=ID_LENGTH,
+        foreign_key="investigation_runs.id",
+        ondelete="CASCADE",
+        index=True,
+    )
+    template_id: str | None = Field(default=None, max_length=64)
     created_at: datetime = _timestamp()
 
 
@@ -265,3 +346,45 @@ class LlmCacheEntry(SQLModel, table=True):
     namespace: str = Field(max_length=CACHE_NAMESPACE_MAX_LENGTH, index=True)
     value: dict[str, Any] = _json(dict)
     created_at: datetime = _timestamp()
+
+
+KG_KEY_MAX_LENGTH = 600
+KG_VALUE_MAX_LENGTH = 512
+
+
+class KgNode(SQLModel, table=True):
+    """A knowledge-graph node. `key` is "<type>:<normalised value>", unique per workspace, so the
+    same phone or domain in two cases is one node (that is how cross-case reuse is found)."""
+
+    __tablename__ = "kg_nodes"
+    __table_args__ = (UniqueConstraint("workspace_id", "key"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    workspace_id: str = _workspace_id()
+    key: str = Field(max_length=KG_KEY_MAX_LENGTH, index=True)
+    type: str = Field(max_length=32)
+    value: str = Field(max_length=KG_VALUE_MAX_LENGTH)
+    label: str = Field(max_length=200)
+    created_at: datetime = _timestamp()
+
+
+class KgEdge(SQLModel, table=True):
+    """A relationship observed in one case. Re-running a case updates the edge (MERGE), never
+    duplicates it; `artifact_id` points at the evidence behind it."""
+
+    __tablename__ = "kg_edges"
+    __table_args__ = (UniqueConstraint("workspace_id", "src_key", "rel", "dst_key", "case_id"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    workspace_id: str = _workspace_id()
+    case_id: str = Field(
+        max_length=ID_LENGTH, foreign_key="cases.id", ondelete="CASCADE", index=True
+    )
+    src_key: str = Field(max_length=KG_KEY_MAX_LENGTH, index=True)
+    rel: str = Field(max_length=32)
+    dst_key: str = Field(max_length=KG_KEY_MAX_LENGTH, index=True)
+    artifact_id: str | None = Field(
+        default=None, max_length=ID_LENGTH, foreign_key="artifacts.id", ondelete="SET NULL"
+    )
+    agent: str | None = Field(default=None, max_length=64)
+    updated_at: datetime = _timestamp()

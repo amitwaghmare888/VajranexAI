@@ -1,0 +1,21 @@
+{
+  "description": "Synthetic Hinglish fake job offer: unrealistic pay, interview waived, urgency, move to WhatsApp, an 'official' UPI ID and a lookalike careers domain. No payment has been asked for yet, so the case sits at social engineering and a fee request (S7) is the likely next step. All identifiers are fake.",
+  "prior_case_message": "Salary ke liye call karo +91 98765 43210, part-time job confirm hai.",
+  "entities": [
+    ["Phone", "+919876543210"],
+    ["URL", "http://technova-careers.in/apply"],
+    ["Domain", "technova-careers.in"],
+    ["Account", "hr.technova@okaxis"],
+    ["Organization", "technova solutions pvt ltd"]
+  ],
+  "claims": {
+    "coordinated_scam_indicators": "CONFIRMED",
+    "identifier_reuse": "INFERRED",
+    "organization_named": "CONTEXT"
+  },
+  "absent_claims": ["payment_request", "credential_request"],
+  "current_stage": "S2_SOCIAL_ENGINEERING",
+  "reached_stages": ["S1_INITIAL_CONTACT", "S2_SOCIAL_ENGINEERING"],
+  "top2_contains": "S7_FINANCIAL_EXPLOITATION",
+  "risk_level": "CRITICAL"
+}

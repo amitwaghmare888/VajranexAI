@@ -131,6 +131,10 @@ class LlmClient:
     def enabled(self) -> bool:
         return self._config.enabled
 
+    @property
+    def narrate_combo(self) -> str:
+        return self._config.narrate_combo
+
     async def aclose(self) -> None:
         await self._http.aclose()
 

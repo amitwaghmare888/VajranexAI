@@ -26,16 +26,24 @@ from app.infra.database import create_db_engine
 from app.infra.llm import LlmClient, LlmConfig
 from app.infra.llm_probe import LlmGatewayProbe
 from app.infra.rate_limit import SlidingWindowRateLimiter
+from app.orchestrator.build import PipelineDeps, build_pipeline
+from app.orchestrator.contracts import Pipeline
+from app.services.investigation_worker import InvestigationWorker
 
 logger = structlog.get_logger(__name__)
 
 
-def create_app(settings: Settings | None = None, clock: Clock = system_clock) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    clock: Clock = system_clock,
+    pipeline: Pipeline | None = None,
+) -> FastAPI:
     """Build a configured FastAPI app.
 
     Args:
         settings: Explicit settings (tests); defaults to values from the environment and `.env`.
         clock: Wall clock for token expiry and rate limits (tests pass a controllable fake).
+        pipeline: Investigation pipeline override (tests); defaults to the full pipeline.
 
     Returns:
         The application with middleware, error handlers and routers installed. Infra clients
@@ -54,7 +62,21 @@ def create_app(settings: Settings | None = None, clock: Clock = system_clock) ->
         app.state.llm_client = llm
         app.state.llm_probe = LlmGatewayProbe(llm_config)
         # Loads Laya only when DECIDE_BACKEND=laya; any failure leaves the rules backend in place.
-        app.state.decision_service = await create_decision_service(settings, llm, cache)
+        decisions = await create_decision_service(settings, llm, cache)
+        app.state.decision_service = decisions
+        worker = InvestigationWorker(
+            engine,
+            pipeline
+            or build_pipeline(
+                PipelineDeps(settings=settings, llm=llm, decisions=decisions),
+                node_timeout_seconds=settings.investigation_node_timeout_seconds,
+            ),
+            concurrency=settings.investigation_concurrency,
+            run_timeout_seconds=settings.investigation_timeout_seconds,
+        )
+        worker.recover_orphans()
+        worker.start()
+        app.state.worker = worker
         logger.info(
             "startup",
             env=settings.app_env,
@@ -65,6 +87,7 @@ def create_app(settings: Settings | None = None, clock: Clock = system_clock) ->
         try:
             yield
         finally:
+            await worker.stop()
             await llm.aclose()
             engine.dispose()
             logger.info("shutdown")

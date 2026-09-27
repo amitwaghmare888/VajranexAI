@@ -144,6 +144,30 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/cases': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Cases
+     * @description Cases of the caller's workspace, newest first. Pass `next_cursor` to get the next page.
+     */
+    get: operations['list_cases_api_v1_cases_get']
+    put?: never
+    /**
+     * Create Case
+     * @description Create a case (admins and investigators).
+     */
+    post: operations['create_case_api_v1_cases_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/cases/{case_id}': {
     parameters: {
       query?: never
@@ -156,6 +180,134 @@ export interface paths {
      * @description One case of the caller's workspace; 404 for unknown ids and other workspaces' cases.
      */
     get: operations['get_case_api_v1_cases__case_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cases/{case_id}/evidence': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Evidence
+     * @description Evidence of a case in upload order (metadata and hash, not the content).
+     */
+    get: operations['list_evidence_api_v1_cases__case_id__evidence_get']
+    put?: never
+    /**
+     * Add Evidence
+     * @description Add pasted text (a message or a chat) to a case. The SHA-256 is of its UTF-8 bytes.
+     */
+    post: operations['add_evidence_api_v1_cases__case_id__evidence_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cases/{case_id}/graph': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Case Graph
+     * @description Knowledge graph of the case as Cytoscape JSON (nodes and edges `data` objects).
+     */
+    get: operations['case_graph_api_v1_cases__case_id__graph_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cases/{case_id}/investigations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Investigations
+     * @description Runs of a case, newest first.
+     */
+    get: operations['list_investigations_api_v1_cases__case_id__investigations_get']
+    put?: never
+    /**
+     * Start Investigation
+     * @description Queue an investigation; returns the run already in progress if there is one.
+     */
+    post: operations['start_investigation_api_v1_cases__case_id__investigations_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cases/{case_id}/report': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Case Report
+     * @description The explainable report of the latest succeeded investigation (404 before the first).
+     */
+    get: operations['case_report_api_v1_cases__case_id__report_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/investigations/{run_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Investigation */
+    get: operations['get_investigation_api_v1_investigations__run_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/investigations/{run_id}/events': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Stream Events
+     * @description Server-sent events: stored events after `Last-Event-ID` first, then live ones.
+     *
+     *     Each event carries `id: <seq>` and a JSON `InvestigationEventOut`; the stream ends after
+     *     the run's final event.
+     */
+    get: operations['stream_events_api_v1_investigations__run_id__events_get']
     put?: never
     post?: never
     delete?: never
@@ -229,12 +381,28 @@ export interface components {
        */
       created_at: string
     }
+    /** CaseCreateIn */
+    CaseCreateIn: {
+      /** Title */
+      title: string
+      /** Description */
+      description?: string | null
+    }
+    /** CaseGraphOut */
+    CaseGraphOut: {
+      /** Nodes */
+      nodes: components['schemas']['GraphNodeOut'][]
+      /** Edges */
+      edges: components['schemas']['GraphEdgeOut'][]
+    }
     /** CaseOut */
     CaseOut: {
       /** Id */
       id: string
       /** Title */
       title: string
+      /** Description */
+      description: string | null
       /** Status */
       status: string
       /**
@@ -242,6 +410,99 @@ export interface components {
        * Format: date-time
        */
       created_at: string
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string
+      /** Risk Level */
+      risk_level: ('LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL') | null
+      /** Current Stage */
+      current_stage:
+        | (
+            | 'S1_INITIAL_CONTACT'
+            | 'S2_SOCIAL_ENGINEERING'
+            | 'S3_PHISHING_DELIVERY'
+            | 'S4_CREDENTIAL_HARVEST'
+            | 'S5_IMPERSONATION'
+            | 'S6_ACCOUNT_TAKEOVER'
+            | 'S7_FINANCIAL_EXPLOITATION'
+            | 'S8_MONEY_MOVEMENT'
+          )
+        | null
+      /** Current Stage Confidence */
+      current_stage_confidence: number | null
+      /** Predicted Next */
+      predicted_next: components['schemas']['PredictedStageOut'][]
+      /** Linked Case Count */
+      linked_case_count: number
+      /** Evidence Count */
+      evidence_count: number
+    }
+    /** CasePageOut */
+    CasePageOut: {
+      /** Items */
+      items: components['schemas']['CaseOut'][]
+      /** Next Cursor */
+      next_cursor: string | null
+    }
+    /**
+     * CaseReport
+     * @description The explainable case report (explainable-report skill). Every field except `narrative`
+     *     is built deterministically; the narrative is written only from these fields.
+     */
+    CaseReport: {
+      /** Case Id */
+      case_id: string
+      /** Run Id */
+      run_id: string
+      /**
+       * Generated At
+       * Format: date-time
+       */
+      generated_at: string
+      /**
+       * Risk Level
+       * @enum {string}
+       */
+      risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+      /** Risk Rationale */
+      risk_rationale: string[]
+      current_stage: components['schemas']['ReportStage'] | null
+      /** Reached Stages */
+      reached_stages?: (
+        | 'S1_INITIAL_CONTACT'
+        | 'S2_SOCIAL_ENGINEERING'
+        | 'S3_PHISHING_DELIVERY'
+        | 'S4_CREDENTIAL_HARVEST'
+        | 'S5_IMPERSONATION'
+        | 'S6_ACCOUNT_TAKEOVER'
+        | 'S7_FINANCIAL_EXPLOITATION'
+        | 'S8_MONEY_MOVEMENT'
+      )[]
+      /** Predicted Next */
+      predicted_next: components['schemas']['ReportPrediction'][]
+      /** Claims */
+      claims: components['schemas']['ReportClaim'][]
+      /** Identifiers */
+      identifiers: components['schemas']['ReportIdentifier'][]
+      /** Entities Summary */
+      entities_summary: {
+        [key: string]: number
+      }
+      /** Recommended Actions */
+      recommended_actions: string[]
+      /** Limitations */
+      limitations: string[]
+      /** Narrative */
+      narrative: string
+      /**
+       * Narrative Source
+       * @enum {string}
+       */
+      narrative_source: 'llm' | 'template'
+      /** Narrative Model */
+      narrative_model?: string | null
     }
     /**
      * CsrfTokenOut
@@ -251,10 +512,105 @@ export interface components {
       /** Csrf Token */
       csrf_token: string
     }
+    /** EvidenceCreateIn */
+    EvidenceCreateIn: {
+      /**
+       * Kind
+       * @default text
+       * @enum {string}
+       */
+      kind: 'text' | 'chat'
+      /** Text */
+      text: string
+      /**
+       * Source Name
+       * @default Pasted text
+       */
+      source_name: string
+    }
+    /** EvidenceOut */
+    EvidenceOut: {
+      /** Id */
+      id: string
+      /** Case Id */
+      case_id: string
+      /** Kind */
+      kind: string
+      /** Source Name */
+      source_name: string
+      /** Sha256 */
+      sha256: string
+      /** Size Bytes */
+      size_bytes: number
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+    }
+    /** GraphEdgeData */
+    GraphEdgeData: {
+      /** Id */
+      id: string
+      /** Source */
+      source: string
+      /** Target */
+      target: string
+      /** Label */
+      label: string
+      /** Artifact Id */
+      artifact_id: string | null
+    }
+    /** GraphEdgeOut */
+    GraphEdgeOut: {
+      data: components['schemas']['GraphEdgeData']
+    }
+    /** GraphNodeData */
+    GraphNodeData: {
+      /** Id */
+      id: string
+      /** Label */
+      label: string
+      /** Type */
+      type: string
+      /** Value */
+      value: string
+      /** Case Count */
+      case_count: number
+    }
+    /** GraphNodeOut */
+    GraphNodeOut: {
+      data: components['schemas']['GraphNodeData']
+    }
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
       detail?: components['schemas']['ValidationError'][]
+    }
+    /** InvestigationRunOut */
+    InvestigationRunOut: {
+      /** Id */
+      id: string
+      /** Case Id */
+      case_id: string
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'queued' | 'running' | 'succeeded' | 'failed'
+      /** Current Node */
+      current_node: string | null
+      /** Error */
+      error: string | null
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /** Started At */
+      started_at: string | null
+      /** Finished At */
+      finished_at: string | null
     }
     /**
      * LoginRequest
@@ -268,6 +624,141 @@ export interface components {
       email: string
       /** Password */
       password: string
+    }
+    /** PredictedStageOut */
+    PredictedStageOut: {
+      /**
+       * Stage
+       * @enum {string}
+       */
+      stage:
+        | 'S1_INITIAL_CONTACT'
+        | 'S2_SOCIAL_ENGINEERING'
+        | 'S3_PHISHING_DELIVERY'
+        | 'S4_CREDENTIAL_HARVEST'
+        | 'S5_IMPERSONATION'
+        | 'S6_ACCOUNT_TAKEOVER'
+        | 'S7_FINANCIAL_EXPLOITATION'
+        | 'S8_MONEY_MOVEMENT'
+      /** Probability */
+      probability: number
+    }
+    /** ReportClaim */
+    ReportClaim: {
+      /** Id */
+      id: string
+      /** Statement */
+      statement: string
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'CONFIRMED' | 'INFERRED' | 'CONTEXT'
+      /**
+       * Severity
+       * @enum {string}
+       */
+      severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+      /** Confidence */
+      confidence: number
+      /** Stage */
+      stage:
+        | (
+            | 'S1_INITIAL_CONTACT'
+            | 'S2_SOCIAL_ENGINEERING'
+            | 'S3_PHISHING_DELIVERY'
+            | 'S4_CREDENTIAL_HARVEST'
+            | 'S5_IMPERSONATION'
+            | 'S6_ACCOUNT_TAKEOVER'
+            | 'S7_FINANCIAL_EXPLOITATION'
+            | 'S8_MONEY_MOVEMENT'
+          )
+        | null
+      /** Mitre Ids */
+      mitre_ids: string[]
+      /** Support */
+      support: components['schemas']['ReportSupport'][]
+    }
+    /** ReportIdentifier */
+    ReportIdentifier: {
+      /**
+       * Type
+       * @enum {string}
+       */
+      type:
+        | 'Person'
+        | 'Phone'
+        | 'Email'
+        | 'URL'
+        | 'Domain'
+        | 'IP'
+        | 'Account'
+        | 'Organization'
+        | 'Message'
+        | 'Document'
+        | 'Transaction'
+        | 'Device'
+      /** Value */
+      value: string
+      /** Label */
+      label: string
+      /** Other Case Ids */
+      other_case_ids?: string[]
+    }
+    /** ReportPrediction */
+    ReportPrediction: {
+      /**
+       * Id
+       * @enum {string}
+       */
+      id:
+        | 'S1_INITIAL_CONTACT'
+        | 'S2_SOCIAL_ENGINEERING'
+        | 'S3_PHISHING_DELIVERY'
+        | 'S4_CREDENTIAL_HARVEST'
+        | 'S5_IMPERSONATION'
+        | 'S6_ACCOUNT_TAKEOVER'
+        | 'S7_FINANCIAL_EXPLOITATION'
+        | 'S8_MONEY_MOVEMENT'
+      /** Name */
+      name: string
+      /** Probability */
+      probability: number
+      /** Because */
+      because: string[]
+    }
+    /** ReportStage */
+    ReportStage: {
+      /**
+       * Id
+       * @enum {string}
+       */
+      id:
+        | 'S1_INITIAL_CONTACT'
+        | 'S2_SOCIAL_ENGINEERING'
+        | 'S3_PHISHING_DELIVERY'
+        | 'S4_CREDENTIAL_HARVEST'
+        | 'S5_IMPERSONATION'
+        | 'S6_ACCOUNT_TAKEOVER'
+        | 'S7_FINANCIAL_EXPLOITATION'
+        | 'S8_MONEY_MOVEMENT'
+      /** Name */
+      name: string
+      /** Confidence */
+      confidence: number
+      /** Artifact Ids */
+      artifact_ids: string[]
+    }
+    /** ReportSupport */
+    ReportSupport: {
+      /** Artifact Id */
+      artifact_id: string
+      /** Tool */
+      tool: string
+      /** Family */
+      family: string
+      /** Excerpt */
+      excerpt: string | null
     }
     /**
      * SessionOut
@@ -497,6 +988,71 @@ export interface operations {
       }
     }
   }
+  list_cases_api_v1_cases_get: {
+    parameters: {
+      query?: {
+        limit?: number
+        cursor?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CasePageOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_case_api_v1_cases_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CaseCreateIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CaseOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   get_case_api_v1_cases__case_id__get: {
     parameters: {
       query?: never
@@ -515,6 +1071,260 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CaseOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_evidence_api_v1_cases__case_id__evidence_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EvidenceOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  add_evidence_api_v1_cases__case_id__evidence_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EvidenceCreateIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EvidenceOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  case_graph_api_v1_cases__case_id__graph_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CaseGraphOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_investigations_api_v1_cases__case_id__investigations_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InvestigationRunOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  start_investigation_api_v1_cases__case_id__investigations_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InvestigationRunOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  case_report_api_v1_cases__case_id__report_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CaseReport']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_investigation_api_v1_investigations__run_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        run_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InvestigationRunOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  stream_events_api_v1_investigations__run_id__events_get: {
+    parameters: {
+      query?: never
+      header?: {
+        'last-event-id'?: number | null
+      }
+      path: {
+        run_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'text/event-stream': unknown
         }
       }
       /** @description Validation Error */

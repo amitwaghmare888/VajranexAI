@@ -67,7 +67,7 @@ const SECTIONS: readonly Section[] = [
     pending: {
       title: 'No usage recorded yet',
       description: 'LLM and threat-intelligence calls today, quota left and cache hit rate.',
-      availableIn: 'Sprint 4',
+      availableIn: 'Sprint 2',
     },
   },
   { id: 'health', label: 'System health', icon: Activity },

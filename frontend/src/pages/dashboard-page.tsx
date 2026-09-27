@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 
 import { STAGES } from '@/shared/config/fraud'
 import { Button } from '@/shared/ui/button'
-import { ComingSoonButton } from '@/shared/ui/coming-soon-button'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { PageHeader } from '@/shared/ui/page-header'
 import { StatCard } from '@/shared/ui/stat-card'
@@ -18,7 +17,14 @@ export function DashboardPage() {
       <PageHeader
         title="Dashboard"
         description="Fraud activity across your workspace."
-        actions={<ComingSoonButton label="New case" icon={Plus} availableIn="Sprint 1" />}
+        actions={
+          <Button asChild>
+            <Link to="/cases/new">
+              <Plus aria-hidden />
+              New case
+            </Link>
+          </Button>
+        }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -78,7 +84,7 @@ export function DashboardPage() {
         actions={
           <>
             <Button asChild>
-              <Link to="/cases">
+              <Link to="/cases/new">
                 <Plus aria-hidden />
                 Create a case
               </Link>

@@ -1,15 +1,71 @@
-"""`/api/v1/cases`. Read-only until the Sprint 1 case intake lands."""
+"""`/api/v1/cases`: case intake and pasted text evidence."""
 
-from fastapi import APIRouter
+from typing import Annotated
 
-from app.api.deps import CaseServiceDep, CurrentPrincipal
-from app.api.v1.dto.cases import CaseOut
+from fastapi import APIRouter, Depends, Query, status
+
+from app.api.deps import CaseServiceDep, ClientIpDep, CurrentPrincipal, require_role
+from app.api.v1.dto.cases import (
+    CaseCreateIn,
+    CaseOut,
+    CasePageOut,
+    EvidenceCreateIn,
+    EvidenceOut,
+)
+from app.services.auth_service import Principal
 
 router = APIRouter(prefix="/cases", tags=["cases"])
+
+# Viewers are read-only.
+Editor = Annotated[Principal, Depends(require_role("admin", "investigator"))]
+
+
+@router.get("")
+def list_cases(
+    principal: CurrentPrincipal,
+    cases: CaseServiceDep,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    cursor: str | None = None,
+) -> CasePageOut:
+    """Cases of the caller's workspace, newest first. Pass `next_cursor` to get the next page."""
+    page = cases.list(principal.workspace_id, limit=limit, cursor=cursor)
+    return CasePageOut(items=[CaseOut.of(s) for s in page.items], next_cursor=page.next_cursor)
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_case(
+    body: CaseCreateIn, principal: Editor, cases: CaseServiceDep, ip: ClientIpDep
+) -> CaseOut:
+    """Create a case (admins and investigators)."""
+    case = cases.create(principal, title=body.title, description=body.description, ip=ip)
+    return CaseOut.of(cases.summary(principal.workspace_id, case.id))
 
 
 @router.get("/{case_id}")
 def get_case(case_id: str, principal: CurrentPrincipal, cases: CaseServiceDep) -> CaseOut:
     """One case of the caller's workspace; 404 for unknown ids and other workspaces' cases."""
-    case = cases.get(principal.workspace_id, case_id)
-    return CaseOut(id=case.id, title=case.title, status=case.status, created_at=case.created_at)
+    return CaseOut.of(cases.summary(principal.workspace_id, case_id))
+
+
+@router.get("/{case_id}/evidence")
+def list_evidence(
+    case_id: str, principal: CurrentPrincipal, cases: CaseServiceDep
+) -> list[EvidenceOut]:
+    """Evidence of a case in upload order (metadata and hash, not the content)."""
+    items = cases.list_evidence(principal.workspace_id, case_id)
+    return [EvidenceOut.model_validate(item, from_attributes=True) for item in items]
+
+
+@router.post("/{case_id}/evidence", status_code=status.HTTP_201_CREATED)
+def add_evidence(
+    case_id: str,
+    body: EvidenceCreateIn,
+    principal: Editor,
+    cases: CaseServiceDep,
+    ip: ClientIpDep,
+) -> EvidenceOut:
+    """Add pasted text (a message or a chat) to a case. The SHA-256 is of its UTF-8 bytes."""
+    evidence = cases.add_text_evidence(
+        principal, case_id, kind=body.kind, text=body.text, source_name=body.source_name, ip=ip
+    )
+    return EvidenceOut.model_validate(evidence, from_attributes=True)

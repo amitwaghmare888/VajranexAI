@@ -5,7 +5,7 @@ from sqlmodel import Session
 
 from app.repositories.models import User
 from tests.conftest import FakeClock
-from tests.integration.auth.conftest import ApiClient, UserFactory
+from tests.integration.conftest import ApiClient, UserFactory
 
 SESSION = "/api/v1/auth/session"
 

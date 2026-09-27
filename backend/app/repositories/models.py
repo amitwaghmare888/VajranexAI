@@ -116,14 +116,29 @@ class RefreshToken(SQLModel, table=True):
     revoked_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
+CASE_TITLE_MAX_LENGTH = 200
+CASE_DESCRIPTION_MAX_LENGTH = 2000
+
+
 class Case(SQLModel, table=True):
+    """A case. The summary columns (risk to linked cases) are copied from the latest succeeded
+    investigation run so the Cases list needs no joins; they are null before the first run."""
+
     __tablename__ = "cases"
 
     id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
     workspace_id: str = _workspace_id()
-    title: str = Field(max_length=200)
+    title: str = Field(max_length=CASE_TITLE_MAX_LENGTH)
+    description: str | None = Field(default=None, sa_type=Text)
     status: str = Field(default="open", max_length=16)
     created_at: datetime = _timestamp(index=True)
+    updated_at: datetime = _timestamp(index=True)
+    risk_level: str | None = Field(default=None, max_length=16)
+    current_stage: str | None = Field(default=None, max_length=32)
+    current_stage_confidence: float | None = None
+    # [{"stage": "S7_...", "probability": 0.41}, ...], top-2 from the latest run.
+    predicted_next_json: list[Any] = _json(list)
+    linked_case_count: int = Field(default=0)
 
 
 class Evidence(SQLModel, table=True):
@@ -138,6 +153,10 @@ class Evidence(SQLModel, table=True):
     source_name: str = Field(max_length=255)
     sha256: str = Field(max_length=SHA256_HEX_LENGTH, index=True)
     storage_path: str | None = Field(default=None, max_length=512)
+    # Pasted text evidence is kept in the row; `sha256` is of its UTF-8 bytes. Files use
+    # `storage_path` instead (Sprint 2).
+    content_text: str | None = Field(default=None, sa_type=Text)
+    size_bytes: int = Field(default=0)
     created_at: datetime = _timestamp()
 
 

@@ -22,6 +22,8 @@ class EvidenceRepository:
         source_name: str,
         sha256: str,
         storage_path: str | None = None,
+        content_text: str | None = None,
+        size_bytes: int = 0,
     ) -> Evidence:
         """Insert evidence for a case. Raises `NotFound` if the case is not in this workspace."""
         require_scoped(self._session, Case, workspace_id, case_id, "Case")
@@ -32,6 +34,8 @@ class EvidenceRepository:
             source_name=source_name,
             sha256=sha256,
             storage_path=storage_path,
+            content_text=content_text,
+            size_bytes=size_bytes,
         )
         self._session.add(evidence)
         self._session.flush()

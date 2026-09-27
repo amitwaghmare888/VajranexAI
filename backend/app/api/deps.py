@@ -209,6 +209,7 @@ def get_evidence_service(
     limits = UploadLimits(
         max_file_bytes=settings.max_upload_mb * 1024 * 1024,
         max_case_bytes=settings.max_case_upload_mb * 1024 * 1024,
+        chat_utc_offset_minutes=settings.chat_utc_offset_minutes,
     )
     parse = functools.partial(run_parser, timeout=settings.parser_timeout_seconds)
     return EvidenceService(session, store, limits, parse)

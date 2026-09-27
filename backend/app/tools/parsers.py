@@ -56,22 +56,51 @@ def _clean_metadata(raw: dict[str, Any]) -> dict[str, str]:
     return cleaned
 
 
-PARSERS: dict[str, Callable[[Path], dict[str, Any]]] = {
+def whatsapp(path: Path, utc_offset_minutes: str = "330") -> dict[str, Any]:
+    """Messages of a WhatsApp export, or `{"messages": []}` when the text is not one."""
+    from app.tools import filetype, whatsapp_parser
+
+    text = filetype.decode_text(path.read_bytes()) or ""
+    chat = whatsapp_parser.parse(text, int(utc_offset_minutes))
+    if chat is None:
+        return {"messages": []}
+    return {
+        "format": chat.format,
+        "day_first": chat.day_first,
+        "participants": chat.participants,
+        "system_lines": chat.system_lines,
+        "messages": [
+            {
+                "index": m.index,
+                "sender": m.sender,
+                "timestamp": m.timestamp.isoformat(),
+                "text": m.text,
+                "media": m.media,
+                "line": m.line,
+            }
+            for m in chat.messages
+        ],
+    }
+
+
+PARSERS: dict[str, Callable[..., dict[str, Any]]] = {
     "probe_pdf": probe_pdf,
     "probe_image": probe_image,
     "probe_audio": probe_audio,
+    "whatsapp": whatsapp,
 }
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2 or argv[0] not in PARSERS:
-        print(json.dumps({"error": "usage: parsers <parser> <path>"}))
+    if len(argv) < 2 or argv[0] not in PARSERS:
+        print(json.dumps({"error": "usage: parsers <parser> <path> [option]"}))
         return 2
     try:
-        result = PARSERS[argv[0]](Path(argv[1]))
+        result = PARSERS[argv[0]](Path(argv[1]), *argv[2:])
     except Exception as exc:  # report, never crash with a traceback on stdout
         result = {"error": f"{type(exc).__name__}: could not parse the file"}
-    sys.stdout.write(json.dumps(result, ensure_ascii=False, default=str))
+    # ASCII-only JSON: the child's stdout encoding differs by platform (cp1252 on Windows).
+    sys.stdout.write(json.dumps(result, default=str))
     return 0
 
 

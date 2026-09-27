@@ -50,6 +50,8 @@ def agents_node(llm: LlmClient, decisions: DecisionService) -> Node:
     async def run(session: Session, state: RunState, prov: Provenance) -> str:
         ctx = AgentContext(session=session, prov=prov, llm=llm, decisions=decisions)
         for evidence in state.evidence:
+            if evidence.kind == "message":
+                continue  # its chat export is analysed as one text, with full context
             agent = next((a for a in REGISTRY if evidence.kind in a.handles), None)
             if agent is None:
                 state.limitations.append(f"No agent analyses {evidence.kind} evidence yet.")

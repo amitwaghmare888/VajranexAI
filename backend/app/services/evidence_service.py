@@ -14,6 +14,7 @@ Ingestion never calls external services.
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -31,8 +32,9 @@ from app.repositories.tool_runs import ToolRunRepository
 from app.services.auth_service import Principal
 from app.tools import filetype
 
-# parser name, file path -> parser output (or {"error": ...}); see app/infra/isolated.py.
-ParserRunner = Callable[[str, Path], dict[str, Any]]
+# parser name, file path, options -> parser output (or {"error": ...}); see
+# app/infra/isolated.py.
+ParserRunner = Callable[..., dict[str, Any]]
 PROBES = {"pdf": "probe_pdf", "image": "probe_image", "audio": "probe_audio"}
 PROBE_TOOL_VERSION = "1"
 SOURCE_NAME_MAX = 255
@@ -43,6 +45,8 @@ _UNSAFE_NAME = re.compile(r"[\x00-\x1f\x7f<>:\"|?*]")
 class UploadLimits:
     max_file_bytes: int
     max_case_bytes: int
+    # Wall-clock offset of chat export times (WhatsApp writes local time without a zone).
+    chat_utc_offset_minutes: int = 330
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,7 +173,10 @@ class EvidenceService:
         return path, evidence
 
     def _derive(self, evidence: Evidence) -> int:
-        """Probe the stored file; return how many derived evidence items were created."""
+        """Probe the stored file or split a chat export; return how many derived evidence items
+        were created."""
+        if evidence.kind == "text":
+            return self._split_chat(evidence)
         parser = PROBES.get(evidence.kind)
         if parser is None or evidence.storage_path is None:
             return 0
@@ -178,8 +185,55 @@ class EvidenceService:
         self._session.add(evidence)
         return 0
 
-    def _run_tool(self, evidence: Evidence, tool: str, parser: str, kind: str) -> dict[str, Any]:
-        """Run `parser` on the evidence file in a child process, as a recorded tool run."""
+    def _split_chat(self, evidence: Evidence) -> int:
+        """A WhatsApp export becomes a `chat` with one `message` item per message (sender,
+        time and text), each linked to the file and hashed over its own text."""
+        offset = str(self._limits.chat_utc_offset_minutes)
+        result = self._run_tool(evidence, "whatsapp_parser", "whatsapp", "chat_parse", offset)
+        messages = result.get("messages") or []
+        if not messages:
+            return 0
+        evidence.kind = "chat"
+        evidence.occurred_at = _utc(messages[0]["timestamp"])
+        evidence.meta_json = {
+            **evidence.meta_json,
+            "origin": "whatsapp",
+            "format": result.get("format"),
+            "participants": result.get("participants", []),
+            "messages": len(messages),
+        }
+        self._session.add(evidence)
+        for message in messages:
+            text = str(message["text"])
+            raw = text.encode("utf-8")
+            self._evidence.create(
+                workspace_id=evidence.workspace_id,
+                case_id=evidence.case_id,
+                kind="message",
+                source_name=f"{message['sender']}, message {message['index'] + 1}"[
+                    :SOURCE_NAME_MAX
+                ],
+                sha256=sha256_bytes(raw),
+                content_text=text,
+                size_bytes=len(raw),
+                mime_type="text/plain",
+                parent_evidence_id=evidence.id,
+                meta={
+                    "origin": "whatsapp",
+                    "sender": message["sender"],
+                    "index": message["index"],
+                    "line": message["line"],
+                    "media": message["media"],
+                },
+                occurred_at=_utc(message["timestamp"]),
+            )
+        return len(messages)
+
+    def _run_tool(
+        self, evidence: Evidence, tool: str, parser: str, kind: str, *options: str
+    ) -> dict[str, Any]:
+        """Run `parser` on the evidence file in a child process, as a recorded tool run. The
+        artifact keeps a summary (message texts stay in the evidence rows)."""
         assert evidence.storage_path is not None  # noqa: S101 - callers check
         runs, artifacts = ToolRunRepository(self._session), ArtifactRepository(self._session)
         ws = evidence.workspace_id
@@ -192,13 +246,21 @@ class EvidenceService:
             params={"parser": parser},
         )
         self._session.commit()  # no open write transaction while the child process runs
-        result = self._parse(parser, self._store.resolve(evidence.storage_path))
-        artifacts.create(workspace_id=ws, tool_run_id=run.id, kind=kind, payload=result)
+        result = self._parse(parser, self._store.resolve(evidence.storage_path), *options)
+        summary = {k: v for k, v in result.items() if k != "messages"}
+        if "messages" in result:
+            summary["message_count"] = len(result["messages"])
+        artifacts.create(workspace_id=ws, tool_run_id=run.id, kind=kind, payload=summary)
         if "error" in result:
             runs.fail(ws, run.id, str(result["error"]))
         else:
             runs.finish(ws, run.id)
         return result
+
+
+def _utc(iso: str) -> datetime:
+    """An offset timestamp in UTC (SQLite keeps no offset, so rows always hold UTC)."""
+    return datetime.fromisoformat(iso).astimezone(UTC)
 
 
 def _mb(size: int) -> int:

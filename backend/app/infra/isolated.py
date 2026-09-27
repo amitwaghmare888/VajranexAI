@@ -19,12 +19,13 @@ MAX_OUTPUT_BYTES = 8 * 1024 * 1024
 
 
 def run_parser(
-    parser: str, path: Path, *, timeout: float = DEFAULT_TIMEOUT_SECONDS
+    parser: str, path: Path, *options: str, timeout: float = DEFAULT_TIMEOUT_SECONDS
 ) -> dict[str, Any]:
-    """Result of `parser` on `path`, or `{"error": reason}` on timeout, crash or bad output."""
+    """Result of `parser` on `path` (with string `options`), or `{"error": reason}` on timeout,
+    crash or bad output."""
     try:
         done = subprocess.run(  # noqa: S603 - fixed interpreter and module, no shell
-            [sys.executable, "-m", "app.tools.parsers", parser, str(path)],
+            [sys.executable, "-m", "app.tools.parsers", parser, str(path), *options],
             cwd=BACKEND_ROOT,
             capture_output=True,
             timeout=timeout,

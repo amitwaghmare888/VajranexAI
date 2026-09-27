@@ -106,6 +106,8 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=20, ge=1, le=200)
     max_case_upload_mb: int = Field(default=100, ge=1, le=2000)
     parser_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
+    # WhatsApp exports carry local times without a zone; read them at this UTC offset (IST).
+    chat_utc_offset_minutes: int = Field(default=330, ge=-720, le=840)
 
     @property
     def cookie_secure(self) -> bool:

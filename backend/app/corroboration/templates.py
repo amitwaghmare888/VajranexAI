@@ -59,6 +59,14 @@ SIGNAL_TEMPLATES: tuple[SignalTemplate, ...] = (
     ),
 )
 
+DOCUMENT_TEMPLATE = SignalTemplate(
+    id="document_anomaly",
+    statement="Document metadata shows signs of editing or generation",
+    signal_prefixes=("document:",),
+    kind="context",  # explains how a document was made; it does not accuse on its own
+)
+SIGNAL_TEMPLATES = (*SIGNAL_TEMPLATES, DOCUMENT_TEMPLATE)
+
 # Graph and entity templates (statement formats filled per item).
 IDENTIFIER_REUSE_ID = "identifier_reuse"
 IDENTIFIER_REUSE_STATEMENT = "{type} {label} also appears in {n} other case(s)"

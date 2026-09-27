@@ -16,6 +16,7 @@ from app.main import create_app
 from app.repositories.models import AuditLogEntry, Evidence, ToolRun
 from tests.conftest import FakeClock
 from tests.integration.conftest import ApiClient, UserFactory
+from tests.pdf_factory import build_pdf
 
 TEXT = b"Registration fee 1999 bhejo, WhatsApp pe baat karo.\n"
 MEGABYTE = 1024 * 1024
@@ -224,3 +225,13 @@ def test_tampering_with_a_stored_file_fails_the_ingest(
     assert _wait(api, run["id"])["status"] == "failed"
     events = api.http.get(f"/api/v1/investigations/{run['id']}/events").text
     assert "does not match its SHA-256" in events
+
+
+def test_a_pdf_is_dated_by_its_creation_date(api: ApiClient, make_user: UserFactory) -> None:
+    case_id = _case(api, make_user)
+    pdf = build_pdf(["Offer letter"], {"CreationDate": "D:20260912101500+05'30'"})
+
+    body = api.upload(_files(case_id), "offer.pdf", pdf).json()
+
+    assert body["meta"]["probe"]["pages"] == 1
+    assert body["occurred_at"] == "2026-09-12T04:45:00Z"

@@ -13,6 +13,11 @@ from pathlib import Path
 from typing import Any
 
 MAX_IMAGE_PIXELS = 50_000_000  # decompression-bomb guard for Pillow
+MAX_PDF_PAGES = 100  # text is read from at most this many pages
+MAX_OCR_PAGES = 10  # scanned PDFs: OCR at most this many pages
+SCANNED_CHARS_PER_PAGE = 25  # below this average a PDF is treated as scanned
+OCR_RESOLUTION = 200
+OCR_PAGE_TIMEOUT_SECONDS = 20.0
 
 
 def probe_pdf(path: Path) -> dict[str, Any]:
@@ -21,6 +26,56 @@ def probe_pdf(path: Path) -> dict[str, Any]:
 
     with pdfplumber.open(path) as pdf:
         return {"pages": len(pdf.pages), "metadata": _clean_metadata(pdf.metadata)}
+
+
+def pdf_extract(path: Path) -> dict[str, Any]:
+    """Text per page, metadata and link targets; `scanned` when there is (almost) no text."""
+    import pdfplumber
+
+    with pdfplumber.open(path) as pdf:
+        pages = pdf.pages[:MAX_PDF_PAGES]
+        texts = [page.extract_text() or "" for page in pages]
+        links = [str(link["uri"]) for page in pages for link in page.hyperlinks if link.get("uri")]
+        chars = sum(len(text.strip()) for text in texts)
+        return {
+            "pages": len(pdf.pages),
+            "text": texts,
+            "metadata": _clean_metadata(pdf.metadata),
+            "links": list(dict.fromkeys(links)),
+            "scanned": chars < SCANNED_CHARS_PER_PAGE * max(1, len(pages)),
+        }
+
+
+def ocr_image(path: Path, cmd: str, lang: str) -> dict[str, Any]:
+    """Tesseract text of one image, prepared for phone screenshots."""
+    from PIL import Image
+
+    Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+    with Image.open(path) as image:
+        return {"text": _ocr(image, cmd, lang), "lang": lang}
+
+
+def ocr_pdf(path: Path, cmd: str, lang: str) -> dict[str, Any]:
+    """Tesseract text of the first pages of a scanned PDF, rendered at 200 dpi."""
+    import pdfplumber
+
+    with pdfplumber.open(path) as pdf:
+        texts = [
+            _ocr(page.to_image(resolution=OCR_RESOLUTION).original, cmd, lang)
+            for page in pdf.pages[:MAX_OCR_PAGES]
+        ]
+    return {"text": texts, "lang": lang, "pages_read": len(texts)}
+
+
+def _ocr(image: Any, cmd: str, lang: str) -> str:
+    import tempfile
+
+    from app.tools import ocr
+
+    with tempfile.TemporaryDirectory() as folder:
+        prepared = Path(folder) / "page.png"
+        ocr.prepare(image).save(prepared)
+        return ocr.recognise(cmd, prepared, lang, OCR_PAGE_TIMEOUT_SECONDS)
 
 
 def probe_image(path: Path) -> dict[str, Any]:
@@ -88,6 +143,9 @@ PARSERS: dict[str, Callable[..., dict[str, Any]]] = {
     "probe_image": probe_image,
     "probe_audio": probe_audio,
     "whatsapp": whatsapp,
+    "pdf_extract": pdf_extract,
+    "ocr_image": ocr_image,
+    "ocr_pdf": ocr_pdf,
 }
 
 

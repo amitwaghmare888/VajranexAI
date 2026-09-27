@@ -12,7 +12,6 @@ Ingestion never calls external services.
 """
 
 import re
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
@@ -22,6 +21,7 @@ from sqlmodel import Session
 
 from app.core.errors import FileTooLarge, NotFound, UnsupportedFileType
 from app.core.hashing import sha256_bytes
+from app.infra.isolated import ParserRunner
 from app.infra.storage import EvidenceStore
 from app.repositories.artifacts import ArtifactRepository
 from app.repositories.audit_log import AuditLogRepository
@@ -30,11 +30,8 @@ from app.repositories.evidence import EvidenceRepository
 from app.repositories.models import Evidence
 from app.repositories.tool_runs import ToolRunRepository
 from app.services.auth_service import Principal
-from app.tools import filetype
+from app.tools import filetype, pdf_meta
 
-# parser name, file path, options -> parser output (or {"error": ...}); see
-# app/infra/isolated.py.
-ParserRunner = Callable[..., dict[str, Any]]
 PROBES = {"pdf": "probe_pdf", "image": "probe_image", "audio": "probe_audio"}
 PROBE_TOOL_VERSION = "1"
 SOURCE_NAME_MAX = 255
@@ -182,6 +179,10 @@ class EvidenceService:
             return 0
         result = self._run_tool(evidence, "file_probe", parser, "file_probe")
         evidence.meta_json = {**evidence.meta_json, "probe": result}
+        metadata = result.get("metadata")
+        if isinstance(metadata, dict):  # a PDF's own date places it on the case timeline
+            created = pdf_meta.parse_pdf_date(metadata.get("CreationDate"))
+            evidence.occurred_at = created.astimezone(UTC) if created else None
         self._session.add(evidence)
         return 0
 

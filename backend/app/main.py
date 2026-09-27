@@ -31,6 +31,7 @@ from app.orchestrator.build import PipelineDeps, build_pipeline
 from app.orchestrator.contracts import Pipeline
 from app.services.dashboard_service import SummaryCache
 from app.services.investigation_worker import InvestigationWorker
+from app.tools.ocr import find_engine
 
 logger = structlog.get_logger(__name__)
 
@@ -73,7 +74,13 @@ def create_app(
             engine,
             pipeline
             or build_pipeline(
-                PipelineDeps(settings=settings, llm=llm, decisions=decisions),
+                PipelineDeps(
+                    settings=settings,
+                    llm=llm,
+                    decisions=decisions,
+                    store=app.state.evidence_store,
+                    ocr=app.state.ocr_engine,
+                ),
                 node_timeout_seconds=settings.investigation_node_timeout_seconds,
             ),
             concurrency=settings.investigation_concurrency,
@@ -105,6 +112,8 @@ def create_app(
     _install_auth_state(app, settings, clock)
     app.state.dashboard_cache = SummaryCache(ttl_seconds=DASHBOARD_CACHE_SECONDS)
     app.state.evidence_store = EvidenceStore(settings.upload_dir)
+    # Local OCR (Tesseract); None when not installed: OCR is then reported unavailable.
+    app.state.ocr_engine = find_engine(settings.tesseract_cmd)
 
     # Starlette runs the last-added middleware first: CORS -> request context -> CSRF -> routes.
     app.add_middleware(CsrfMiddleware, csrf=app.state.csrf_tokens)

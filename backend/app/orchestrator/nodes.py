@@ -6,7 +6,7 @@ import structlog
 from sqlmodel import Session
 
 from app.agents import REGISTRY
-from app.agents.base import AgentContext
+from app.agents.base import AgentContext, AgentTools
 from app.core.config import Settings
 from app.core.schemas import SignalFamily, StageAssessment
 from app.corroboration.engine import (
@@ -41,14 +41,15 @@ RULES_DECISION_LIMITATION = (
 logger = structlog.get_logger(__name__)
 
 
-def agents_node(llm: LlmClient, decisions: DecisionService) -> Node:
+def agents_node(llm: LlmClient, decisions: DecisionService, tools: AgentTools) -> Node:
     """Run the matching specialist agent on every evidence item.
 
-    A failing agent never fails the run: the failure becomes a report limitation.
+    A failing agent never fails the run: the failure becomes a report limitation, as do the
+    notes agents leave (an unavailable source, an unreadable file).
     """
 
     async def run(session: Session, state: RunState, prov: Provenance) -> str:
-        ctx = AgentContext(session=session, prov=prov, llm=llm, decisions=decisions)
+        ctx = AgentContext(session=session, prov=prov, llm=llm, decisions=decisions, tools=tools)
         for evidence in state.evidence:
             if evidence.kind == "message":
                 continue  # its chat export is analysed as one text, with full context
@@ -64,6 +65,7 @@ def agents_node(llm: LlmClient, decisions: DecisionService) -> Node:
                 state.limitations.append(
                     f"{agent.name} could not analyse one evidence item ({type(exc).__name__})."
                 )
+        state.limitations.extend(dict.fromkeys(ctx.notes))
         if not llm.enabled:
             state.limitations.append(
                 "LLM extraction was off (offline mode): organisations and roles come only from "

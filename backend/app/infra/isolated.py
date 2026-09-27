@@ -8,11 +8,14 @@ timeout kills it; any failure is returned as `{"error": ...}`, never raised.
 import json
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from app.core.config import BACKEND_ROOT
 
+# parser name, file path, string options -> parser output (or {"error": ...}).
+ParserRunner = Callable[..., dict[str, Any]]
 DEFAULT_TIMEOUT_SECONDS = 30.0
 # The parent never needs more than this much of the child's output.
 MAX_OUTPUT_BYTES = 8 * 1024 * 1024

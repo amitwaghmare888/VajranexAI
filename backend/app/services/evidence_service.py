@@ -31,9 +31,11 @@ from app.repositories.models import Evidence
 from app.repositories.tool_runs import ToolRunRepository
 from app.services.auth_service import Principal
 from app.tools import filetype, pdf_meta
+from app.tools.ocr import OcrEngine
 
 PROBES = {"pdf": "probe_pdf", "image": "probe_image", "audio": "probe_audio"}
 PROBE_TOOL_VERSION = "1"
+OCR_UNAVAILABLE = "OCR unavailable: Tesseract is not installed"
 SOURCE_NAME_MAX = 255
 _UNSAFE_NAME = re.compile(r"[\x00-\x1f\x7f<>:\"|?*]")
 
@@ -68,11 +70,14 @@ class EvidenceService:
         store: EvidenceStore,
         limits: UploadLimits,
         parse: ParserRunner,
+        *,
+        ocr: OcrEngine | None = None,
     ) -> None:
         self._session = session
         self._store = store
         self._limits = limits
         self._parse = parse
+        self._ocr = ocr
         self._cases = CaseRepository(session)
         self._evidence = EvidenceRepository(session)
         self._audit = AuditLogRepository(session)
@@ -183,8 +188,56 @@ class EvidenceService:
         if isinstance(metadata, dict):  # a PDF's own date places it on the case timeline
             created = pdf_meta.parse_pdf_date(metadata.get("CreationDate"))
             evidence.occurred_at = created.astimezone(UTC) if created else None
+        if evidence.kind == "image" and "error" not in result:
+            return self._read_screenshot(evidence)
         self._session.add(evidence)
         return 0
+
+    def _read_screenshot(self, evidence: Evidence) -> int:
+        """OCR text of an image becomes a derived `text` item (origin "ocr"); without
+        Tesseract the tool run records that OCR is unavailable."""
+        if self._ocr is None:
+            runs = ToolRunRepository(self._session)
+            run = runs.start(
+                workspace_id=evidence.workspace_id,
+                case_id=evidence.case_id,
+                tool="ocr",
+                tool_version="none",
+                evidence_id=evidence.id,
+            )
+            runs.fail(evidence.workspace_id, run.id, OCR_UNAVAILABLE)
+            evidence.meta_json = {**evidence.meta_json, "ocr": "unavailable"}
+            self._session.add(evidence)
+            return 0
+        engine = self._ocr
+        result = self._run_tool(
+            evidence,
+            "ocr",
+            "ocr_image",
+            "ocr_text",
+            engine.cmd,
+            engine.lang,
+            version=f"tesseract:{engine.lang}",
+        )
+        text = str(result.get("text") or "").strip()
+        evidence.meta_json = {**evidence.meta_json, "ocr": "failed" if "error" in result else "ok"}
+        self._session.add(evidence)
+        if not text:
+            return 0
+        raw = text.encode("utf-8")
+        self._evidence.create(
+            workspace_id=evidence.workspace_id,
+            case_id=evidence.case_id,
+            kind="text",
+            source_name=f"Text in {evidence.source_name}"[:SOURCE_NAME_MAX],
+            sha256=sha256_bytes(raw),
+            content_text=text,
+            size_bytes=len(raw),
+            mime_type="text/plain",
+            parent_evidence_id=evidence.id,
+            meta={"origin": "ocr", "engine": "tesseract", "lang": engine.lang},
+        )
+        return 1
 
     def _split_chat(self, evidence: Evidence) -> int:
         """A WhatsApp export becomes a `chat` with one `message` item per message (sender,
@@ -231,7 +284,13 @@ class EvidenceService:
         return len(messages)
 
     def _run_tool(
-        self, evidence: Evidence, tool: str, parser: str, kind: str, *options: str
+        self,
+        evidence: Evidence,
+        tool: str,
+        parser: str,
+        kind: str,
+        *options: str,
+        version: str = PROBE_TOOL_VERSION,
     ) -> dict[str, Any]:
         """Run `parser` on the evidence file in a child process, as a recorded tool run. The
         artifact keeps a summary (message texts stay in the evidence rows)."""
@@ -242,13 +301,14 @@ class EvidenceService:
             workspace_id=ws,
             case_id=evidence.case_id,
             tool=tool,
-            tool_version=PROBE_TOOL_VERSION,
+            tool_version=version,
             evidence_id=evidence.id,
             params={"parser": parser},
         )
         self._session.commit()  # no open write transaction while the child process runs
         result = self._parse(parser, self._store.resolve(evidence.storage_path), *options)
-        summary = {k: v for k, v in result.items() if k != "messages"}
+        # The artifact keeps a summary; message and OCR texts live in their evidence rows.
+        summary = {k: v for k, v in result.items() if k not in ("messages", "text")}
         if "messages" in result:
             summary["message_count"] = len(result["messages"])
         artifacts.create(workspace_id=ws, tool_run_id=run.id, kind=kind, payload=summary)

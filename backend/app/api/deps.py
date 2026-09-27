@@ -87,7 +87,10 @@ def get_health_service(
     probe: LlmGatewayProbe = request.app.state.llm_probe
     decisions: DecisionService = request.app.state.decision_service
     return HealthService(
-        database=DatabaseProbe(engine), llm_gateway=probe, decision=decisions.status
+        database=DatabaseProbe(engine),
+        llm_gateway=probe,
+        decision=decisions.status,
+        ocr=request.app.state.ocr_engine,
     )
 
 
@@ -212,7 +215,7 @@ def get_evidence_service(
         chat_utc_offset_minutes=settings.chat_utc_offset_minutes,
     )
     parse = functools.partial(run_parser, timeout=settings.parser_timeout_seconds)
-    return EvidenceService(session, store, limits, parse)
+    return EvidenceService(session, store, limits, parse, ocr=request.app.state.ocr_engine)
 
 
 EvidenceServiceDep = Annotated[EvidenceService, Depends(get_evidence_service)]

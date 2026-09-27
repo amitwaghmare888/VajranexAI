@@ -7,6 +7,7 @@ const CHECK_LABEL: Record<string, string> = {
   database: 'Provenance database',
   llm_gateway: 'LLM gateway (OmniRoute)',
   decision_model: 'Decision model',
+  ocr: 'Local OCR (Tesseract)',
 }
 
 const STATUS_LABEL: Record<CheckStatus, string> = {

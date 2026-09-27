@@ -75,6 +75,7 @@ class _Finding:
         self.signals: list[Signal] = []
         self.hints: dict[tuple[StageId, str], StageHint] = {}
         self.tool_run_ids: list[str] = []
+        self.lexical: SignalFamily = "lexical"
 
     def entity(self, entity: Entity) -> Entity:
         return self.entities.setdefault((entity.type, entity.value), entity)
@@ -120,6 +121,8 @@ class TextAgent:
     async def run(self, evidence: EvidenceItem, ctx: AgentContext) -> AgentFinding:
         text = evidence.text or ""
         found = _Finding(evidence)
+        # Text read from a screenshot is a separate source (the image), family "ocr".
+        found.lexical = "ocr" if evidence.origin == "ocr" else "lexical"
         score = self._patterns(text, ctx, found)
         n_identifiers = self._identifiers(text, ctx, found)
         ctx.session.commit()  # no open write transaction while awaiting slow calls
@@ -151,7 +154,7 @@ class TextAgent:
             found.signals.append(
                 Signal(
                     name=f"pattern:{pattern.id}",
-                    family="lexical",
+                    family=found.lexical,
                     severity=pattern.severity,
                     confidence=confidence,
                     detail=pattern.reason,
@@ -159,7 +162,7 @@ class TextAgent:
                 )
             )
             for stage in scam_patterns.stages_of(pattern):
-                found.hint(stage, confidence, pattern.reason, artifact.id, "lexical")
+                found.hint(stage, confidence, pattern.reason, artifact.id, found.lexical)
         company = scam_patterns.company_mention(text)
         if company:
             name = company[0]
@@ -203,6 +206,8 @@ class TextAgent:
         ctx.session.commit()
         result = await ctx.decisions.decide(text, types)
         family = DECISION_FAMILY[result.backend]
+        if family == "lexical":
+            family = found.lexical
         for qid, answer in result.answers.items():
             if answer.kind != "noul" or answer.probability < CONTEXT_THRESHOLD:
                 continue

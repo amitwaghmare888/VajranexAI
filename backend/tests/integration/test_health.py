@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 from app.api.deps import get_health_service
 from app.decide.service import DecisionStatus
 from app.infra.llm_probe import ProbeResult
-from app.services.health_service import HealthService
+from app.services.health_service import HealthService, ocr_check
+from app.tools.ocr import OcrEngine
 
 
 class _FailingDatabase:
@@ -26,7 +27,12 @@ def test_ready_reports_database_ok_and_offline_optional_checks(client: TestClien
     response = client.get("/health/ready")
 
     assert response.status_code == 200
-    assert response.json() == {
+    body = response.json()
+    # OCR depends on whether this machine has Tesseract; either way it is optional.
+    ocr = body["checks"].pop("ocr")
+    assert ocr["optional"] is True
+    assert ocr["status"] in ("ok", "unavailable")
+    assert body == {
         "status": "ready",
         "checks": {
             "database": {"status": "ok"},
@@ -102,3 +108,13 @@ def test_unknown_route_returns_problem_json(client: TestClient) -> None:
     assert body["code"] == "not_found"
     assert body["instance"] == "/api/v1/does-not-exist"
     assert body["request_id"] == response.headers["X-Request-ID"]
+
+
+def test_ocr_readiness_names_the_languages_or_why_it_is_unavailable() -> None:
+    assert ocr_check(None).status == "unavailable"
+    assert ocr_check(OcrEngine("tesseract", ("eng", "hin", "osd"))).detail == (
+        "Tesseract, languages eng+hin"
+    )
+    assert ocr_check(OcrEngine("tesseract", ("eng",))).detail == (
+        "Tesseract, languages eng (Hindi data not installed)"
+    )

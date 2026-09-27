@@ -53,6 +53,13 @@ def agents_node(llm: LlmClient, decisions: DecisionService, tools: AgentTools) -
         for evidence in state.evidence:
             if evidence.kind == "message":
                 continue  # its chat export is analysed as one text, with full context
+            if evidence.kind == "image":
+                if not any(item.parent_id == evidence.id for item in state.evidence):
+                    state.limitations.append(
+                        f"No text was read from {evidence.source_name} (OCR unavailable or "
+                        "no text found); the image is kept with its SHA-256."
+                    )
+                continue  # its OCR text is a derived text item, analysed on its own
             agent = next((a for a in REGISTRY if evidence.kind in a.handles), None)
             if agent is None:
                 state.limitations.append(f"No agent analyses {evidence.kind} evidence yet.")

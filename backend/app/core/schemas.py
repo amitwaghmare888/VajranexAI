@@ -176,6 +176,7 @@ class CaseReport(_Contract):
     risk_level: Severity
     risk_rationale: list[str]
     current_stage: ReportStage | None
+    reached_stages: list[StageId] = Field(default_factory=list)
     predicted_next: list[ReportPrediction]
     claims: list[ReportClaim]
     identifiers: list[ReportIdentifier]

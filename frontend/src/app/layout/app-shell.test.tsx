@@ -35,6 +35,7 @@ describe('AppShell', () => {
     stubApi({
       'GET /api/v1/auth/session': sessionOf(),
       'GET /health/ready': () => Response.json(readyBody),
+      'GET /api/v1/cases': () => Response.json({ items: [], next_cursor: null }),
     })
 
     renderAt('/cases')

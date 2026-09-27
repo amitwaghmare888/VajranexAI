@@ -92,6 +92,7 @@ def test_report_fields_limitations_and_template_narrative() -> None:
     assert report.current_stage is not None
     assert report.current_stage.name == "Social engineering"
     assert report.predicted_next[0].name == "Financial exploitation"
+    assert report.reached_stages == ["S1_INITIAL_CONTACT", "S2_SOCIAL_ENGINEERING"]
     assert "The assessment rests on a single evidence item." in report.limitations
     assert report.limitations[0] == "LLM extraction was off."
     assert report.narrative_source == "template"

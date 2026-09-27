@@ -15,6 +15,8 @@ function lazyNamed<M extends Record<string, unknown>>(load: () => Promise<M>, na
 const AppShell = lazyNamed(() => import('./layout/app-shell'), 'AppShell')
 const DashboardPage = lazyNamed(() => import('@/pages/dashboard-page'), 'DashboardPage')
 const CasesPage = lazyNamed(() => import('@/pages/cases-page'), 'CasesPage')
+const NewCasePage = lazyNamed(() => import('@/pages/new-case-page'), 'NewCasePage')
+const CasePage = lazyNamed(() => import('@/pages/case-page'), 'CasePage')
 const QuickCheckPage = lazyNamed(() => import('@/pages/quick-check-page'), 'QuickCheckPage')
 const WatchlistPage = lazyNamed(() => import('@/pages/watchlist-page'), 'WatchlistPage')
 const CampaignsPage = lazyNamed(() => import('@/pages/campaigns-page'), 'CampaignsPage')
@@ -62,6 +64,8 @@ export const routes: RouteObject[] = [
           { index: true, element: <Navigate to="/dashboard" replace /> },
           page('dashboard', 'Dashboard', <DashboardPage />),
           page('cases', 'Cases', <CasesPage />),
+          page('cases/new', 'New case', <NewCasePage />),
+          page('cases/:caseId', 'Case', <CasePage />),
           page('quick-check', 'Quick Check', <QuickCheckPage />),
           page('watchlist', 'Watchlist', <WatchlistPage />),
           page('campaigns', 'Campaigns', <CampaignsPage />),

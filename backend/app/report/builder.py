@@ -100,6 +100,7 @@ def build_report(inputs: ReportInputs, generated_at: datetime) -> CaseReport:
         )
         if current
         else None,
+        reached_stages=list(inputs.stage.reached),
         predicted_next=[
             ReportPrediction(
                 id=p.stage, name=stage_name(p.stage), probability=p.probability, because=p.because

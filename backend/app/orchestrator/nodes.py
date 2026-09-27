@@ -8,6 +8,7 @@ from sqlmodel import Session
 from app.agents import REGISTRY
 from app.agents.base import AgentContext
 from app.core.config import Settings
+from app.core.schemas import StageAssessment
 from app.corroboration.engine import (
     OrganizationFact,
     ReuseFact,
@@ -23,8 +24,11 @@ from app.orchestrator.pipeline import Node, RunState
 from app.orchestrator.provenance import Provenance
 from app.repositories.artifacts import ArtifactRepository
 from app.repositories.claims import ClaimRepository, SupportInput
+from app.stages.classifier import StagedClaim, classify, predict_next
+from app.stages.taxonomy import stage_name
 
 ENGINE_VERSION = "1"
+STAGES_VERSION = "1"
 
 logger = structlog.get_logger(__name__)
 
@@ -169,3 +173,48 @@ def _organization_facts(session: Session, state: RunState) -> list[OrganizationF
             if family:
                 facts.append(OrganizationFact(entity.raw, entity.artifact_id, family))
     return facts
+
+
+async def classify_stage(session: Session, state: RunState, prov: Provenance) -> str:
+    """Current stage from agent stage hints and staged claims."""
+    hints = [hint for finding in state.findings for hint in finding.stage_hints]
+    claims = [
+        StagedClaim(
+            stage=draft.stage,
+            status=draft.status,
+            confidence=draft.confidence,
+            artifact_ids=[support.artifact_id for support in draft.supports],
+        )
+        for _, draft in state.extras.get("claims", [])
+        if draft.stage
+    ]
+    assessment = classify(hints, claims)
+    tool_run = prov.start("stage_classifier", STAGES_VERSION)
+    prov.artifact(tool_run, "stage_assessment", assessment.model_dump())
+    prov.finish(tool_run, {"current": assessment.current, "reached": len(assessment.reached)})
+    state.extras["stage"] = assessment
+    if assessment.current is None:
+        return "No fraud stage reached"
+    return (
+        f"Current stage: {stage_name(assessment.current)} (confidence {assessment.confidence:.2f})"
+    )
+
+
+async def predict_next_stage(session: Session, state: RunState, prov: Provenance) -> str:
+    """Top-2 likely next stages from the transition prior and graph-feature boosts."""
+    assessment: StageAssessment = state.extras["stage"]
+    templates = {draft.template_id for _, draft in state.extras.get("claims", [])}
+    predictions = predict_next(
+        assessment.current, state.extras.get("graph_features", {}), templates
+    )
+    tool_run = prov.start("next_stage_predictor", STAGES_VERSION)
+    prov.artifact(
+        tool_run, "stage_prediction", {"predictions": [p.model_dump() for p in predictions]}
+    )
+    prov.finish(tool_run, {"candidates": len(predictions)})
+    state.extras["prediction"] = predictions
+    if not predictions:
+        return "No prediction without a current stage"
+    return "Likely next: " + ", ".join(
+        f"{stage_name(p.stage)} ({p.probability:.2f})" for p in predictions
+    )

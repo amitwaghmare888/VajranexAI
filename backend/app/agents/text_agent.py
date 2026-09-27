@@ -69,21 +69,32 @@ class _Finding:
         self.entities: dict[tuple[str, str], Entity] = {}
         self.relations: list[Relation] = []
         self.signals: list[Signal] = []
-        self.hints: dict[StageId, StageHint] = {}
+        self.hints: dict[tuple[StageId, str], StageHint] = {}
         self.tool_run_ids: list[str] = []
 
     def entity(self, entity: Entity) -> Entity:
         return self.entities.setdefault((entity.type, entity.value), entity)
 
-    def hint(self, stage: StageId, confidence: float, reason: str, artifact_id: str) -> None:
-        current = self.hints.get(stage)
-        ids = [*current.artifact_ids, artifact_id] if current else [artifact_id]
-        if current is None or confidence > current.confidence:
-            self.hints[stage] = StageHint(
-                stage=stage, confidence=round(confidence, 2), reason=reason, artifact_ids=ids
+    def hint(
+        self, stage: StageId, confidence: float, reason: str, artifact_id: str, source: str
+    ) -> None:
+        """One hint per stage and source; repeated hits of a source combine by noisy-OR."""
+        current = self.hints.get((stage, source))
+        if current is None:
+            self.hints[(stage, source)] = StageHint(
+                stage=stage,
+                confidence=round(confidence, 2),
+                reason=reason,
+                artifact_ids=[artifact_id],
             )
-        else:
-            self.hints[stage] = current.model_copy(update={"artifact_ids": ids})
+            return
+        combined = 1 - (1 - current.confidence) * (1 - confidence)
+        self.hints[(stage, source)] = current.model_copy(
+            update={
+                "confidence": round(combined, 2),
+                "artifact_ids": [*current.artifact_ids, artifact_id],
+            }
+        )
 
     def build(self, agent: str, summary: str) -> AgentFinding:
         return AgentFinding(
@@ -144,7 +155,7 @@ class TextAgent:
                 )
             )
             if pattern.stage:
-                found.hint(pattern.stage, confidence, pattern.reason, artifact.id)
+                found.hint(pattern.stage, confidence, pattern.reason, artifact.id, "pattern_rules")
         company = scam_patterns.company_mention(text)
         if company:
             name = company[0]
@@ -219,6 +230,7 @@ class TextAgent:
                 stage.probability,
                 f"Decision layer stage choice ({result.backend})",
                 artifact.id,
+                "decide",
             )
         meta = result.model_dump(exclude={"answers"})
         ctx.prov.finish(run, meta)
@@ -285,6 +297,7 @@ class TextAgent:
                     LLM_SIGNAL_CONFIDENCE,
                     f"LLM: {item.indicator}",
                     artifact.id,
+                    "llm",
                 )
         ctx.prov.finish(run, meta)
         return f"{result.meta.outcome} ({result.meta.model})"

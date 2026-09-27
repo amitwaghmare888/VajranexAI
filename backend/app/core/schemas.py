@@ -105,3 +105,22 @@ class AgentFinding(_Contract):
     signals: list[Signal]
     stage_hints: list[StageHint]
     summary: str
+
+
+class StageAssessment(_Contract):
+    """Current-stage classification (fraud-stage-prediction skill). `current` is the latest
+    stage in lifecycle order whose score reaches the threshold; None when no stage does."""
+
+    current: StageId | None
+    confidence: float = Field(ge=0.0, le=1.0)
+    reached: list[StageId]
+    scores: dict[str, float]
+    evidence_per_stage: dict[str, list[str]]
+
+
+class StagePrediction(_Contract):
+    """One candidate next stage. Always an assessment, never a certainty."""
+
+    stage: StageId
+    probability: float = Field(ge=0.0, le=1.0)
+    because: list[str]

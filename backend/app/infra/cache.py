@@ -9,6 +9,7 @@ raised, so a locked or broken database cannot break the pipeline.
 """
 
 import hashlib
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
@@ -16,6 +17,7 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
+from app.core.clock import as_utc
 from app.repositories.llm_cache import LlmCacheRepository
 
 logger = structlog.get_logger(__name__)
@@ -38,12 +40,17 @@ class ResponseCache:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
-    def get(self, key: str) -> dict[str, Any] | None:
-        """Return the cached value for `key`, or None on a miss or a database error."""
+    def get(self, key: str, max_age: timedelta | None = None) -> dict[str, Any] | None:
+        """Return the cached value for `key`, or None on a miss, an entry older than `max_age`
+        or a database error."""
         try:
             with Session(self._engine) as session:
                 entry = LlmCacheRepository(session).get(key)
-                return dict(entry.value) if entry is not None else None
+                if entry is None:
+                    return None
+                if max_age is not None and datetime.now(UTC) - as_utc(entry.created_at) > max_age:
+                    return None
+                return dict(entry.value)
         except SQLAlchemyError as exc:
             logger.warning("cache_read_failed", error=type(exc).__name__)
             return None

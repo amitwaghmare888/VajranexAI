@@ -1,0 +1,129 @@
+{
+  "http://testsafebrowsing.appspot.com/s/phishing.html": {
+    "status": 200,
+    "body": {
+      "data": {
+        "type": "url",
+        "attributes": {
+          "last_analysis_stats": {
+            "malicious": 9,
+            "suspicious": 1,
+            "harmless": 55,
+            "undetected": 10,
+            "timeout": 0
+          }
+        }
+      }
+    }
+  },
+  "http://technova-careers.in/verify": {
+    "status": 200,
+    "body": {
+      "data": {
+        "type": "url",
+        "attributes": {
+          "last_analysis_stats": {
+            "malicious": 3,
+            "suspicious": 1,
+            "harmless": 60,
+            "undetected": 10,
+            "timeout": 0
+          }
+        }
+      }
+    }
+  },
+  "http://technova-careers.in/apply": {
+    "status": 200,
+    "body": {
+      "data": {
+        "type": "url",
+        "attributes": {
+          "last_analysis_stats": {
+            "malicious": 3,
+            "suspicious": 1,
+            "harmless": 60,
+            "undetected": 10,
+            "timeout": 0
+          }
+        }
+      }
+    }
+  },
+  "http://sbi-kyc-update.in/login": {
+    "status": 200,
+    "body": {
+      "data": {
+        "type": "url",
+        "attributes": {
+          "last_analysis_stats": {
+            "malicious": 5,
+            "suspicious": 2,
+            "harmless": 50,
+            "undetected": 10,
+            "timeout": 0
+          }
+        }
+      }
+    }
+  },
+  "https://www.india.gov.in/": {
+    "status": 200,
+    "body": {
+      "data": {
+        "type": "url",
+        "attributes": {
+          "last_analysis_stats": {
+            "malicious": 0,
+            "suspicious": 0,
+            "harmless": 70,
+            "undetected": 10,
+            "timeout": 0
+          }
+        }
+      }
+    }
+  },
+  "technova-careers.in": {
+    "status": 200,
+    "body": {
+      "data": {
+        "type": "url",
+        "attributes": {
+          "last_analysis_stats": {
+            "malicious": 4,
+            "suspicious": 0,
+            "harmless": 58,
+            "undetected": 10,
+            "timeout": 0
+          }
+        }
+      }
+    }
+  },
+  "sbi-kyc-update.in": {
+    "status": 200,
+    "body": {
+      "data": {
+        "type": "url",
+        "attributes": {
+          "last_analysis_stats": {
+            "malicious": 6,
+            "suspicious": 1,
+            "harmless": 50,
+            "undetected": 10,
+            "timeout": 0
+          }
+        }
+      }
+    }
+  },
+  "http://unknown-site.example.in/": {
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NotFoundError"
+      }
+    }
+  }
+}

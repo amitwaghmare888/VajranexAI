@@ -1,0 +1,50 @@
+{
+  "+919876543210": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "valid": true,
+      "active": true,
+      "fraud_score": 92,
+      "recent_abuse": true,
+      "VOIP": true,
+      "prepaid": true,
+      "risky": true,
+      "carrier": "Example VoIP Services",
+      "line_type": "VOIP",
+      "country": "IN"
+    }
+  },
+  "+919123456789": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "valid": true,
+      "active": true,
+      "fraud_score": 78,
+      "recent_abuse": false,
+      "VOIP": true,
+      "prepaid": true,
+      "risky": false,
+      "carrier": "Example VoIP Services",
+      "line_type": "VOIP",
+      "country": "IN"
+    }
+  },
+  "+919000012345": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "valid": true,
+      "active": true,
+      "fraud_score": 0,
+      "recent_abuse": false,
+      "VOIP": false,
+      "prepaid": false,
+      "risky": false,
+      "carrier": "Example Mobile",
+      "line_type": "Wireless",
+      "country": "IN"
+    }
+  }
+}

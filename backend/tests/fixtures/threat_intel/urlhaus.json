@@ -1,0 +1,26 @@
+{
+  "http://testsafebrowsing.appspot.com/s/phishing.html": {
+    "status": 200,
+    "body": {
+      "query_status": "no_results"
+    }
+  },
+  "http://sbi-kyc-update.in/login": {
+    "status": 200,
+    "body": {
+      "query_status": "ok",
+      "url_status": "online",
+      "threat": "malware_download",
+      "tags": [
+        "phishing"
+      ],
+      "urlhaus_reference": "https://urlhaus.abuse.ch/url/0000001/"
+    }
+  },
+  "https://www.india.gov.in/": {
+    "status": 200,
+    "body": {
+      "query_status": "no_results"
+    }
+  }
+}

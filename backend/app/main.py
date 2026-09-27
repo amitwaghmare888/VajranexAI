@@ -27,6 +27,7 @@ from app.infra.llm import LlmClient, LlmConfig
 from app.infra.llm_probe import LlmGatewayProbe
 from app.infra.rate_limit import SlidingWindowRateLimiter
 from app.infra.storage import EvidenceStore
+from app.infra.threat_intel import ThreatIntelService
 from app.orchestrator.build import PipelineDeps, build_pipeline
 from app.orchestrator.contracts import Pipeline
 from app.services.dashboard_service import SummaryCache
@@ -69,6 +70,9 @@ def create_app(
         app.state.llm_probe = LlmGatewayProbe(llm_config)
         # Loads Laya only when DECIDE_BACKEND=laya; any failure leaves the rules backend in place.
         decisions = await create_decision_service(settings, llm, cache)
+        # Optional sources; missing keys and quota limits degrade to "unknown", never fail.
+        threat_intel = ThreatIntelService(settings, engine)
+        app.state.threat_intel = threat_intel
         app.state.decision_service = decisions
         worker = InvestigationWorker(
             engine,
@@ -101,6 +105,7 @@ def create_app(
         finally:
             await worker.stop()
             await llm.aclose()
+            await threat_intel.aclose()
             engine.dispose()
             logger.info("shutdown")
 

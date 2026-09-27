@@ -373,6 +373,22 @@ class LlmCacheEntry(SQLModel, table=True):
     created_at: datetime = _timestamp()
 
 
+class TiUsage(SQLModel, table=True):
+    """Threat-intelligence calls per source and budget period ("2026-09-28" for daily budgets,
+    "2026-09" for monthly ones), with cache hits and failures. Global: the API keys are."""
+
+    __tablename__ = "ti_usage"
+    __table_args__ = (UniqueConstraint("source", "period"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    source: str = Field(max_length=32)
+    period: str = Field(max_length=10)
+    calls: int = Field(default=0)
+    cache_hits: int = Field(default=0)
+    failures: int = Field(default=0)
+    updated_at: datetime = _timestamp()
+
+
 KG_KEY_MAX_LENGTH = 600
 KG_VALUE_MAX_LENGTH = 512
 

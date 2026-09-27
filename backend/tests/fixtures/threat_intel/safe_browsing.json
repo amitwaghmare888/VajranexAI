@@ -1,0 +1,45 @@
+{
+  "http://testsafebrowsing.appspot.com/s/phishing.html": {
+    "status": 200,
+    "body": {
+      "matches": [
+        {
+          "threatType": "SOCIAL_ENGINEERING",
+          "platformType": "ANY_PLATFORM",
+          "threat": {
+            "url": "http://testsafebrowsing.appspot.com/s/phishing.html"
+          },
+          "threatEntryType": "URL",
+          "cacheDuration": "300s"
+        }
+      ]
+    }
+  },
+  "http://technova-careers.in/verify": {
+    "status": 200,
+    "body": {}
+  },
+  "http://technova-careers.in/apply": {
+    "status": 200,
+    "body": {}
+  },
+  "http://sbi-kyc-update.in/login": {
+    "status": 200,
+    "body": {
+      "matches": [
+        {
+          "threatType": "SOCIAL_ENGINEERING",
+          "platformType": "ANY_PLATFORM",
+          "threat": {
+            "url": "http://sbi-kyc-update.in/login"
+          },
+          "threatEntryType": "URL"
+        }
+      ]
+    }
+  },
+  "https://www.india.gov.in/": {
+    "status": 200,
+    "body": {}
+  }
+}

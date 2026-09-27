@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 
 from app.api.deps import CurrentPrincipal, InvestigationServiceDep, WorkerDep, require_role
 from app.api.v1.dto.investigations import InvestigationEventOut, InvestigationRunOut
+from app.core.schemas import CaseReport
 from app.services.auth_service import Principal
 from app.services.investigation_worker import RUN_NODE
 
@@ -38,6 +39,14 @@ def list_investigations(
 ) -> list[InvestigationRunOut]:
     """Runs of a case, newest first."""
     return [_out(run) for run in investigations.list_for_case(principal.workspace_id, case_id)]
+
+
+@router.get("/cases/{case_id}/report")
+def case_report(
+    case_id: str, principal: CurrentPrincipal, investigations: InvestigationServiceDep
+) -> CaseReport:
+    """The explainable report of the latest succeeded investigation (404 before the first)."""
+    return CaseReport.model_validate(investigations.latest_report(principal.workspace_id, case_id))
 
 
 @router.get("/investigations/{run_id}")

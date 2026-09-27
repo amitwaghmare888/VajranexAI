@@ -4,6 +4,7 @@ Every specialist agent returns an `AgentFinding`; modules never exchange free-fo
 New shared types belong in this file only.
 """
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -124,3 +125,63 @@ class StagePrediction(_Contract):
     stage: StageId
     probability: float = Field(ge=0.0, le=1.0)
     because: list[str]
+
+
+class ReportSupport(_Contract):
+    artifact_id: str
+    tool: str
+    family: str
+    excerpt: str | None
+
+
+class ReportClaim(_Contract):
+    id: str
+    statement: str
+    status: ClaimStatus
+    severity: Severity
+    confidence: float
+    stage: StageId | None
+    mitre_ids: list[str]
+    support: list[ReportSupport]
+
+
+class ReportStage(_Contract):
+    id: StageId
+    name: str
+    confidence: float
+    artifact_ids: list[str]
+
+
+class ReportPrediction(_Contract):
+    id: StageId
+    name: str
+    probability: float
+    because: list[str]
+
+
+class ReportIdentifier(_Contract):
+    type: EntityType
+    value: str
+    label: str
+    other_case_ids: list[str] = Field(default_factory=list)
+
+
+class CaseReport(_Contract):
+    """The explainable case report (explainable-report skill). Every field except `narrative`
+    is built deterministically; the narrative is written only from these fields."""
+
+    case_id: str
+    run_id: str
+    generated_at: datetime
+    risk_level: Severity
+    risk_rationale: list[str]
+    current_stage: ReportStage | None
+    predicted_next: list[ReportPrediction]
+    claims: list[ReportClaim]
+    identifiers: list[ReportIdentifier]
+    entities_summary: dict[str, int]
+    recommended_actions: list[str]
+    limitations: list[str]
+    narrative: str
+    narrative_source: Literal["llm", "template"]
+    narrative_model: str | None = None

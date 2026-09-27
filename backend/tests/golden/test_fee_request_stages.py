@@ -29,7 +29,8 @@ async def test_fee_request_reaches_every_stage_it_shows(tmp_path: Path) -> None:
         "S7_FINANCIAL_EXPLOITATION",
     ]
     assert report["current_stage"]["id"] == "S7_FINANCIAL_EXPLOITATION"
-    assert report["current_stage"]["confidence"] == 0.95  # capped
+    # The payment claim is INFERRED (keyword evidence only): 0.6 x 0.90 = 0.54.
+    assert report["current_stage"]["confidence"] == 0.54
     stages = {s["id"]: s for s in report["stages"]}
     assert all(stages[s]["reached"] for s in report["reached_stages"])
     assert (

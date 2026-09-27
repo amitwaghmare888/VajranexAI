@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.core.schemas import Severity, Signal
+from app.core.schemas import Severity, Signal, SignalFamily
 from app.corroboration.engine import (
     ClaimDraft,
     OrganizationFact,
@@ -16,7 +16,7 @@ from app.corroboration.engine import (
 )
 
 
-def sig(name: str, family: str, confidence: float, severity: Severity = "HIGH") -> Signal:
+def sig(name: str, family: SignalFamily, confidence: float, severity: Severity = "HIGH") -> Signal:
     return Signal(
         name=name,
         family=family,
@@ -42,9 +42,9 @@ def test_two_families_confirm_and_raise_severity() -> None:
     claims = by_template(
         claims_from_signals(
             [
-                sig("pattern:registration_fee", "pattern_rules", 0.9),
-                sig("pattern:upi_payment", "pattern_rules", 0.8),  # same family: max only
-                sig("decide:requests_payment_or_fee", "decide", 0.6, "LOW"),
+                sig("pattern:registration_fee", "lexical", 0.9),
+                sig("pattern:upi_payment", "lexical", 0.8),  # same family: max only
+                sig("llm:payment_request", "llm", 0.6, "LOW"),
             ]
         )
     )
@@ -58,9 +58,24 @@ def test_two_families_confirm_and_raise_severity() -> None:
     assert len(payment.supports) == 3
 
 
+def test_pattern_rules_and_the_rules_decision_backend_do_not_corroborate() -> None:
+    # Both are keyword methods ("lexical"): the rules decision answer adds no independence.
+    claims = by_template(
+        claims_from_signals(
+            [
+                sig("pattern:registration_fee", "lexical", 0.9),
+                sig("decide:requests_payment_or_fee", "lexical", 0.95),
+            ]
+        )
+    )
+
+    payment = claims["payment_request"]
+    assert (payment.confidence, payment.status, payment.severity) == (0.95, "INFERRED", "HIGH")
+
+
 def test_one_family_is_inferred_and_the_decision_layer_never_confirms_alone() -> None:
     claims = by_template(
-        claims_from_signals([sig("decide:requests_otp_or_password", "decide", 0.93, "CRITICAL")])
+        claims_from_signals([sig("decide:requests_otp_or_password", "laya", 0.93, "CRITICAL")])
     )
 
     credential = claims["credential_request"]
@@ -76,8 +91,8 @@ def test_coordinated_scam_indicators_count_three_families() -> None:
     claims = by_template(
         claims_from_signals(
             [
-                sig("pattern:congratulations", "pattern_rules", 0.6, "MEDIUM"),
-                sig("decide:is_fraud_related", "decide", 0.7),
+                sig("pattern:congratulations", "lexical", 0.6, "MEDIUM"),
+                sig("decide:is_fraud_related", "laya", 0.7),
                 sig("llm:unrealistic_offer", "llm", 0.7, "MEDIUM"),
             ]
         )
@@ -104,13 +119,13 @@ def test_identifier_reuse_claims() -> None:
     assert one.statement == "Phone +91 98765 43210 also appears in 1 other case(s)"
     assert (one.confidence, one.status) == (0.6, "INFERRED")
     assert (three.confidence, three.status) == (0.8, "INFERRED")
-    assert three.supports[0].family == "kg"
+    assert three.supports[0].family == "kg_cross_case"
 
 
 def test_organisation_claims_are_context_and_merged_by_name() -> None:
     [claim] = claims_from_organizations(
         [
-            OrganizationFact("TechNova Solutions", "a1", "pattern_rules"),
+            OrganizationFact("TechNova Solutions", "a1", "lexical"),
             OrganizationFact("technova solutions", "a2", "llm"),
         ]
     )

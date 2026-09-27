@@ -1,10 +1,11 @@
 """Text agent: pasted messages and chats (English, Hinglish, Hindi).
 
-Four tool runs per evidence item, each with its own signal family so corroboration can count
-them as independent sources:
-1. `scam_patterns` (family `pattern_rules`): KAVACH-ported and VAJRANEX regex patterns.
+Four tool runs per evidence item:
+1. `scam_patterns` (family `lexical`): KAVACH-ported and VAJRANEX regex patterns.
 2. `identifier_extractor`: phones, emails, URLs, domains, UPI IDs, accounts, amounts (entities).
-3. `decision_layer` (family `decide`): typed indicator answers and a stage choice.
+3. `decision_layer`: typed indicator answers and a stage choice. Its family is the backend that
+   answered: the rules backend is keyword-based, so it is `lexical` like the patterns and never
+   corroborates them; Laya is `laya`; the LLM backend is `llm`.
 4. `llm_extraction` (family `llm`, optional): organisations, roles and indicators with spans.
 """
 
@@ -20,6 +21,7 @@ from app.core.schemas import (
     Relation,
     Severity,
     Signal,
+    SignalFamily,
     StageHint,
     StageId,
 )
@@ -45,6 +47,8 @@ DECISION_SEVERITY: dict[str, Severity] = {
     "unrealistic_offer": "MEDIUM",
     "urgency": "LOW",
 }
+# Signal family of each decision backend (see the module docstring).
+DECISION_FAMILY: dict[str, SignalFamily] = {"rules": "lexical", "laya": "laya", "llm": "llm"}
 LLM_STAGE: dict[str, StageId] = {
     "payment_request": "S7_FINANCIAL_EXPLOITATION",
     "credential_request": "S4_CREDENTIAL_HARVEST",
@@ -123,7 +127,7 @@ class TextAgent:
         ctx.session.commit()
         llm_outcome = await self._llm(text, ctx, found)
         summary = (
-            f"{len([s for s in found.signals if s.family == 'pattern_rules'])} pattern hits "
+            f"{len([s for s in found.signals if s.name.startswith('pattern:')])} pattern hits "
             f"(score {score}, {scam_patterns.verdict(score)}), {n_identifiers} identifiers, "
             f"fraud likelihood {fraud:.2f}, LLM {llm_outcome}"
         )
@@ -147,7 +151,7 @@ class TextAgent:
             found.signals.append(
                 Signal(
                     name=f"pattern:{pattern.id}",
-                    family="pattern_rules",
+                    family="lexical",
                     severity=pattern.severity,
                     confidence=confidence,
                     detail=pattern.reason,
@@ -155,7 +159,7 @@ class TextAgent:
                 )
             )
             for stage in scam_patterns.stages_of(pattern):
-                found.hint(stage, confidence, pattern.reason, artifact.id, "pattern_rules")
+                found.hint(stage, confidence, pattern.reason, artifact.id, "lexical")
         company = scam_patterns.company_mention(text)
         if company:
             name = company[0]
@@ -198,6 +202,7 @@ class TextAgent:
         found.tool_run_ids.append(run.id)
         ctx.session.commit()
         result = await ctx.decisions.decide(text, types)
+        family = DECISION_FAMILY[result.backend]
         for qid, answer in result.answers.items():
             if answer.kind != "noul" or answer.probability < CONTEXT_THRESHOLD:
                 continue
@@ -209,7 +214,7 @@ class TextAgent:
             found.signals.append(
                 Signal(
                     name=f"decide:{qid}",
-                    family="decide",
+                    family=family,
                     severity=DECISION_SEVERITY.get(qid, "MEDIUM") if strong else "LOW",
                     confidence=round(p, 2),
                     detail=f"Decision layer ({result.backend}): {qid} = {p:.2f}",
@@ -230,7 +235,7 @@ class TextAgent:
                 stage.probability,
                 f"Decision layer stage choice ({result.backend})",
                 artifact.id,
-                "decide",
+                family,
             )
         meta = result.model_dump(exclude={"answers"})
         ctx.prov.finish(run, meta)

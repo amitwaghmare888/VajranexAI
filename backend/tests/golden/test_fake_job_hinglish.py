@@ -40,6 +40,8 @@ async def test_golden_fake_job_hinglish(tmp_path: Path) -> None:
     for kind, value in EXPECTED["entities"]:
         assert (kind, value) in identifiers or (kind == "Organization" and kind in entity_types)
     assert {tid: claims[tid].status for tid in EXPECTED["claims"]} == EXPECTED["claims"]
+    confidences = EXPECTED["claim_confidences"]
+    assert {tid: claims[tid].confidence for tid in confidences} == confidences
     assert not set(EXPECTED["absent_claims"]) & set(claims)
     assert report["current_stage"]["id"] == EXPECTED["current_stage"]
     assert report["reached_stages"] == EXPECTED["reached_stages"]

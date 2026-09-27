@@ -20,7 +20,7 @@ def _finding(**overrides: Any) -> dict[str, Any]:
         "signals": [
             {
                 "name": "kyc_urgency",
-                "family": "scam_patterns",
+                "family": "lexical",
                 "severity": "HIGH",
                 "confidence": 0.8,
                 "detail": "Urgent KYC request",

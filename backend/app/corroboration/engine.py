@@ -1,7 +1,9 @@
 """Corroboration: turn signals and graph facts into claims (provenance-claims skill).
 
 Rules:
-- Independence is by signal `family`. Within a family only the strongest signal counts.
+- Independence is by signal `family` (`core.schemas.SignalFamily`). Within a family only the
+  strongest signal counts. The pattern rules and the decision layer's rules backend are both
+  "lexical", so keyword evidence alone is at most INFERRED.
 - Confidence is noisy-OR over families, 1 - prod(1 - c_family), capped at 0.97.
 - CONFIRMED needs two or more families and confidence >= 0.8; one family is INFERRED; a claim
   from a context template, or with confidence below 0.5, is CONTEXT. The decision layer is one
@@ -13,7 +15,7 @@ Rules:
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from app.core.schemas import ClaimStatus, Severity, Signal, StageId
+from app.core.schemas import ClaimStatus, Severity, Signal, SignalFamily, StageId
 from app.corroboration.templates import (
     IDENTIFIER_REUSE_ID,
     IDENTIFIER_REUSE_STATEMENT,
@@ -30,7 +32,7 @@ CONTEXT_BELOW = 0.5
 # Identifier reuse: 0.6 for one other case, +0.1 per extra case, at most 0.9.
 REUSE_BASE, REUSE_STEP, REUSE_MAX = 0.6, 0.1, 0.9
 ORGANIZATION_CONFIDENCE = 0.5
-KG_FAMILY = "kg"
+KG_FAMILY: SignalFamily = "kg_cross_case"
 
 SEVERITY_ORDER: tuple[Severity, ...] = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
 
@@ -38,7 +40,7 @@ SEVERITY_ORDER: tuple[Severity, ...] = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
 @dataclass(frozen=True, slots=True)
 class Support:
     artifact_id: str
-    family: str
+    family: SignalFamily
     weight: float
 
 
@@ -72,7 +74,7 @@ class ReuseFact:
 class OrganizationFact:
     label: str
     artifact_id: str
-    family: str
+    family: SignalFamily
 
 
 def combine(family_confidences: Iterable[float]) -> float:

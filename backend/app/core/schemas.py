@@ -35,6 +35,28 @@ StageId = Literal[
     "S8_MONEY_MOVEMENT",
 ]
 Severity = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+# Independent evidence sources for corroboration (provenance-claims skill). Two signals of one
+# family never corroborate each other. Keyword methods share "lexical": the pattern rules and
+# the decision layer's rules backend are one family. Each external threat-intelligence source
+# is its own family.
+SignalFamily = Literal[
+    "lexical",
+    "llm",
+    "laya",
+    "url_heuristic",
+    "virustotal",
+    "safe_browsing",
+    "urlhaus",
+    "ipqs_url",
+    "abuseipdb",
+    "ipqs_phone",
+    "document",
+    "ocr",
+    "audio_spectral",
+    "telecom",
+    "kg_cross_case",
+    "watchlist",
+]
 ClaimStatus = Literal["CONFIRMED", "INFERRED", "CONTEXT"]
 
 
@@ -79,7 +101,7 @@ class Signal(_Contract):
     """A single observation from one tool. `family` groups tools for corroboration independence."""
 
     name: str
-    family: str
+    family: SignalFamily
     severity: Severity
     confidence: float = Field(ge=0.0, le=1.0)
     detail: str

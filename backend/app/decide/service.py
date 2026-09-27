@@ -5,7 +5,8 @@ lookup -> split into chunks the backend can read -> backend -> merge chunks -> c
 cache and log. Any backend failure falls back to the rules backend, so the pipeline never
 stops because a model is missing or the gateway is down.
 
-The decision layer is one signal family (`family="decide"`); its answers never confirm a claim
+The decision layer is one signal family (the answering backend's: rules is "lexical", like the
+pattern rules; Laya is "laya"; the LLM backend is "llm"); its answers never confirm a claim
 on their own, and the evidence text it reads is treated as adversarial.
 """
 

@@ -49,19 +49,46 @@ def _new_run(session: Session, request: RunRequest) -> RunRequest:
     return RunRequest(request.workspace_id, request.case_id, run.id)
 
 
-async def test_every_claim_has_support_and_payment_is_confirmed(engine: Engine) -> None:
+async def _claims(
+    engine: Engine, llm_reply: dict[str, Any] | None = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
     with Session(engine) as session:
         request = seed_case(session, [SCAM])
-        await run_pipeline(session, request)
+        report = await run_pipeline(session, request, llm_reply)
         claims = ClaimRepository(session).list_for_run(request.workspace_id, request.run_id)
-        by_template = {c.template_id: c for c in claims}
         for claim in claims:
             supports = ClaimRepository(session).supports_for(request.workspace_id, claim.id)
             assert supports, claim.statement
+        return {c.template_id: c for c in claims}, report
 
-    assert by_template["payment_request"].status == "CONFIRMED"
-    assert by_template["coordinated_scam_indicators"].status == "CONFIRMED"
+
+async def test_keyword_evidence_alone_is_inferred_and_every_claim_has_support(
+    engine: Engine,
+) -> None:
+    by_template, report = await _claims(engine)
+
+    # Patterns and the rules decision backend are one lexical family: no confirmation.
+    payment = by_template["payment_request"]
+    assert (payment.status, payment.confidence) == ("INFERRED", 0.9)
+    assert by_template["coordinated_scam_indicators"].status == "INFERRED"
     assert by_template["organization_named"].status == "CONTEXT"
+    assert any("one lexical source" in item for item in report["limitations"])
+
+
+async def test_an_independent_llm_span_confirms_the_payment_request(engine: Engine) -> None:
+    reply = {
+        "organizations": [],
+        "sender_roles": [],
+        "scam_indicators": [
+            {"indicator": "payment_request", "evidence_span": "Registration fee Rs 1,999"}
+        ],
+    }
+
+    by_template, _ = await _claims(engine, reply)
+
+    payment = by_template["payment_request"]
+    # lexical 0.90 and llm 0.70: 1 - 0.10 * 0.30 = 0.97.
+    assert (payment.status, payment.confidence, payment.severity) == ("CONFIRMED", 0.97, "CRITICAL")
 
 
 async def test_rerun_keeps_the_graph_and_gives_the_new_run_its_own_claims(engine: Engine) -> None:

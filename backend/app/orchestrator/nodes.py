@@ -8,7 +8,7 @@ from sqlmodel import Session
 from app.agents import REGISTRY
 from app.agents.base import AgentContext
 from app.core.config import Settings
-from app.core.schemas import StageAssessment
+from app.core.schemas import SignalFamily, StageAssessment
 from app.corroboration.engine import (
     OrganizationFact,
     ReuseFact,
@@ -32,6 +32,11 @@ ENGINE_VERSION = "1"
 # is common and says little about a shared operator.
 REUSE_IDENTIFIER_TYPES = frozenset({"Phone", "Email", "URL", "Domain", "Account", "IP"})
 STAGES_VERSION = "1"
+RULES_DECISION_LIMITATION = (
+    "The decision layer ran on its rules backend, which is keyword-based like the pattern "
+    "rules. Both count as one lexical source, so they never corroborate each other; text "
+    "evidence alone is at most inferred."
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -63,10 +68,7 @@ def agents_node(llm: LlmClient, decisions: DecisionService) -> Node:
                 "pattern rules."
             )
         if decisions.status.active == "rules":
-            state.limitations.append(
-                "The decision layer used its rules backend (keyword heuristics), not a trained "
-                "model."
-            )
+            state.limitations.append(RULES_DECISION_LIMITATION)
         signals = sum(len(f.signals) for f in state.findings)
         entities = sum(len(f.entities) for f in state.findings)
         return f"{len(state.findings)} finding(s): {signals} signals, {entities} entities"
@@ -99,7 +101,10 @@ def kg_write_node(settings: Settings) -> Node:
 
 
 # Artifact kinds that record an organisation name, and the family of the tool behind them.
-_ORGANIZATION_ARTIFACTS = {"company_mention": "pattern_rules", "llm_organization": "llm"}
+_ORGANIZATION_ARTIFACTS: dict[str, SignalFamily] = {
+    "company_mention": "lexical",
+    "llm_organization": "llm",
+}
 
 
 def corroborate_node() -> Node:

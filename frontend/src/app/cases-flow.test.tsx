@@ -62,7 +62,7 @@ const REPORT: CaseReport = {
         {
           artifact_id: 'a1',
           tool: 'scam_patterns',
-          family: 'pattern_rules',
+          family: 'lexical',
           excerpt: 'interview waived',
         },
       ],

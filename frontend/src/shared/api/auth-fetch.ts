@@ -22,8 +22,14 @@ const csrfFailureSchema = z.object({ code: z.literal('csrf_failed') })
 
 type FetchLike = (input: Request) => Promise<Response>
 
-/** The wrapped fetch, plus the same single-flight refresh for callers that need it directly. */
-export type AuthFetch = FetchLike & { refreshSession: () => Promise<boolean> }
+/**
+ * The wrapped fetch, plus the same single-flight refresh and CSRF token for callers that
+ * cannot go through fetch (file uploads with progress use XMLHttpRequest).
+ */
+export type AuthFetch = FetchLike & {
+  refreshSession: () => Promise<boolean>
+  csrfToken: (refetch?: boolean) => Promise<string>
+}
 
 /**
  * Wrap `fetch` with the two things cookie auth needs on every call:
@@ -91,7 +97,11 @@ export function createAuthFetch(baseUrl: string, fetchImpl?: FetchLike): AuthFet
     if (response.status !== HTTP_UNAUTHORIZED || isNoRefreshPath(request.url)) return response
     return (await refreshSession()) ? send(retryCopy) : response
   }
-  return Object.assign(authFetch, { refreshSession })
+  const csrf = (refetch = false) => {
+    if (refetch) csrfToken = undefined
+    return getCsrfToken()
+  }
+  return Object.assign(authFetch, { refreshSession, csrfToken: csrf })
 }
 
 function isNoRefreshPath(url: string): boolean {

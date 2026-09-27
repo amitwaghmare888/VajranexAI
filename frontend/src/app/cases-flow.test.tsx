@@ -224,9 +224,11 @@ describe('New case', () => {
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: 'Run investigation' }))
-
     expect(await screen.findByText('Give the case a title')).toBeInTheDocument()
-    expect(screen.getByText('Paste the suspicious message or chat')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Case title'), 'Fake job offer')
+    await user.click(screen.getByRole('button', { name: 'Run investigation' }))
+    expect(await screen.findByText('Add at least one file, message or URL')).toBeInTheDocument()
   })
 })
 

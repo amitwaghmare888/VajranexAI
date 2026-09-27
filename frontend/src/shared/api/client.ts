@@ -6,7 +6,7 @@ import { createAuthFetch } from './auth-fetch'
 import type { paths } from './schema'
 
 /** API origin; same-origin by default (the Vite dev server proxies `/api`). */
-const apiOrigin = env.apiBaseUrl || window.location.origin
+export const apiOrigin = env.apiBaseUrl || window.location.origin
 
 /**
  * Typed client for `/api/v1`, generated from the backend OpenAPI schema (`just gen-api`).
@@ -24,3 +24,6 @@ export const apiClient = createClient<paths>({
 
 /** Single-flight session refresh, shared with the client's automatic retry on 401. */
 export const refreshSession = authFetch.refreshSession
+
+/** The CSRF token for unsafe requests sent without `apiClient` (uploads with progress). */
+export const csrfToken = authFetch.csrfToken

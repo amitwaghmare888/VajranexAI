@@ -89,12 +89,17 @@ class CaseRepository:
         self._session.flush()
 
     def evidence_counts(self, workspace_id: str, case_ids: Sequence[str]) -> dict[str, int]:
-        """Number of evidence items per case id (cases without evidence are absent)."""
+        """Number of top-level evidence items per case id (derived items such as chat messages
+        and OCR text are not counted; cases without evidence are absent)."""
         if not case_ids:
             return {}
         query = (
             select(Evidence.case_id, func.count())
-            .where(Evidence.workspace_id == workspace_id, col(Evidence.case_id).in_(case_ids))
+            .where(
+                Evidence.workspace_id == workspace_id,
+                col(Evidence.case_id).in_(case_ids),
+                col(Evidence.parent_evidence_id).is_(None),
+            )
             .group_by(col(Evidence.case_id))
         )
         return dict(self._session.exec(query).all())

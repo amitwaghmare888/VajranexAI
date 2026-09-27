@@ -1,0 +1,141 @@
+"""Investigation jobs over the API with a fake pipeline: 202, status, events, SSE replay."""
+
+import asyncio
+import json
+import time
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from sqlmodel import Session
+
+from app.core.config import Settings
+from app.main import create_app
+from app.orchestrator.contracts import Emit, RunRequest
+from tests.conftest import FakeClock
+from tests.integration.conftest import ApiClient, UserFactory
+
+
+class FakePipeline:
+    def __init__(self) -> None:
+        self.fail = False
+        self.delay = 0.0
+        self.requests: list[RunRequest] = []
+
+    async def run(self, session: Session, request: RunRequest, emit: Emit) -> dict[str, Any]:
+        self.requests.append(request)
+        await emit("ingest", "started", "Verifying")
+        await asyncio.sleep(self.delay)
+        if self.fail:
+            raise RuntimeError("boom")
+        await emit("ingest", "succeeded", "Verified 1 evidence item")
+        return {"risk_level": "HIGH"}
+
+
+@pytest.fixture
+def pipeline() -> FakePipeline:
+    return FakePipeline()
+
+
+@pytest.fixture
+def app(settings: Settings, clock: FakeClock, pipeline: FakePipeline) -> FastAPI:
+    return create_app(settings, clock=clock, pipeline=pipeline)
+
+
+def _case_with_evidence(api: ApiClient, make_user: UserFactory) -> str:
+    make_user("asha@example.com")
+    api.login("asha@example.com")
+    case_id: str = api.post("/api/v1/cases", {"title": "Job offer"}).json()["id"]
+    api.post(f"/api/v1/cases/{case_id}/evidence", {"text": "Pay the fee now"})
+    return case_id
+
+
+def _wait(api: ApiClient, run_id: str, timeout: float = 5.0) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        run: dict[str, Any] = api.get(f"/api/v1/investigations/{run_id}").json()
+        if run["status"] in ("succeeded", "failed"):
+            return run
+        time.sleep(0.05)
+    raise AssertionError("run did not finish")
+
+
+def _sse(api: ApiClient, run_id: str, last_id: int | None = None) -> list[dict[str, Any]]:
+    headers = {"Last-Event-ID": str(last_id)} if last_id is not None else {}
+    with api.http.stream(
+        "GET", f"/api/v1/investigations/{run_id}/events", headers=headers
+    ) as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        body = "".join(response.iter_text())
+    return [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
+
+
+def test_run_is_queued_executed_and_its_events_replayed(
+    api: ApiClient, make_user: UserFactory, pipeline: FakePipeline
+) -> None:
+    case_id = _case_with_evidence(api, make_user)
+
+    started = api.post(f"/api/v1/cases/{case_id}/investigations")
+
+    assert started.status_code == 202
+    run_id = started.json()["id"]
+    assert _wait(api, run_id)["status"] == "succeeded"
+    assert pipeline.requests[0].case_id == case_id
+    events = _sse(api, run_id)
+    assert [(e["node"], e["status"]) for e in events] == [
+        ("run", "started"),
+        ("ingest", "started"),
+        ("ingest", "succeeded"),
+        ("run", "succeeded"),
+    ]
+    assert [e["seq"] for e in events] == [1, 2, 3, 4]
+    assert [e["seq"] for e in _sse(api, run_id, last_id=2)] == [3, 4]
+    assert [r["id"] for r in api.get(f"/api/v1/cases/{case_id}/investigations").json()] == [run_id]
+
+
+def test_a_second_start_while_running_returns_the_same_run(
+    api: ApiClient, make_user: UserFactory, pipeline: FakePipeline
+) -> None:
+    pipeline.delay = 0.5
+    case_id = _case_with_evidence(api, make_user)
+
+    first = api.post(f"/api/v1/cases/{case_id}/investigations").json()["id"]
+    second = api.post(f"/api/v1/cases/{case_id}/investigations").json()["id"]
+
+    assert first == second
+    _wait(api, first)
+
+
+def test_a_failing_pipeline_fails_the_run(
+    api: ApiClient, make_user: UserFactory, pipeline: FakePipeline
+) -> None:
+    pipeline.fail = True
+    case_id = _case_with_evidence(api, make_user)
+
+    run = _wait(api, api.post(f"/api/v1/cases/{case_id}/investigations").json()["id"])
+
+    assert run["status"] == "failed"
+    assert run["error"] == "Failed (RuntimeError)"
+    assert _sse(api, run["id"])[-1]["status"] == "failed"
+
+
+def test_start_needs_evidence_a_writer_and_the_callers_workspace(
+    api: ApiClient, make_user: UserFactory
+) -> None:
+    owner = make_user("owner@example.com")
+    make_user("viewer@example.com", role="viewer", workspace_id=owner.workspace_id)
+    api.login("owner@example.com")
+    empty = api.post("/api/v1/cases", {"title": "Empty"}).json()["id"]
+
+    assert api.post(f"/api/v1/cases/{empty}/investigations").status_code == 422
+
+    api.post("/api/v1/auth/logout")
+    api.login("viewer@example.com")
+    assert api.post(f"/api/v1/cases/{empty}/investigations").status_code == 403
+
+    api.post("/api/v1/auth/logout")
+    make_user("other@example.com")
+    api.login("other@example.com")
+    assert api.post(f"/api/v1/cases/{empty}/investigations").status_code == 404
+    assert api.get("/api/v1/investigations/unknown").status_code == 404

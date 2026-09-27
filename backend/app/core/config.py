@@ -89,6 +89,12 @@ class Settings(BaseSettings):
     laya_revision: str = "e4e9ddf21a7b1903b7acffd8814ad4307bf63a67"
     laya_device: Literal["cpu", "cuda"] = "cpu"
 
+    # Background investigations (reliability-jobs skill): runs in parallel, whole-run deadline,
+    # and per-node deadline (a node may make one LLM call with one retry).
+    investigation_concurrency: int = Field(default=2, ge=1, le=8)
+    investigation_timeout_seconds: float = Field(default=300.0, gt=0)
+    investigation_node_timeout_seconds: float = Field(default=120.0, gt=0)
+
     @property
     def cookie_secure(self) -> bool:
         """Auth cookies carry the `Secure` flag in production (HTTPS only)."""

@@ -23,6 +23,8 @@ from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService, Principal
 from app.services.case_service import CaseService
 from app.services.health_service import HealthService
+from app.services.investigation_service import InvestigationService
+from app.services.investigation_worker import InvestigationWorker
 from app.services.token_service import TokenPolicy, TokenService
 
 
@@ -167,3 +169,19 @@ def get_case_service(session: SessionDep) -> CaseService:
 
 AuditServiceDep = Annotated[AuditService, Depends(get_audit_service)]
 CaseServiceDep = Annotated[CaseService, Depends(get_case_service)]
+
+
+def get_worker(request: Request) -> InvestigationWorker:
+    """Background investigation worker started in the lifespan."""
+    worker: InvestigationWorker = request.app.state.worker
+    return worker
+
+
+WorkerDep = Annotated[InvestigationWorker, Depends(get_worker)]
+
+
+def get_investigation_service(session: SessionDep, worker: WorkerDep) -> InvestigationService:
+    return InvestigationService(session, worker)
+
+
+InvestigationServiceDep = Annotated[InvestigationService, Depends(get_investigation_service)]

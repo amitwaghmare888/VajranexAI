@@ -1,17 +1,30 @@
 """Pipeline nodes that need injected services, as closures over those services."""
 
+from collections import Counter
+
 import structlog
 from sqlmodel import Session
 
 from app.agents import REGISTRY
 from app.agents.base import AgentContext
 from app.core.config import Settings
+from app.corroboration.engine import (
+    OrganizationFact,
+    ReuseFact,
+    claims_from_organizations,
+    claims_from_reuse,
+    claims_from_signals,
+)
 from app.decide.service import DecisionService
 from app.infra.llm import LlmClient
 from app.kg.neo4j_store import create_graph_store
-from app.kg.store import rows_for_finding
+from app.kg.store import SharedEntity, rows_for_finding
 from app.orchestrator.pipeline import Node, RunState
 from app.orchestrator.provenance import Provenance
+from app.repositories.artifacts import ArtifactRepository
+from app.repositories.claims import ClaimRepository, SupportInput
+
+ENGINE_VERSION = "1"
 
 logger = structlog.get_logger(__name__)
 
@@ -76,3 +89,83 @@ def kg_write_node(settings: Settings) -> Node:
         return f"Merged {n_nodes} nodes and {n_edges} edges; {len(shared)} shared with other cases"
 
     return run
+
+
+# Artifact kinds that record an organisation name, and the family of the tool behind them.
+_ORGANIZATION_ARTIFACTS = {"company_mention": "pattern_rules", "llm_organization": "llm"}
+
+
+def corroborate_node() -> Node:
+    """Build claims from all signals, identifier reuse and named organisations; store them."""
+
+    async def run(session: Session, state: RunState, prov: Provenance) -> str:
+        ws, case_id = state.request.workspace_id, state.request.case_id
+        signals = [signal for finding in state.findings for signal in finding.signals]
+        shared: list[SharedEntity] = state.extras.get("shared_entities", [])
+        kg_run = prov.start("kg_query", "1", params={"query": "shared_entities"})
+        reuse = [
+            ReuseFact(
+                type=item.type,
+                label=item.label,
+                other_cases=len(item.other_case_ids),
+                artifact_id=prov.artifact(
+                    kg_run,
+                    "shared_entity",
+                    {"key": item.key, "other_case_ids": item.other_case_ids},
+                    span=item.label,
+                ).id,
+            )
+            for item in shared
+        ]
+        prov.finish(kg_run, {"shared": len(reuse)})
+        drafts = [
+            *claims_from_signals(signals),
+            *claims_from_reuse(reuse),
+            *claims_from_organizations(_organization_facts(session, state)),
+        ]
+        corroboration_run = prov.start("corroboration", ENGINE_VERSION)
+        repo = ClaimRepository(session)
+        claims = [
+            (
+                repo.create(
+                    workspace_id=ws,
+                    case_id=case_id,
+                    statement=draft.statement,
+                    status=draft.status,
+                    severity=draft.severity,
+                    confidence=draft.confidence,
+                    supports=[
+                        SupportInput(s.artifact_id, s.family, s.weight) for s in draft.supports
+                    ],
+                    stage_id=draft.stage,
+                    mitre_ids=draft.mitre_ids,
+                    investigation_run_id=state.request.run_id,
+                    template_id=draft.template_id,
+                ),
+                draft,
+            )
+            for draft in drafts
+        ]
+        counts: Counter[str] = Counter(draft.status for draft in drafts)
+        prov.finish(corroboration_run, {"claims": len(drafts), **counts})
+        state.extras["claims"] = claims
+        return (
+            f"{len(drafts)} claims: {counts['CONFIRMED']} confirmed, "
+            f"{counts['INFERRED']} inferred, {counts['CONTEXT']} context"
+        )
+
+    return run
+
+
+def _organization_facts(session: Session, state: RunState) -> list[OrganizationFact]:
+    artifacts = ArtifactRepository(session)
+    facts = []
+    for finding in state.findings:
+        for entity in finding.entities:
+            if entity.type != "Organization" or entity.artifact_id is None:
+                continue
+            artifact = artifacts.get(state.request.workspace_id, entity.artifact_id)
+            family = _ORGANIZATION_ARTIFACTS.get(artifact.kind) if artifact else None
+            if family:
+                facts.append(OrganizationFact(entity.raw, entity.artifact_id, family))
+    return facts

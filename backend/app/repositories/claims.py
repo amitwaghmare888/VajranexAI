@@ -38,6 +38,8 @@ class ClaimRepository:
         supports: Sequence[SupportInput],
         stage_id: StageId | None = None,
         mitre_ids: Sequence[str] = (),
+        investigation_run_id: str | None = None,
+        template_id: str | None = None,
     ) -> Claim:
         """Insert a claim together with its `claim_support` rows in the same flush.
 
@@ -57,6 +59,8 @@ class ClaimRepository:
             confidence=confidence,
             stage_id=stage_id,
             mitre_ids_json=list(mitre_ids),
+            investigation_run_id=investigation_run_id,
+            template_id=template_id,
         )
         self._session.add(claim)
         self._session.flush()
@@ -71,6 +75,15 @@ class ClaimRepository:
         )
         self._session.flush()
         return claim
+
+    def list_for_run(self, workspace_id: str, run_id: str) -> Sequence[Claim]:
+        """Claims produced by one investigation run, highest confidence first."""
+        query = (
+            select(Claim)
+            .where(Claim.workspace_id == workspace_id, Claim.investigation_run_id == run_id)
+            .order_by(col(Claim.confidence).desc(), col(Claim.id))
+        )
+        return list(self._session.exec(query))
 
     def get(self, workspace_id: str, claim_id: str) -> Claim | None:
         """Return the claim, or None if it is not in this workspace."""

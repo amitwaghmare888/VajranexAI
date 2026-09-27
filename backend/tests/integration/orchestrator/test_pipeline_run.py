@@ -1,0 +1,96 @@
+"""The assembled pipeline on a real database: claims with support, idempotent re-runs."""
+
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from sqlalchemy import Engine
+from sqlmodel import Session, SQLModel, func, select
+
+from app.core.config import Settings
+from app.infra.database import create_db_engine
+from app.orchestrator.build import PipelineDeps, build_pipeline
+from app.orchestrator.contracts import RunRequest
+from app.repositories.claims import ClaimRepository
+from app.repositories.investigations import InvestigationRepository
+from app.repositories.models import ClaimSupport, KgEdge, KgNode
+from tests.helpers import fake_llm, noop_emit, rules_decisions, seed_case
+
+SCAM = (
+    "Congratulations! Aapka selection ho gaya hai for Globex Infotech Pvt Ltd. "
+    "Registration fee Rs 1,999 turant bhejo UPI globex.hr@okaxis pe. "
+    "Call +91 98765 43210."
+)
+
+
+@pytest.fixture
+def engine(tmp_path: Path) -> Iterator[Engine]:
+    engine = create_db_engine(f"sqlite:///{(tmp_path / 'run.db').as_posix()}")
+    SQLModel.metadata.create_all(engine)
+    yield engine
+    engine.dispose()
+
+
+async def run_pipeline(
+    session: Session, request: RunRequest, llm_reply: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    settings = Settings(_env_file=None, secret_key_file=Path("unused"), jwt_secret="x" * 40)
+    deps = PipelineDeps(settings=settings, llm=fake_llm(llm_reply), decisions=rules_decisions())
+    pipeline = build_pipeline(deps, node_timeout_seconds=30)
+    return await pipeline.run(session, request, noop_emit)  # type: ignore[arg-type]
+
+
+def _new_run(session: Session, request: RunRequest) -> RunRequest:
+    run = InvestigationRepository(session).create(
+        workspace_id=request.workspace_id, case_id=request.case_id, requested_by=None
+    )
+    session.commit()
+    return RunRequest(request.workspace_id, request.case_id, run.id)
+
+
+async def test_every_claim_has_support_and_payment_is_confirmed(engine: Engine) -> None:
+    with Session(engine) as session:
+        request = seed_case(session, [SCAM])
+        await run_pipeline(session, request)
+        claims = ClaimRepository(session).list_for_run(request.workspace_id, request.run_id)
+        by_template = {c.template_id: c for c in claims}
+        for claim in claims:
+            supports = ClaimRepository(session).supports_for(request.workspace_id, claim.id)
+            assert supports, claim.statement
+
+    assert by_template["payment_request"].status == "CONFIRMED"
+    assert by_template["coordinated_scam_indicators"].status == "CONFIRMED"
+    assert by_template["organization_named"].status == "CONTEXT"
+
+
+async def test_rerun_keeps_the_graph_and_gives_the_new_run_its_own_claims(engine: Engine) -> None:
+    with Session(engine) as session:
+        first = seed_case(session, [SCAM])
+        await run_pipeline(session, first)
+        nodes = session.exec(select(func.count()).select_from(KgNode)).one()
+        edges = session.exec(select(func.count()).select_from(KgEdge)).one()
+        second = _new_run(session, first)
+        await run_pipeline(session, second)
+
+        assert session.exec(select(func.count()).select_from(KgNode)).one() == nodes
+        assert session.exec(select(func.count()).select_from(KgEdge)).one() == edges
+        repo = ClaimRepository(session)
+        first_claims = repo.list_for_run(first.workspace_id, first.run_id)
+        second_claims = repo.list_for_run(second.workspace_id, second.run_id)
+        assert [c.statement for c in first_claims] == [c.statement for c in second_claims]
+        assert session.exec(select(func.count()).select_from(ClaimSupport)).one() > 0
+
+
+async def test_identifier_reused_in_another_case_becomes_an_inferred_claim(engine: Engine) -> None:
+    with Session(engine) as session:
+        earlier = seed_case(session, ["Pay on UPI globex.hr@okaxis"])
+        await run_pipeline(session, earlier)
+        later = seed_case(session, [SCAM], workspace_id=earlier.workspace_id)
+        await run_pipeline(session, later)
+        claims = ClaimRepository(session).list_for_run(later.workspace_id, later.run_id)
+
+    reuse = [c for c in claims if c.template_id == "identifier_reuse"]
+    assert [(c.statement, c.status, c.confidence) for c in reuse] == [
+        ("Account globex.hr@okaxis also appears in 1 other case(s)", "INFERRED", 0.6)
+    ]

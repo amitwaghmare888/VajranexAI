@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from app.core.config import Settings
 from app.decide.service import DecisionService
 from app.infra.llm import LlmClient
-from app.orchestrator.nodes import agents_node, kg_write_node
+from app.orchestrator.nodes import agents_node, corroborate_node, kg_write_node
 from app.orchestrator.pipeline import InvestigationPipeline, NodeSpec, ingest
 
 
@@ -21,5 +21,6 @@ def build_pipeline(deps: PipelineDeps, *, node_timeout_seconds: float) -> Invest
         NodeSpec("ingest", "Verifying evidence hashes", ingest),
         NodeSpec("agents", "Analysing evidence", agents_node(deps.llm, deps.decisions)),
         NodeSpec("kg_write", "Writing the knowledge graph", kg_write_node(deps.settings)),
+        NodeSpec("corroborate", "Corroborating claims", corroborate_node()),
     ]
     return InvestigationPipeline(nodes, node_timeout_seconds=node_timeout_seconds)

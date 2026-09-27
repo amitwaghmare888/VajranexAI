@@ -61,6 +61,8 @@ class Entity(_Contract):
     type: EntityType
     value: str
     raw: str
+    # Artifact that recorded this mention (graph edges cite it, skill knowledge-graph rule 3).
+    artifact_id: str | None = None
 
 
 class Relation(_Contract):
@@ -69,6 +71,7 @@ class Relation(_Contract):
     src: Entity
     rel: str
     dst: Entity
+    artifact_id: str | None = None
 
 
 class Signal(_Contract):

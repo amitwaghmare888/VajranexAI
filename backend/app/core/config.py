@@ -100,6 +100,13 @@ class Settings(BaseSettings):
     investigation_timeout_seconds: float = Field(default=300.0, gt=0)
     investigation_node_timeout_seconds: float = Field(default=120.0, gt=0)
 
+    # Evidence uploads (security-hardening skill): stored outside the web root, content-typed by
+    # magic bytes, parsed in a child process with a deadline.
+    upload_dir: Path = BACKEND_ROOT / "var" / "uploads"
+    max_upload_mb: int = Field(default=20, ge=1, le=200)
+    max_case_upload_mb: int = Field(default=100, ge=1, le=2000)
+    parser_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
+
     @property
     def cookie_secure(self) -> bool:
         """Auth cookies carry the `Secure` flag in production (HTTPS only)."""
@@ -117,6 +124,12 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET must be set in production")
         self.jwt_secret = SecretStr(load_or_create_secret(self.secret_key_file))
         return self
+
+    @field_validator("upload_dir", mode="before")
+    @classmethod
+    def _default_upload_dir(cls, value: object) -> object:
+        """An empty UPLOAD_DIR (as in `.env.example`) means the default directory."""
+        return BACKEND_ROOT / "var" / "uploads" if value in ("", None) else value
 
     @field_validator("cors_origins", mode="before")
     @classmethod

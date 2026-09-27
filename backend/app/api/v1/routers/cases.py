@@ -54,7 +54,7 @@ def list_evidence(
 ) -> list[EvidenceOut]:
     """Evidence of a case in upload order (metadata and hash, not the content)."""
     items = cases.list_evidence(principal.workspace_id, case_id)
-    return [EvidenceOut.model_validate(item, from_attributes=True) for item in items]
+    return [EvidenceOut.of(item) for item in items]
 
 
 @router.post("/{case_id}/evidence", status_code=status.HTTP_201_CREATED)
@@ -69,7 +69,7 @@ def add_evidence(
     evidence = cases.add_text_evidence(
         principal, case_id, kind=body.kind, text=body.text, source_name=body.source_name, ip=ip
     )
-    return EvidenceOut.model_validate(evidence, from_attributes=True)
+    return EvidenceOut.of(evidence)
 
 
 @router.get("/{case_id}/graph")

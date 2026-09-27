@@ -253,6 +253,49 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/cases/{case_id}/evidence/files': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Upload File
+     * @description Upload one file. Its type comes from its content (txt, pdf, png, jpg, webp, wav, mp3,
+     *     ogg, opus, m4a); the SHA-256 is of the raw bytes. A file the case already holds returns the
+     *     existing item with 200 and `duplicate: true`.
+     */
+    post: operations['upload_file_api_v1_cases__case_id__evidence_files_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cases/{case_id}/evidence/{evidence_id}/file': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Download File
+     * @description The original file, always as an attachment with a generic content type (never rendered
+     *     inline, whatever it contains).
+     */
+    get: operations['download_file_api_v1_cases__case_id__evidence__evidence_id__file_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/cases/{case_id}/investigations': {
     parameters: {
       query?: never
@@ -401,6 +444,14 @@ export interface components {
        * Format: date-time
        */
       created_at: string
+    }
+    /** Body_upload_file_api_v1_cases__case_id__evidence_files_post */
+    Body_upload_file_api_v1_cases__case_id__evidence_files_post: {
+      /**
+       * File
+       * @description One evidence file (20 MB at most)
+       */
+      file: string
     }
     /** CaseCreateIn */
     CaseCreateIn: {
@@ -598,11 +649,65 @@ export interface components {
       sha256: string
       /** Size Bytes */
       size_bytes: number
+      /** Mime Type */
+      mime_type?: string | null
+      /**
+       * Has File
+       * @default false
+       */
+      has_file: boolean
+      /** Parent Evidence Id */
+      parent_evidence_id?: string | null
+      /** Meta */
+      meta?: {
+        [key: string]: unknown
+      }
+      /** Occurred At */
+      occurred_at?: string | null
       /**
        * Created At
        * Format: date-time
        */
       created_at: string
+    }
+    /** EvidenceUploadOut */
+    EvidenceUploadOut: {
+      /** Id */
+      id: string
+      /** Case Id */
+      case_id: string
+      /** Kind */
+      kind: string
+      /** Source Name */
+      source_name: string
+      /** Sha256 */
+      sha256: string
+      /** Size Bytes */
+      size_bytes: number
+      /** Mime Type */
+      mime_type?: string | null
+      /**
+       * Has File
+       * @default false
+       */
+      has_file: boolean
+      /** Parent Evidence Id */
+      parent_evidence_id?: string | null
+      /** Meta */
+      meta?: {
+        [key: string]: unknown
+      }
+      /** Occurred At */
+      occurred_at?: string | null
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /** Duplicate */
+      duplicate: boolean
+      /** Derived Count */
+      derived_count: number
     }
     /** GraphEdgeData */
     GraphEdgeData: {
@@ -1329,6 +1434,80 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['DashboardSummaryOut']
+        }
+      }
+    }
+  }
+  upload_file_api_v1_cases__case_id__evidence_files_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['Body_upload_file_api_v1_cases__case_id__evidence_files_post']
+      }
+    }
+    responses: {
+      /** @description Duplicate: the case already holds this file */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EvidenceUploadOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  download_file_api_v1_cases__case_id__evidence__evidence_id__file_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+        evidence_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/octet-stream': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
         }
       }
     }

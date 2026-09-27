@@ -44,6 +44,7 @@ def settings(tmp_path: Path) -> Settings:
         # Offline, whatever the developer's environment says: tests never call a real gateway.
         llm_enabled=False,
         decide_backend="rules",
+        upload_dir=tmp_path / "uploads",
     )
 
 

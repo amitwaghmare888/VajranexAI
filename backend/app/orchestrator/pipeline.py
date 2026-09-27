@@ -19,6 +19,7 @@ from sqlmodel import Session
 from app.core.errors import ValidationFailed
 from app.core.hashing import sha256_bytes
 from app.core.schemas import AgentFinding, EvidenceItem
+from app.infra.storage import EvidenceStore
 from app.orchestrator.contracts import Emit, FollowUp, RunRequest
 from app.orchestrator.provenance import Provenance
 from app.repositories.evidence import EvidenceRepository
@@ -116,32 +117,43 @@ def _failure_message(exc: Exception) -> str:
     return f"Failed ({type(exc).__name__})"
 
 
-async def ingest(session: Session, state: RunState, prov: Provenance) -> str:
-    """Load the case's evidence and verify each item still matches its stored SHA-256."""
-    rows = EvidenceRepository(session).list_for_case(
-        state.request.workspace_id, state.request.case_id
-    )
-    for row in rows:
-        text = row.content_text or ""
-        run = prov.start("ingest", INGEST_TOOL_VERSION, evidence_id=row.id)
-        actual = sha256_bytes(text.encode("utf-8"))
-        if actual != row.sha256:
-            prov.fail(run, "SHA-256 mismatch")
-            raise ValidationFailed(f"Evidence {row.id} does not match its SHA-256")
-        payload = {"sha256": actual, "size_bytes": row.size_bytes, "kind": row.kind}
-        prov.artifact(run, "evidence_verified", payload)
-        prov.finish(run)
-        state.evidence.append(
-            EvidenceItem(
-                id=row.id,
-                case_id=row.case_id,
-                kind=row.kind,  # type: ignore[arg-type]  # validated on intake
-                sha256=row.sha256,
-                source_name=row.source_name,
-                storage_path=row.storage_path,
-                text=text,
-            )
+def ingest_node(store: EvidenceStore) -> Node:
+    """Load the case's evidence and verify each item still matches its stored SHA-256: the raw
+    bytes of an uploaded file, or the UTF-8 bytes of pasted and derived text."""
+
+    async def ingest(session: Session, state: RunState, prov: Provenance) -> str:
+        rows = EvidenceRepository(session).list_for_case(
+            state.request.workspace_id, state.request.case_id
         )
-    if not state.evidence:
-        raise ValidationFailed("The case has no evidence")
-    return f"Verified {len(state.evidence)} evidence item(s) against their SHA-256"
+        for row in rows:
+            run = prov.start("ingest", INGEST_TOOL_VERSION, evidence_id=row.id)
+            raw = (
+                store.read(row.storage_path)
+                if row.storage_path
+                else (row.content_text or "").encode("utf-8")
+            )
+            actual = sha256_bytes(raw)
+            if actual != row.sha256:
+                prov.fail(run, "SHA-256 mismatch")
+                raise ValidationFailed(f"Evidence {row.id} does not match its SHA-256")
+            payload = {"sha256": actual, "size_bytes": row.size_bytes, "kind": row.kind}
+            prov.artifact(run, "evidence_verified", payload)
+            prov.finish(run)
+            state.evidence.append(
+                EvidenceItem(
+                    id=row.id,
+                    case_id=row.case_id,
+                    kind=row.kind,  # type: ignore[arg-type]  # validated on intake
+                    sha256=row.sha256,
+                    source_name=row.source_name,
+                    storage_path=row.storage_path,
+                    text=row.content_text,
+                    parent_id=row.parent_evidence_id,
+                    origin=row.meta_json.get("origin"),
+                )
+            )
+        if not state.evidence:
+            raise ValidationFailed("The case has no evidence")
+        return f"Verified {len(state.evidence)} evidence item(s) against their SHA-256"
+
+    return ingest

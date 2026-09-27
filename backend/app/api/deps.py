@@ -1,5 +1,6 @@
 """Dependency providers. This is the only place where services are wired to infra adapters."""
 
+import functools
 from collections.abc import Callable, Iterator
 from datetime import timedelta
 from typing import Annotated
@@ -15,14 +16,17 @@ from app.core.errors import PermissionDenied
 from app.core.security import CsrfTokens, PasswordHasher, TokenCodec
 from app.decide.service import DecisionService
 from app.infra.database import DatabaseProbe
+from app.infra.isolated import run_parser
 from app.infra.llm import LlmClient
 from app.infra.llm_probe import LlmGatewayProbe
 from app.infra.rate_limit import SlidingWindowRateLimiter
+from app.infra.storage import EvidenceStore
 from app.repositories.models import Role
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService, Principal
 from app.services.case_service import CaseService
 from app.services.dashboard_service import DashboardService, SummaryCache
+from app.services.evidence_service import EvidenceService, UploadLimits
 from app.services.health_service import HealthService
 from app.services.investigation_service import InvestigationService
 from app.services.investigation_worker import InvestigationWorker
@@ -196,3 +200,18 @@ def get_dashboard_service(
 
 
 DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]
+
+
+def get_evidence_service(
+    request: Request, session: SessionDep, settings: SettingsDep
+) -> EvidenceService:
+    store: EvidenceStore = request.app.state.evidence_store
+    limits = UploadLimits(
+        max_file_bytes=settings.max_upload_mb * 1024 * 1024,
+        max_case_bytes=settings.max_case_upload_mb * 1024 * 1024,
+    )
+    parse = functools.partial(run_parser, timeout=settings.parser_timeout_seconds)
+    return EvidenceService(session, store, limits, parse)
+
+
+EvidenceServiceDep = Annotated[EvidenceService, Depends(get_evidence_service)]

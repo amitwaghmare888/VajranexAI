@@ -1,12 +1,12 @@
 """Request and response bodies for `/api/v1/cases` and case evidence."""
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.api.v1.dto.common import UtcDatetime
 from app.core.schemas import Severity, StageId
-from app.repositories.models import CASE_DESCRIPTION_MAX_LENGTH, CASE_TITLE_MAX_LENGTH
+from app.repositories.models import CASE_DESCRIPTION_MAX_LENGTH, CASE_TITLE_MAX_LENGTH, Evidence
 from app.services.case_service import CaseSummary
 
 # Pasted text evidence limit (about 100 KB): a long WhatsApp thread fits, a dump does not.
@@ -89,7 +89,36 @@ class EvidenceOut(BaseModel):
     source_name: str
     sha256: str
     size_bytes: int
+    mime_type: str | None = None
+    has_file: bool = False
+    parent_evidence_id: str | None = None
+    # Parser output (origin, sender, page count, document metadata, parse errors).
+    meta: dict[str, Any] = Field(default_factory=dict)
+    occurred_at: UtcDatetime | None = None
     created_at: UtcDatetime
+
+    @classmethod
+    def of(cls, evidence: Evidence) -> "EvidenceOut":
+        return cls(
+            id=evidence.id,
+            case_id=evidence.case_id,
+            kind=evidence.kind,
+            source_name=evidence.source_name,
+            sha256=evidence.sha256,
+            size_bytes=evidence.size_bytes,
+            mime_type=evidence.mime_type,
+            has_file=evidence.storage_path is not None,
+            parent_evidence_id=evidence.parent_evidence_id,
+            meta=evidence.meta_json,
+            occurred_at=evidence.occurred_at,
+            created_at=evidence.created_at,
+        )
+
+
+class EvidenceUploadOut(EvidenceOut):
+    duplicate: bool
+    # Items derived from the file (chat messages, OCR text).
+    derived_count: int
 
 
 class GraphNodeData(BaseModel):

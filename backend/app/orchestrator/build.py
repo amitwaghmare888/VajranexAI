@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from app.core.config import Settings
 from app.decide.service import DecisionService
 from app.infra.llm import LlmClient
+from app.infra.storage import EvidenceStore
 from app.orchestrator.nodes import (
     agents_node,
     classify_stage,
@@ -12,7 +13,7 @@ from app.orchestrator.nodes import (
     kg_write_node,
     predict_next_stage,
 )
-from app.orchestrator.pipeline import InvestigationPipeline, NodeSpec, ingest
+from app.orchestrator.pipeline import InvestigationPipeline, NodeSpec, ingest_node
 from app.orchestrator.report_node import narrative_follow_up, report_node
 
 
@@ -21,11 +22,17 @@ class PipelineDeps:
     settings: Settings
     llm: LlmClient
     decisions: DecisionService
+    # Evidence files; defaults to the store under `settings.upload_dir`.
+    store: EvidenceStore | None = None
 
 
 def build_pipeline(deps: PipelineDeps, *, node_timeout_seconds: float) -> InvestigationPipeline:
     nodes = [
-        NodeSpec("ingest", "Verifying evidence hashes", ingest),
+        NodeSpec(
+            "ingest",
+            "Verifying evidence hashes",
+            ingest_node(deps.store or EvidenceStore(deps.settings.upload_dir)),
+        ),
         NodeSpec("agents", "Analysing evidence", agents_node(deps.llm, deps.decisions)),
         NodeSpec("kg_write", "Writing the knowledge graph", kg_write_node(deps.settings)),
         NodeSpec("corroborate", "Corroborating claims", corroborate_node()),

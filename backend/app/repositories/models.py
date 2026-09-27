@@ -159,10 +159,24 @@ class Evidence(SQLModel, table=True):
     source_name: str = Field(max_length=255)
     sha256: str = Field(max_length=SHA256_HEX_LENGTH, index=True)
     storage_path: str | None = Field(default=None, max_length=512)
-    # Pasted text evidence is kept in the row; `sha256` is of its UTF-8 bytes. Files use
-    # `storage_path` instead (Sprint 2).
+    # Text is kept in the row: pasted text (`sha256` of its UTF-8 bytes), decoded text files and
+    # derived text (chat messages, OCR). Uploaded files also have `storage_path`, and their
+    # `sha256` is of the raw file bytes.
     content_text: str | None = Field(default=None, sa_type=Text)
     size_bytes: int = Field(default=0)
+    mime_type: str | None = Field(default=None, max_length=64)
+    # Derived evidence (a chat message, OCR text) points at the file it came from.
+    parent_evidence_id: str | None = Field(
+        default=None,
+        max_length=ID_LENGTH,
+        foreign_key="evidence.id",
+        ondelete="CASCADE",
+        index=True,
+    )
+    # Parser output: origin ("whatsapp", "ocr"), sender, page count, document metadata, errors.
+    meta_json: dict[str, Any] = _json(dict)
+    # When the evidence itself happened (message time, document date); null when unknown.
+    occurred_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     created_at: datetime = _timestamp()
 
 

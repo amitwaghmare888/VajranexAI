@@ -9,7 +9,11 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-EvidenceKind = Literal["text", "chat", "pdf", "url", "audio", "telecom_event", "transaction"]
+# `message` is one message split from a chat export (derived, linked to its parent file);
+# `image` is a screenshot or photo.
+EvidenceKind = Literal[
+    "text", "chat", "message", "pdf", "image", "url", "audio", "telecom_event", "transaction"
+]
 EntityType = Literal[
     "Person",
     "Phone",
@@ -76,6 +80,9 @@ class EvidenceItem(_Contract):
     source_name: str
     storage_path: str | None = None
     text: str | None = None
+    parent_id: str | None = None
+    # How derived evidence was made ("whatsapp", "ocr"), from the evidence metadata.
+    origin: str | None = None
 
 
 class Entity(_Contract):

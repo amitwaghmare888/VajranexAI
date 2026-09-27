@@ -154,8 +154,8 @@ class TextAgent:
                     artifact_id=artifact.id,
                 )
             )
-            if pattern.stage:
-                found.hint(pattern.stage, confidence, pattern.reason, artifact.id, "pattern_rules")
+            for stage in scam_patterns.stages_of(pattern):
+                found.hint(stage, confidence, pattern.reason, artifact.id, "pattern_rules")
         company = scam_patterns.company_mention(text)
         if company:
             name = company[0]

@@ -30,8 +30,10 @@ class StageConfig(BaseModel):
     reached_threshold: float
     hint_weight: float
     claim_weights: dict[ClaimStatus, float]
+    max_confidence: float = Field(gt=0, le=1)
     lambda_: float
     top_k: int
+    max_probability: float = Field(gt=0, le=1)
     prior: dict[StageId, dict[StageId, float]]
     boosts: list[Boost]
 
@@ -51,8 +53,10 @@ def load_config(path: Path = CONFIG_FILE) -> StageConfig:
         reached_threshold=classification["reached_threshold"],
         hint_weight=classification["hint_weight"],
         claim_weights=classification["claim_weights"],
+        max_confidence=classification["max_confidence"],
         lambda_=prediction["lambda"],
         top_k=prediction["top_k"],
+        max_probability=prediction["max_probability"],
         prior=prediction["prior"],
         boosts=prediction["boosts"],
     )
@@ -65,15 +69,20 @@ class StagedClaim(BaseModel):
     status: ClaimStatus
     confidence: float
     artifact_ids: list[str]
+    statement: str = ""
 
 
 def classify(
     hints: Sequence[StageHint], claims: Sequence[StagedClaim], config: StageConfig | None = None
 ) -> StageAssessment:
-    """Score every stage, mark reached ones, and pick the latest reached in lifecycle order."""
+    """Score every stage, mark every reached one, and pick the latest reached in lifecycle order.
+
+    Stage confidences are capped at `max_confidence`; `reasons` lists what contributed.
+    """
     config = config or load_config()
     scores: dict[str, float] = {}
     evidence: dict[str, list[str]] = {}
+    reasons: dict[str, list[str]] = {}
     # A claim subsumes the hints it was built from: a hint whose artifacts all support a claim
     # of the same stage is not counted a second time.
     claimed: dict[str, set[str]] = {}
@@ -84,20 +93,27 @@ def classify(
             continue
         scores[hint.stage] = scores.get(hint.stage, 0.0) + config.hint_weight * hint.confidence
         evidence.setdefault(hint.stage, []).extend(hint.artifact_ids)
+        reasons.setdefault(hint.stage, []).append(hint.reason)
     for claim in claims:
         weight = config.claim_weights[claim.status]
         scores[claim.stage] = scores.get(claim.stage, 0.0) + weight * claim.confidence
         evidence.setdefault(claim.stage, []).extend(claim.artifact_ids)
+        if claim.statement:
+            reasons.setdefault(claim.stage, []).append(
+                f"{claim.statement} ({claim.status.lower()} claim)"
+            )
     reached: list[StageId] = [
         stage.id for stage in STAGES if scores.get(stage.id, 0.0) >= config.reached_threshold
     ]
     current = reached[-1] if reached else None
+    capped = {k: round(min(config.max_confidence, v), 2) for k, v in scores.items()}
     return StageAssessment(
         current=current,
-        confidence=round(min(1.0, scores.get(current, 0.0)), 2) if current else 0.0,
+        confidence=capped[current] if current else 0.0,
         reached=reached,
-        scores={k: round(v, 2) for k, v in sorted(scores.items(), key=lambda kv: ORDER[kv[0]])},
+        scores=dict(sorted(capped.items(), key=lambda kv: ORDER[kv[0]])),
         evidence_per_stage={k: sorted(set(v)) for k, v in evidence.items()},
+        reasons={k: list(dict.fromkeys(v)) for k, v in reasons.items()},
     )
 
 
@@ -106,12 +122,19 @@ def predict_next(
     features: dict[str, float],
     claim_templates: set[str],
     config: StageConfig | None = None,
+    reached: Sequence[str] = (),
 ) -> list[StagePrediction]:
-    """Top-k likely next stages from the prior row of `current`, adjusted by boosts."""
+    """Top-k likely next stages from the prior row of `current`, adjusted by boosts.
+
+    Stages in `reached` are left out (they are not "next"); the rest is renormalised and each
+    probability is capped at `max_probability`.
+    """
     config = config or load_config()
     if current is None or current not in config.prior:
         return []
-    row = dict(config.prior[current])
+    row = {s: p for s, p in config.prior[current].items() if s not in reached}
+    if not row:
+        return []
     reasons: dict[str, list[str]] = {
         stage: [f"Typical after {stage_name(current)} (prior {p:.2f})"] for stage, p in row.items()
     }
@@ -125,6 +148,10 @@ def predict_next(
     total = sum(row.values())
     ranked = sorted(row.items(), key=lambda kv: (-kv[1], ORDER[kv[0]]))[: config.top_k]
     return [
-        StagePrediction(stage=stage, probability=round(p / total, 2), because=reasons[stage])
+        StagePrediction(
+            stage=stage,
+            probability=round(min(config.max_probability, p / total), 2),
+            because=reasons[stage],
+        )
         for stage, p in ranked
     ]

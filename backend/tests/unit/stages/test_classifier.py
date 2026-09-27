@@ -50,8 +50,34 @@ def test_a_confirmed_claim_reaches_its_stage() -> None:
     )
 
     assert assessment.current == "S7_FINANCIAL_EXPLOITATION"
-    assert assessment.scores["S7_FINANCIAL_EXPLOITATION"] == 1.26
-    assert assessment.confidence == 1.0
+    # 0.6 * 0.5 + 1.0 * 0.96 = 1.26, capped at 0.95 so a sum never reads as certainty.
+    assert assessment.scores["S7_FINANCIAL_EXPLOITATION"] == 0.95
+    assert assessment.confidence == 0.95
+
+
+def test_every_reached_stage_is_returned_with_its_reasons() -> None:
+    fee = StageHint(
+        stage="S2_SOCIAL_ENGINEERING",
+        confidence=0.9,
+        reason="Legitimate employers never charge a registration fee.",
+        artifact_ids=["fee"],
+    )
+    claim = StagedClaim(
+        stage="S7_FINANCIAL_EXPLOITATION",
+        status="CONFIRMED",
+        confidence=0.97,
+        artifact_ids=["fee"],
+        statement="Message requests a payment or fee",
+    )
+
+    assessment = classify([fee], [claim])
+
+    assert assessment.reached == ["S2_SOCIAL_ENGINEERING", "S7_FINANCIAL_EXPLOITATION"]
+    assert assessment.current == "S7_FINANCIAL_EXPLOITATION"
+    assert assessment.reasons == {
+        "S2_SOCIAL_ENGINEERING": ["Legitimate employers never charge a registration fee."],
+        "S7_FINANCIAL_EXPLOITATION": ["Message requests a payment or fee (confirmed claim)"],
+    }
 
 
 def test_no_stage_reached() -> None:
@@ -83,6 +109,21 @@ def test_sim_events_and_credential_harvest_predict_account_takeover() -> None:
     assert predictions[0].stage == "S6_ACCOUNT_TAKEOVER"
     # S6: 0.55 * 1.5 * 1.3 = 1.0725 of a total 1.5225.
     assert predictions[0].probability == 0.7
+
+
+def test_reached_stages_are_not_predicted_and_probabilities_are_capped() -> None:
+    predictions = predict_next(
+        "S6_ACCOUNT_TAKEOVER",
+        {},
+        set(),
+        reached=["S6_ACCOUNT_TAKEOVER", "S7_FINANCIAL_EXPLOITATION"],
+    )
+
+    # Row without S7: S8 0.60, S4 0.05; S8 = 0.60 / 0.65 = 0.92, shown as at most 0.90.
+    assert [(p.stage, p.probability) for p in predictions] == [
+        ("S8_MONEY_MOVEMENT", 0.9),
+        ("S4_CREDENTIAL_HARVEST", 0.08),
+    ]
 
 
 def test_no_prediction_without_a_current_stage() -> None:

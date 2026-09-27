@@ -162,6 +162,7 @@ function Overview({
             <LifecycleTrack
               current={report.current_stage?.id}
               reached={report.reached_stages ?? []}
+              stages={report.stages ?? []}
             />
             <p className="mt-4 border-t pt-3 text-[13px] text-muted-foreground">
               {report.current_stage ? (

@@ -117,6 +117,8 @@ class StageAssessment(_Contract):
     reached: list[StageId]
     scores: dict[str, float]
     evidence_per_stage: dict[str, list[str]]
+    # Human-readable contributions per stage (hint reasons and claim statements).
+    reasons: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class StagePrediction(_Contract):
@@ -150,6 +152,9 @@ class ReportStage(_Contract):
     name: str
     confidence: float
     artifact_ids: list[str]
+    reached: bool = True
+    # What contributed to this stage (hint reasons, claim statements), for the UI tooltip.
+    reasons: list[str] = Field(default_factory=list)
 
 
 class ReportPrediction(_Contract):
@@ -177,6 +182,8 @@ class CaseReport(_Contract):
     risk_rationale: list[str]
     current_stage: ReportStage | None
     reached_stages: list[StageId] = Field(default_factory=list)
+    # Every stage with any evidence, in lifecycle order (reached or not), with its reasons.
+    stages: list[ReportStage] = Field(default_factory=list)
     predicted_next: list[ReportPrediction]
     claims: list[ReportClaim]
     identifiers: list[ReportIdentifier]

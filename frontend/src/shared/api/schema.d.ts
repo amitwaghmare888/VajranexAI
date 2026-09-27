@@ -480,6 +480,8 @@ export interface components {
         | 'S7_FINANCIAL_EXPLOITATION'
         | 'S8_MONEY_MOVEMENT'
       )[]
+      /** Stages */
+      stages?: components['schemas']['ReportStage'][]
       /** Predicted Next */
       predicted_next: components['schemas']['ReportPrediction'][]
       /** Claims */
@@ -748,6 +750,13 @@ export interface components {
       confidence: number
       /** Artifact Ids */
       artifact_ids: string[]
+      /**
+       * Reached
+       * @default true
+       */
+      reached: boolean
+      /** Reasons */
+      reasons?: string[]
     }
     /** ReportSupport */
     ReportSupport: {

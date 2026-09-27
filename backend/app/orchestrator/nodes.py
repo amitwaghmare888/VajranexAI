@@ -191,6 +191,7 @@ async def classify_stage(session: Session, state: RunState, prov: Provenance) ->
             status=draft.status,
             confidence=draft.confidence,
             artifact_ids=[support.artifact_id for support in draft.supports],
+            statement=draft.statement,
         )
         for _, draft in state.extras.get("claims", [])
         if draft.stage
@@ -212,7 +213,10 @@ async def predict_next_stage(session: Session, state: RunState, prov: Provenance
     assessment: StageAssessment = state.extras["stage"]
     templates = {draft.template_id for _, draft in state.extras.get("claims", [])}
     predictions = predict_next(
-        assessment.current, state.extras.get("graph_features", {}), templates
+        assessment.current,
+        state.extras.get("graph_features", {}),
+        templates,
+        reached=assessment.reached,
     )
     tool_run = prov.start("next_stage_predictor", STAGES_VERSION)
     prov.artifact(

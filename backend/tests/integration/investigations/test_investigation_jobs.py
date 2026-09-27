@@ -28,7 +28,7 @@ class FakePipeline:
         await asyncio.sleep(self.delay)
         if self.fail:
             raise RuntimeError("boom")
-        await emit("ingest", "succeeded", "Verified 1 evidence item")
+        await emit("ingest", "succeeded", "Verified 1 evidence item", duration_ms=1234)
         return {"risk_level": "HIGH"}
 
 
@@ -90,6 +90,10 @@ def test_run_is_queued_executed_and_its_events_replayed(
         ("run", "succeeded"),
     ]
     assert [e["seq"] for e in events] == [1, 2, 3, 4]
+    # Durations are explicit milliseconds on final events; timestamps always carry UTC.
+    assert [e["duration_ms"] for e in events[:3]] == [None, None, 1234]
+    assert isinstance(events[3]["duration_ms"], int)
+    assert all(e["created_at"].endswith(("Z", "+00:00")) for e in events)
     assert [e["seq"] for e in _sse(api, run_id, last_id=2)] == [3, 4]
     assert [r["id"] for r in api.get(f"/api/v1/cases/{case_id}/investigations").json()] == [run_id]
 

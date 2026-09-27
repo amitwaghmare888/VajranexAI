@@ -91,9 +91,17 @@ class InvestigationRepository:
         self._session.flush()
 
     def add_event(
-        self, run: InvestigationRun, *, node: str, status: str, message: str
+        self,
+        run: InvestigationRun,
+        *,
+        node: str,
+        status: str,
+        message: str,
+        duration_ms: int | None = None,
     ) -> InvestigationEvent:
-        """Append the next event of a run (`seq` counts from 1) and track its current node."""
+        """Append the next event of a run (`seq` counts from 1) and track its current node.
+
+        `duration_ms` is set on a node's (or the run's) final event."""
         last = self._session.exec(
             select(func.max(InvestigationEvent.seq)).where(InvestigationEvent.run_id == run.id)
         ).one()
@@ -103,6 +111,7 @@ class InvestigationRepository:
             node=node,
             status=status,
             message=message[:MESSAGE_MAX_LENGTH],
+            duration_ms=duration_ms,
         )
         if node != "run" and status == "started":
             run.current_node = node

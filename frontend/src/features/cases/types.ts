@@ -20,6 +20,7 @@ export const investigationEventSchema = z.object({
   node: z.string(),
   status: z.enum(['started', 'succeeded', 'failed', 'skipped', 'info']),
   message: z.string(),
+  duration_ms: z.number().nullish(),
   created_at: z.string(),
 })
 

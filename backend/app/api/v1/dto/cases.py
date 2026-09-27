@@ -1,10 +1,10 @@
 """Request and response bodies for `/api/v1/cases` and case evidence."""
 
-from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.api.v1.dto.common import UtcDatetime
 from app.core.schemas import Severity, StageId
 from app.repositories.models import CASE_DESCRIPTION_MAX_LENGTH, CASE_TITLE_MAX_LENGTH
 from app.services.case_service import CaseSummary
@@ -41,8 +41,8 @@ class CaseOut(BaseModel):
     title: str
     description: str | None
     status: str
-    created_at: datetime
-    updated_at: datetime
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
     risk_level: Severity | None
     current_stage: StageId | None
     current_stage_confidence: float | None
@@ -87,7 +87,7 @@ class EvidenceOut(BaseModel):
     source_name: str
     sha256: str
     size_bytes: int
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 class GraphNodeData(BaseModel):

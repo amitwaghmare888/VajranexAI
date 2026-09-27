@@ -6,6 +6,7 @@ and runs left queued or running by a crash are marked failed at the next startup
 """
 
 import asyncio
+import time
 from collections import defaultdict
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -127,22 +128,26 @@ class InvestigationWorker:
             repo.set_status(run, "running")
             session.commit()
 
-            async def emit(node: str, status: EventStatus, message: str) -> None:
-                self._emit(run_id, node, status, message)
+            async def emit(
+                node: str, status: EventStatus, message: str, *, duration_ms: int | None = None
+            ) -> None:
+                self._emit(run_id, node, status, message, duration_ms)
 
             await emit(RUN_NODE, "started", "Investigation started")
+            started = time.monotonic()
             try:
                 async with asyncio.timeout(self._run_timeout):
                     report = await self._pipeline.run(session, request, emit)
             except TimeoutError:
                 session.rollback()
-                self._finish(run_id, "failed", f"Timed out after {self._run_timeout:.0f} s", None)
+                message = f"Timed out after {self._run_timeout:.0f} s"
+                self._finish(run_id, "failed", message, None, started)
             except Exception as exc:
                 session.rollback()
                 logger.exception("investigation_failed", run_id=run_id)
-                self._finish(run_id, "failed", f"Failed ({type(exc).__name__})", None)
+                self._finish(run_id, "failed", f"Failed ({type(exc).__name__})", None, started)
             else:
-                self._finish(run_id, "succeeded", "Investigation complete", report)
+                self._finish(run_id, "succeeded", "Investigation complete", report, started)
 
     def _finish(
         self,
@@ -150,6 +155,7 @@ class InvestigationWorker:
         status: Literal["succeeded", "failed"],
         message: str,
         report: dict[str, Any] | None,
+        started: float,
     ) -> None:
         with Session(self._engine) as session:
             repo = InvestigationRepository(session)
@@ -159,16 +165,26 @@ class InvestigationWorker:
             error = None if status == "succeeded" else message
             repo.set_status(run, status, error=error, report=report)
             session.commit()
-        self._emit(run_id, RUN_NODE, status, message)
+        duration_ms = round((time.monotonic() - started) * 1000)
+        self._emit(run_id, RUN_NODE, status, message, duration_ms)
 
-    def _emit(self, run_id: str, node: str, status: EventStatus, message: str) -> None:
+    def _emit(
+        self,
+        run_id: str,
+        node: str,
+        status: EventStatus,
+        message: str,
+        duration_ms: int | None = None,
+    ) -> None:
         """Persist the event in its own transaction, then hand it to live subscribers."""
         with Session(self._engine, expire_on_commit=False) as session:
             repo = InvestigationRepository(session)
             run = repo.get_any(run_id)
             if run is None:
                 return
-            event = repo.add_event(run, node=node, status=status, message=message)
+            event = repo.add_event(
+                run, node=node, status=status, message=message, duration_ms=duration_ms
+            )
             session.commit()
         for queue in self._subscribers.get(run_id, ()):
             queue.put_nowait(event)

@@ -1,8 +1,8 @@
 """Response bodies for `/api/v1/workspace`."""
 
-from datetime import datetime
-
 from pydantic import BaseModel
+
+from app.api.v1.dto.common import UtcDatetime
 
 
 class AuditEntryOut(BaseModel):
@@ -14,4 +14,4 @@ class AuditEntryOut(BaseModel):
     target_id: str | None
     actor_user_id: str | None
     ip: str | None
-    created_at: datetime
+    created_at: UtcDatetime

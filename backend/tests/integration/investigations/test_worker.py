@@ -106,9 +106,11 @@ async def test_a_node_past_its_deadline_fails_with_a_timeout_event(engine: Engin
         [NodeSpec("agents", "Analysing", slow)], node_timeout_seconds=0.05
     )
     events: list[tuple[str, str, str]] = []
+    durations: list[int | None] = []
 
-    async def emit(node: str, status: str, message: str) -> None:
+    async def emit(node: str, status: str, message: str, *, duration_ms: int | None = None) -> None:
         events.append((node, status, message))
+        durations.append(duration_ms)
 
     with Session(engine) as session, pytest.raises(TimeoutError):
         await pipeline.run(session, RunRequest("ws", "case", "run"), emit)  # type: ignore[arg-type]
@@ -117,3 +119,6 @@ async def test_a_node_past_its_deadline_fails_with_a_timeout_event(engine: Engin
         ("agents", "started", "Analysing"),
         ("agents", "failed", "Timed out after 0 s"),
     ]
+    assert durations[0] is None
+    assert durations[1] is not None
+    assert 40 <= durations[1] < 5000

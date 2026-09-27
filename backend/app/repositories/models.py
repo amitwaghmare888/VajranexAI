@@ -200,6 +200,9 @@ class InvestigationEvent(SQLModel, table=True):
     node: str = Field(max_length=32)
     status: str = Field(max_length=16)
     message: str = Field(max_length=500)
+    # How long the node (or the whole run) took, on its final event only. Measured with a
+    # monotonic clock; the UI never derives durations from timestamps.
+    duration_ms: int | None = None
     created_at: datetime = _timestamp()
 
 

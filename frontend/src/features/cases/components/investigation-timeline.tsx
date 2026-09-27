@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, CircleDashed, LoaderCircle } from 'lucide-react'
 
+import { formatDuration } from '@/shared/lib/format-duration'
 import { cn } from '@/shared/lib/utils'
 
 import type { InvestigationEvent, InvestigationRun } from '../types'
@@ -20,7 +21,7 @@ type NodeState = 'pending' | 'running' | 'done' | 'failed'
 interface NodeView {
   state: NodeState
   message: string | undefined
-  seconds: number | undefined
+  durationMs: number | undefined
 }
 
 function viewOf(events: InvestigationEvent[], node: string): NodeView {
@@ -34,11 +35,10 @@ function viewOf(events: InvestigationEvent[], node: string): NodeView {
       : last.status === 'failed'
         ? 'failed'
         : 'running'
-  const seconds =
-    started && last && last !== started
-      ? (Date.parse(last.created_at) - Date.parse(started.created_at)) / 1000
-      : undefined
-  return { state, message: last && last !== started ? last.message : undefined, seconds }
+  // The backend measures each node (duration_ms on its final event); timestamps are never
+  // subtracted here.
+  const durationMs = last && last !== started ? (last.duration_ms ?? undefined) : undefined
+  return { state, message: last && last !== started ? last.message : undefined, durationMs }
 }
 
 const ICON: Record<NodeState, typeof CircleCheck> = {
@@ -82,9 +82,9 @@ export function InvestigationTimeline({
               <div className="min-w-0 flex-1">
                 <p className="flex justify-between gap-2">
                   <span>{node.label}</span>
-                  {view.seconds !== undefined && (
+                  {view.durationMs !== undefined && (
                     <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                      {view.seconds.toFixed(1)}s
+                      {formatDuration(view.durationMs)}
                     </span>
                   )}
                 </p>
@@ -101,7 +101,9 @@ export function InvestigationTimeline({
       </ol>
       <p className="mt-3 font-mono text-xs text-muted-foreground">
         {final
-          ? final.message
+          ? final.duration_ms != null
+            ? `${final.message} in ${formatDuration(final.duration_ms)}`
+            : final.message
           : run.status === 'queued'
             ? 'Queued, waiting for a free worker'
             : 'Running…'}

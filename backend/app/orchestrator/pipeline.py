@@ -8,6 +8,7 @@ slow external call, because SQLite allows one writer at a time and two runs shar
 """
 
 import asyncio
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -64,22 +65,35 @@ class InvestigationPipeline:
         provenance = Provenance(session, request)
         for node in self._nodes:
             await emit(node.name, "started", node.label)
+            started = time.monotonic()
             try:
                 async with asyncio.timeout(self._node_timeout):
                     message = await node.run(session, state, provenance)
                 session.commit()
             except TimeoutError:
                 session.rollback()
-                await emit(node.name, "failed", f"Timed out after {self._node_timeout:.0f} s")
+                await emit(
+                    node.name,
+                    "failed",
+                    f"Timed out after {self._node_timeout:.0f} s",
+                    duration_ms=elapsed_ms(started),
+                )
                 raise
             except Exception as exc:
                 session.rollback()
                 logger.exception("pipeline_node_failed", node=node.name, run_id=request.run_id)
-                await emit(node.name, "failed", _failure_message(exc))
+                await emit(
+                    node.name, "failed", _failure_message(exc), duration_ms=elapsed_ms(started)
+                )
                 raise
-            await emit(node.name, "succeeded", message)
+            await emit(node.name, "succeeded", message, duration_ms=elapsed_ms(started))
         report: dict[str, Any] = state.extras.get("report", {})
         return report
+
+
+def elapsed_ms(started: float) -> int:
+    """Milliseconds since `started` (a `time.monotonic()` reading)."""
+    return round((time.monotonic() - started) * 1000)
 
 
 def _failure_message(exc: Exception) -> str:

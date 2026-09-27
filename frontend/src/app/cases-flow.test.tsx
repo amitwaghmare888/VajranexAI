@@ -37,6 +37,7 @@ const REPORT: CaseReport = {
     name: 'Social engineering',
     confidence: 0.93,
     artifact_ids: [],
+    reached: true,
   },
   reached_stages: ['S1_INITIAL_CONTACT', 'S2_SOCIAL_ENGINEERING'],
   predicted_next: [

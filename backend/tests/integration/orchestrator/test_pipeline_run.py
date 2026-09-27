@@ -78,7 +78,10 @@ async def test_rerun_keeps_the_graph_and_gives_the_new_run_its_own_claims(engine
         repo = ClaimRepository(session)
         first_claims = repo.list_for_run(first.workspace_id, first.run_id)
         second_claims = repo.list_for_run(second.workspace_id, second.run_id)
-        assert [c.statement for c in first_claims] == [c.statement for c in second_claims]
+        # Claims of equal confidence are ordered by random id, so compare as sorted lists.
+        assert sorted(c.statement for c in first_claims) == sorted(
+            c.statement for c in second_claims
+        )
         assert session.exec(select(func.count()).select_from(ClaimSupport)).one() > 0
 
 

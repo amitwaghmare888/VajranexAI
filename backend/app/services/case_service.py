@@ -2,12 +2,14 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from sqlmodel import Session
 
 from app.core.errors import NotFound, ValidationFailed
 from app.core.hashing import sha256_bytes
 from app.core.schemas import EvidenceKind
+from app.kg.sqlite_store import SqliteGraphStore
 from app.repositories.audit_log import AuditLogRepository
 from app.repositories.base import DEFAULT_PAGE_SIZE, Page
 from app.repositories.cases import CaseRepository
@@ -109,6 +111,12 @@ class CaseService:
         """Evidence of a case in upload order. Raises `NotFound` for unknown or foreign cases."""
         self.get(workspace_id, case_id)
         return self._evidence.list_for_case(workspace_id, case_id)
+
+    def graph(self, workspace_id: str, case_id: str) -> dict[str, Any]:
+        """Cytoscape JSON of the case's knowledge graph. Raises `NotFound` like `get`."""
+        self.get(workspace_id, case_id)
+        # ponytail: always the SQLite store; read through create_graph_store once Neo4j exists.
+        return SqliteGraphStore(self._session).case_subgraph(workspace_id, case_id)
 
     def _record(
         self,

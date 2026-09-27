@@ -89,6 +89,11 @@ class Settings(BaseSettings):
     laya_revision: str = "e4e9ddf21a7b1903b7acffd8814ad4307bf63a67"
     laya_device: Literal["cpu", "cuda"] = "cpu"
 
+    # Knowledge graph store. `sqlite` keeps nodes and edges in the provenance database (default,
+    # no extra service); `neo4j` is a stub for Sprint 3. `networkx` is accepted as an alias of
+    # `sqlite` (the skill's in-process fallback).
+    graph_backend: Literal["sqlite", "neo4j", "networkx"] = "sqlite"
+
     # Background investigations (reliability-jobs skill): runs in parallel, whole-run deadline,
     # and per-node deadline (a node may make one LLM call with one retry).
     investigation_concurrency: int = Field(default=2, ge=1, le=8)

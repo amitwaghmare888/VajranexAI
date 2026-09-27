@@ -108,3 +108,11 @@ def test_writes_need_the_csrf_token(api: ApiClient, make_user: UserFactory) -> N
 
     assert response.status_code == 403
     assert response.json()["code"] == "csrf_failed"
+
+
+def test_graph_of_a_case_before_any_run_is_empty(api: ApiClient, make_user: UserFactory) -> None:
+    _signed_in(api, make_user)
+    case_id = api.post("/api/v1/cases", {"title": "Case"}).json()["id"]
+
+    assert api.get(f"/api/v1/cases/{case_id}/graph").json() == {"nodes": [], "edges": []}
+    assert api.get("/api/v1/cases/unknown/graph").status_code == 404

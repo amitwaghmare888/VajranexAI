@@ -68,7 +68,7 @@ def create_app(
             engine,
             pipeline
             or build_pipeline(
-                PipelineDeps(llm=llm, decisions=decisions),
+                PipelineDeps(settings=settings, llm=llm, decisions=decisions),
                 node_timeout_seconds=settings.investigation_node_timeout_seconds,
             ),
             concurrency=settings.investigation_concurrency,

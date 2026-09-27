@@ -88,3 +88,32 @@ class EvidenceOut(BaseModel):
     sha256: str
     size_bytes: int
     created_at: datetime
+
+
+class GraphNodeData(BaseModel):
+    id: str
+    label: str
+    type: str
+    value: str
+    case_count: int
+
+
+class GraphEdgeData(BaseModel):
+    id: str
+    source: str
+    target: str
+    label: str
+    artifact_id: str | None
+
+
+class GraphNodeOut(BaseModel):
+    data: GraphNodeData
+
+
+class GraphEdgeOut(BaseModel):
+    data: GraphEdgeData
+
+
+class CaseGraphOut(BaseModel):
+    nodes: list[GraphNodeOut]
+    edges: list[GraphEdgeOut]

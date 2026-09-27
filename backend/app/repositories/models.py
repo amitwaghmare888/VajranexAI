@@ -10,7 +10,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from sqlalchemy import JSON, Column, DateTime, Text
+from sqlalchemy import JSON, Column, DateTime, Text, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 # Deterministic constraint names so SQLite batch migrations and Postgres agree.
@@ -346,3 +346,45 @@ class LlmCacheEntry(SQLModel, table=True):
     namespace: str = Field(max_length=CACHE_NAMESPACE_MAX_LENGTH, index=True)
     value: dict[str, Any] = _json(dict)
     created_at: datetime = _timestamp()
+
+
+KG_KEY_MAX_LENGTH = 600
+KG_VALUE_MAX_LENGTH = 512
+
+
+class KgNode(SQLModel, table=True):
+    """A knowledge-graph node. `key` is "<type>:<normalised value>", unique per workspace, so the
+    same phone or domain in two cases is one node (that is how cross-case reuse is found)."""
+
+    __tablename__ = "kg_nodes"
+    __table_args__ = (UniqueConstraint("workspace_id", "key"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    workspace_id: str = _workspace_id()
+    key: str = Field(max_length=KG_KEY_MAX_LENGTH, index=True)
+    type: str = Field(max_length=32)
+    value: str = Field(max_length=KG_VALUE_MAX_LENGTH)
+    label: str = Field(max_length=200)
+    created_at: datetime = _timestamp()
+
+
+class KgEdge(SQLModel, table=True):
+    """A relationship observed in one case. Re-running a case updates the edge (MERGE), never
+    duplicates it; `artifact_id` points at the evidence behind it."""
+
+    __tablename__ = "kg_edges"
+    __table_args__ = (UniqueConstraint("workspace_id", "src_key", "rel", "dst_key", "case_id"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    workspace_id: str = _workspace_id()
+    case_id: str = Field(
+        max_length=ID_LENGTH, foreign_key="cases.id", ondelete="CASCADE", index=True
+    )
+    src_key: str = Field(max_length=KG_KEY_MAX_LENGTH, index=True)
+    rel: str = Field(max_length=32)
+    dst_key: str = Field(max_length=KG_KEY_MAX_LENGTH, index=True)
+    artifact_id: str | None = Field(
+        default=None, max_length=ID_LENGTH, foreign_key="artifacts.id", ondelete="SET NULL"
+    )
+    agent: str | None = Field(default=None, max_length=64)
+    updated_at: datetime = _timestamp()

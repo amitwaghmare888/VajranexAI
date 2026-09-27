@@ -2,6 +2,7 @@
 running investigations, workspace isolation."""
 
 import asyncio
+from typing import Any
 
 from fastapi import FastAPI
 from sqlmodel import Session
@@ -20,11 +21,21 @@ FEE = (
     "hr.globex@ybl within 24 hours. Contact HR on WhatsApp +91 98765 43210."
 )
 FOLLOW_UP = "Salary ke liye call karo +91 98765 43210, part-time job confirm hai."
+# An independent LLM span, so the payment request is CONFIRMED (lexical + llm).
+LLM_REPLY = {
+    "organizations": [],
+    "sender_roles": [],
+    "scam_indicators": [
+        {"indicator": "payment_request", "evidence_span": "registration fee of Rs 1999"}
+    ],
+}
 
 
-def _investigated(db: Session, workspace_id: str, text: str, title: str) -> RunRequest:
+def _investigated(
+    db: Session, workspace_id: str, text: str, title: str, llm: dict[str, Any] | None = None
+) -> RunRequest:
     request = seed_case(db, [text], workspace_id=workspace_id, title=title)
-    report = asyncio.run(run_pipeline(db, request))
+    report = asyncio.run(run_pipeline(db, request, llm))
     repo = InvestigationRepository(db)
     run = repo.get_any(request.run_id)
     assert run is not None
@@ -52,7 +63,7 @@ def test_summary_counts_the_workspace_and_compares_with_the_period_start(
     app.state.dashboard_cache = SummaryCache(ttl_seconds=0)
     user = make_user("asha@example.com")
     api.login("asha@example.com")
-    first = _investigated(db, user.workspace_id, FEE, "Fee request")
+    first = _investigated(db, user.workspace_id, FEE, "Fee request", LLM_REPLY)
     _investigated(db, user.workspace_id, FOLLOW_UP, "Follow-up call")
     waiting = seed_case(db, ["Pay now"], workspace_id=user.workspace_id, title="Queued")
     other = make_user("ravi@example.com")
@@ -64,7 +75,7 @@ def test_summary_counts_the_workspace_and_compares_with_the_period_start(
     # Everything was created inside the period, so every value started at zero.
     assert body["open_cases"] == {"value": 3, "previous": 0}
     assert body["high_risk_cases"] == {"value": 1, "previous": 0}
-    assert body["confirmed_claims"]["value"] >= 2
+    assert body["confirmed_claims"]["value"] >= 1
     assert body["confirmed_claims"]["previous"] == 0
     assert body["cross_case_links"] == {"value": 1, "previous": 0}
     assert body["cases_per_stage"]["S7_FINANCIAL_EXPLOITATION"] == 1

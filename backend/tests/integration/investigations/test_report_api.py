@@ -35,14 +35,14 @@ def test_investigation_produces_a_report_and_updates_the_case(
 
     assert run["status"] == "succeeded", run["error"]
     report = api.get(f"/api/v1/cases/{case_id}/report").json()
-    assert report["risk_level"] == "CRITICAL"
+    assert report["risk_level"] == "HIGH"  # keyword evidence only: INFERRED claims
     assert report["narrative_source"] == "template"
     assert any(c["statement"] == "Message requests a payment or fee" for c in report["claims"])
     assert all(c["support"] for c in report["claims"])
     assert {i["value"] for i in report["identifiers"]} >= {"+919876543210", "globex.hr@okaxis"}
     assert any("offline mode" in note for note in report["limitations"])
     case = api.get(f"/api/v1/cases/{case_id}").json()
-    assert case["risk_level"] == "CRITICAL"
+    assert case["risk_level"] == "HIGH"
     assert case["current_stage"] == report["current_stage"]["id"]
     assert [p["stage"] for p in case["predicted_next"]] == [
         p["id"] for p in report["predicted_next"]

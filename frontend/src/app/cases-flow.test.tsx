@@ -13,6 +13,7 @@ import { routes } from './routes'
 
 const CASE: CaseSummary = {
   id: 'case-0142-abcd',
+  reference: 'VX-2026-0142',
   title: 'Fake job offer via WhatsApp',
   description: null,
   status: 'open',
@@ -152,6 +153,7 @@ describe('Cases list', () => {
     expect(cells.getByText('High')).toBeInTheDocument()
     expect(cells.getByText('Social eng.')).toBeInTheDocument()
     expect(cells.getByText('0.47')).toBeInTheDocument()
+    expect(cells.getByText('VX-2026-0142')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled()
   })
 
@@ -242,6 +244,11 @@ describe('Case workspace', () => {
       screen.getByText('A payment identifier (UPI ID, account or amount) is present'),
     ).toBeInTheDocument()
     expect(screen.getByText('hr.technova@okaxis')).toBeInTheDocument()
+    // Reference in the header and the breadcrumb ("Cases / VX-2026-0142").
+    const crumbs = screen.getByRole('navigation', { name: 'breadcrumb' })
+    expect(within(crumbs).getByRole('link', { name: 'Cases' })).toHaveAttribute('href', '/cases')
+    expect(within(crumbs).getByText('VX-2026-0142')).toBeInTheDocument()
+    expect(screen.getAllByText('VX-2026-0142')).toHaveLength(2)
 
     const source = FakeEventSource.last
     if (!source) throw new Error('no event source')

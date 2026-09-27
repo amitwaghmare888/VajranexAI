@@ -1,10 +1,12 @@
 """Case intake API: create, list, get, pasted evidence, roles, CSRF, workspace isolation, audit."""
 
 import hashlib
+from datetime import UTC, datetime
 
 from sqlmodel import Session, select
 
-from app.repositories.models import AuditLogEntry, Evidence
+from app.repositories.cases import CaseRepository
+from app.repositories.models import AuditLogEntry, Case, Evidence
 from tests.integration.conftest import ApiClient, UserFactory
 
 MESSAGE = "Aapka KYC pending hai. Turant 9876543210 par call karo."
@@ -116,3 +118,23 @@ def test_graph_of_a_case_before_any_run_is_empty(api: ApiClient, make_user: User
 
     assert api.get(f"/api/v1/cases/{case_id}/graph").json() == {"nodes": [], "edges": []}
     assert api.get("/api/v1/cases/unknown/graph").status_code == 404
+
+
+def test_cases_get_sequential_references_per_workspace_and_year(
+    api: ApiClient, make_user: UserFactory, db: Session
+) -> None:
+    _signed_in(api, make_user)
+    year = datetime.now(UTC).year
+    refs = [api.post("/api/v1/cases", {"title": f"Case {i}"}).json()["reference"] for i in range(3)]
+    other = make_user("ravi@example.com")
+
+    assert refs == [f"VX-{year}-0001", f"VX-{year}-0002", f"VX-{year}-0003"]
+    # Another workspace numbers its own cases; an earlier year does not continue the count.
+    assert CaseRepository(db).next_reference(other.workspace_id, year) == f"VX-{year}-0001"
+    assert CaseRepository(db).next_reference(_workspace_of(db), year - 1) == f"VX-{year - 1}-0001"
+    listed = api.get("/api/v1/cases").json()["items"]
+    assert [c["reference"] for c in listed] == refs[::-1]
+
+
+def _workspace_of(db: Session) -> str:
+    return db.exec(select(Case.workspace_id)).first() or ""

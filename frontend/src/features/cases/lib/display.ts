@@ -20,11 +20,6 @@ export function defang(value: string): string {
   return value.replace(/^http/i, 'hxxp').replace(/\.(?=[^./]+(?:\/|$))/g, '[.]')
 }
 
-/** Short, stable case reference shown in mono (first 8 characters of the id). */
-export function caseRef(id: string): string {
-  return id.slice(0, 8).toUpperCase()
-}
-
 const DATE = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 const DATE_TIME = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',

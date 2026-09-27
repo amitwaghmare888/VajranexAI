@@ -27,9 +27,11 @@ export function useCases(cursor: string | null, limit = 20) {
   })
 }
 
+/** One case; idle while `caseId` is empty. */
 export function useCase(caseId: string) {
   return useQuery({
     queryKey: caseKeys.detail(caseId),
+    enabled: caseId !== '',
     queryFn: async ({ signal }) =>
       expectData(
         await apiClient.GET('/api/v1/cases/{case_id}', {

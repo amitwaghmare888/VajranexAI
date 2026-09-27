@@ -38,6 +38,7 @@ class PredictedStageOut(BaseModel):
 
 class CaseOut(BaseModel):
     id: str
+    reference: str
     title: str
     description: str | None
     status: str
@@ -55,6 +56,7 @@ class CaseOut(BaseModel):
         case = summary.case
         return cls(
             id=case.id,
+            reference=case.reference,
             title=case.title,
             description=case.description,
             status=case.status,

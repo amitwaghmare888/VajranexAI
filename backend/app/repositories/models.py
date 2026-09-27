@@ -120,14 +120,20 @@ CASE_TITLE_MAX_LENGTH = 200
 CASE_DESCRIPTION_MAX_LENGTH = 2000
 
 
+CASE_REFERENCE_MAX_LENGTH = 16
+
+
 class Case(SQLModel, table=True):
     """A case. The summary columns (risk to linked cases) are copied from the latest succeeded
     investigation run so the Cases list needs no joins; they are null before the first run."""
 
     __tablename__ = "cases"
+    __table_args__ = (UniqueConstraint("workspace_id", "reference"),)
 
     id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
     workspace_id: str = _workspace_id()
+    # Human reference "VX-<year>-<NNNN>", numbered per workspace and year.
+    reference: str = Field(max_length=CASE_REFERENCE_MAX_LENGTH)
     title: str = Field(max_length=CASE_TITLE_MAX_LENGTH)
     description: str | None = Field(default=None, sa_type=Text)
     status: str = Field(default="open", max_length=16)

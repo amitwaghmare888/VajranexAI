@@ -399,6 +399,8 @@ export interface components {
     CaseOut: {
       /** Id */
       id: string
+      /** Reference */
+      reference: string
       /** Title */
       title: string
       /** Description */

@@ -8,6 +8,8 @@ from app.core.errors import ValidationFailed
 from app.repositories.base import DEFAULT_PAGE_SIZE, Page, clamp_limit, get_scoped
 from app.repositories.models import Case, CaseStatus, Evidence, utcnow
 
+REFERENCE_PREFIX = "VX"
+
 
 class CaseRepository:
     def __init__(self, session: Session) -> None:
@@ -21,11 +23,35 @@ class CaseRepository:
         description: str | None = None,
         status: CaseStatus = "open",
     ) -> Case:
-        """Insert a new case and return it (flushed, not committed)."""
-        case = Case(workspace_id=workspace_id, title=title, description=description, status=status)
+        """Insert a new case with the workspace's next reference; return it (flushed).
+
+        The reference is unique per workspace (database constraint); SQLite serialises writers,
+        so two creates cannot read the same "latest" number.
+        """
+        now = utcnow()
+        case = Case(
+            workspace_id=workspace_id,
+            reference=self.next_reference(workspace_id, now.year),
+            title=title,
+            description=description,
+            status=status,
+            created_at=now,
+            updated_at=now,
+        )
         self._session.add(case)
         self._session.flush()
         return case
+
+    def next_reference(self, workspace_id: str, year: int) -> str:
+        """The reference one above the workspace's highest "VX-<year>-<NNNN>" for that year."""
+        prefix = f"{REFERENCE_PREFIX}-{year}-"
+        latest = self._session.exec(
+            select(func.max(Case.reference)).where(
+                Case.workspace_id == workspace_id, col(Case.reference).startswith(prefix)
+            )
+        ).one()
+        number = int(latest.removeprefix(prefix)) + 1 if latest else 1
+        return f"{prefix}{number:04d}"
 
     def get(self, workspace_id: str, case_id: str) -> Case | None:
         """Return the case, or None if it does not exist in this workspace."""

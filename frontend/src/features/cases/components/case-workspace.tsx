@@ -13,7 +13,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 import { useCase, useCaseReport, useCaseRuns, useStartInvestigation } from '../api'
 import { useInvestigationEvents } from '../hooks/use-investigation-events'
-import { caseRef, formatDate, toSeverity } from '../lib/display'
+import { formatDate, toSeverity } from '../lib/display'
 import type { CaseReport, InvestigationRun } from '../types'
 import { InvestigationTimeline } from './investigation-timeline'
 import { LifecycleTrack } from './lifecycle-track'
@@ -85,7 +85,7 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
         }
         meta={
           <span className="flex flex-wrap gap-x-2 text-[13px] text-muted-foreground">
-            <MonoText>{caseRef(item.id)}</MonoText>
+            <MonoText>{item.reference}</MonoText>
             <span>· Created {formatDate(item.created_at)}</span>
             <span>· {item.evidence_count} evidence item(s)</span>
           </span>

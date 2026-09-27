@@ -232,6 +232,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/dashboard/summary': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Dashboard Summary
+     * @description KPIs with their value at the start of the last 30 days, cases per current stage, the
+     *     most reused identifiers, recent cases and running investigations (cached for 10 s).
+     */
+    get: operations['dashboard_summary_api_v1_dashboard_summary_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/cases/{case_id}/investigations': {
     parameters: {
       query?: never
@@ -516,6 +537,32 @@ export interface components {
       /** Csrf Token */
       csrf_token: string
     }
+    /** DashboardSummaryOut */
+    DashboardSummaryOut: {
+      /** Period Days */
+      period_days: number
+      /**
+       * Generated At
+       * Format: date-time
+       */
+      generated_at: string
+      open_cases: components['schemas']['KpiOut']
+      high_risk_cases: components['schemas']['KpiOut']
+      confirmed_claims: components['schemas']['KpiOut']
+      cross_case_links: components['schemas']['KpiOut']
+      /** Total Cases */
+      total_cases: number
+      /** Cases Per Stage */
+      cases_per_stage: {
+        [key: string]: number
+      }
+      /** Reused Identifiers */
+      reused_identifiers: components['schemas']['ReusedIdentifierOut'][]
+      /** Recent Cases */
+      recent_cases: components['schemas']['RecentCaseOut'][]
+      /** Running */
+      running: components['schemas']['RunningInvestigationOut'][]
+    }
     /** EvidenceCreateIn */
     EvidenceCreateIn: {
       /**
@@ -617,6 +664,16 @@ export interface components {
       finished_at: string | null
     }
     /**
+     * KpiOut
+     * @description `value` now and `previous` as of the start of the period.
+     */
+    KpiOut: {
+      /** Value */
+      value: number
+      /** Previous */
+      previous: number
+    }
+    /**
      * LoginRequest
      * @description Credentials. The upper bound stops oversized inputs reaching the password hasher.
      */
@@ -646,6 +703,37 @@ export interface components {
         | 'S8_MONEY_MOVEMENT'
       /** Probability */
       probability: number
+    }
+    /** RecentCaseOut */
+    RecentCaseOut: {
+      /** Id */
+      id: string
+      /** Reference */
+      reference: string
+      /** Title */
+      title: string
+      /** Risk Level */
+      risk_level: ('LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL') | null
+      /** Current Stage */
+      current_stage:
+        | (
+            | 'S1_INITIAL_CONTACT'
+            | 'S2_SOCIAL_ENGINEERING'
+            | 'S3_PHISHING_DELIVERY'
+            | 'S4_CREDENTIAL_HARVEST'
+            | 'S5_IMPERSONATION'
+            | 'S6_ACCOUNT_TAKEOVER'
+            | 'S7_FINANCIAL_EXPLOITATION'
+            | 'S8_MONEY_MOVEMENT'
+          )
+        | null
+      /** Evidence Count */
+      evidence_count: number
+      /**
+       * Last Activity
+       * Format: date-time
+       */
+      last_activity: string
     }
     /** ReportClaim */
     ReportClaim: {
@@ -770,6 +858,34 @@ export interface components {
       family: string
       /** Excerpt */
       excerpt: string | null
+    }
+    /** ReusedIdentifierOut */
+    ReusedIdentifierOut: {
+      /** Type */
+      type: string
+      /** Safe Value */
+      safe_value: string
+      /** Case Count */
+      case_count: number
+      /** Case Ids */
+      case_ids: string[]
+    }
+    /** RunningInvestigationOut */
+    RunningInvestigationOut: {
+      /** Run Id */
+      run_id: string
+      /** Case Id */
+      case_id: string
+      /** Reference */
+      reference: string
+      /** Title */
+      title: string
+      /** Status */
+      status: string
+      /** Current Node */
+      current_node: string | null
+      /** Started At */
+      started_at: string | null
     }
     /**
      * SessionOut
@@ -1188,6 +1304,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  dashboard_summary_api_v1_dashboard_summary_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DashboardSummaryOut']
         }
       }
     }

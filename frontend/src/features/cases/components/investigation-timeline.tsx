@@ -3,18 +3,8 @@ import { CircleAlert, CircleCheck, CircleDashed, LoaderCircle } from 'lucide-rea
 import { formatDuration } from '@/shared/lib/format-duration'
 import { cn } from '@/shared/lib/utils'
 
+import { PIPELINE_NODES } from '../lib/pipeline'
 import type { InvestigationEvent, InvestigationRun } from '../types'
-
-/** Pipeline nodes in order (backend app/orchestrator/build.py) with timeline labels. */
-const PIPELINE_NODES: { id: string; label: string }[] = [
-  { id: 'ingest', label: 'Evidence verified' },
-  { id: 'agents', label: 'Specialist agents' },
-  { id: 'kg_write', label: 'Knowledge graph' },
-  { id: 'corroborate', label: 'Corroboration' },
-  { id: 'classify_stage', label: 'Stage classified' },
-  { id: 'predict_next', label: 'Next stage predicted' },
-  { id: 'build_report', label: 'Report ready' },
-]
 
 type NodeState = 'pending' | 'running' | 'done' | 'failed'
 

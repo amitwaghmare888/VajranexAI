@@ -28,9 +28,13 @@ from app.infra.llm_probe import LlmGatewayProbe
 from app.infra.rate_limit import SlidingWindowRateLimiter
 from app.orchestrator.build import PipelineDeps, build_pipeline
 from app.orchestrator.contracts import Pipeline
+from app.services.dashboard_service import SummaryCache
 from app.services.investigation_worker import InvestigationWorker
 
 logger = structlog.get_logger(__name__)
+
+# The dashboard polls; a summary may be this old.
+DASHBOARD_CACHE_SECONDS = 10.0
 
 
 def create_app(
@@ -98,6 +102,7 @@ def create_app(
         lifespan=lifespan,
     )
     _install_auth_state(app, settings, clock)
+    app.state.dashboard_cache = SummaryCache(ttl_seconds=DASHBOARD_CACHE_SECONDS)
 
     # Starlette runs the last-added middleware first: CORS -> request context -> CSRF -> routes.
     app.add_middleware(CsrfMiddleware, csrf=app.state.csrf_tokens)

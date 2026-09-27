@@ -2,10 +2,11 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.routers import auth, cases, investigations, workspace
+from app.api.v1.routers import auth, cases, dashboard, investigations, workspace
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth.router)
 api_router.include_router(cases.router)
+api_router.include_router(dashboard.router)
 api_router.include_router(investigations.router)
 api_router.include_router(workspace.router)

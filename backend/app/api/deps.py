@@ -22,6 +22,7 @@ from app.repositories.models import Role
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService, Principal
 from app.services.case_service import CaseService
+from app.services.dashboard_service import DashboardService, SummaryCache
 from app.services.health_service import HealthService
 from app.services.investigation_service import InvestigationService
 from app.services.investigation_worker import InvestigationWorker
@@ -185,3 +186,13 @@ def get_investigation_service(session: SessionDep, worker: WorkerDep) -> Investi
 
 
 InvestigationServiceDep = Annotated[InvestigationService, Depends(get_investigation_service)]
+
+
+def get_dashboard_service(
+    request: Request, session: SessionDep, clock: ClockDep
+) -> DashboardService:
+    cache: SummaryCache = request.app.state.dashboard_cache
+    return DashboardService(session, clock, cache)
+
+
+DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]

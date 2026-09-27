@@ -21,19 +21,6 @@ function renderSignedIn(path: string) {
 }
 
 describe('placeholder pages', () => {
-  it('dashboard shows empty KPI cards and the eight-stage chart without invented numbers', async () => {
-    renderSignedIn('/dashboard')
-
-    for (const label of ['Open cases', 'High-risk cases', 'Confirmed claims', 'Cross-case links']) {
-      expect(await screen.findByRole('region', { name: label })).toHaveTextContent('—')
-    }
-    const stages = within(screen.getByRole('list', { name: 'Fraud lifecycle stages' }))
-    expect(stages.getAllByRole('listitem')).toHaveLength(8)
-    expect(stages.getByText('Takeover')).toBeInTheDocument()
-    // Creating a case exists: the header action navigates, it is not a "coming soon" button.
-    expect(screen.getByRole('link', { name: 'New case' })).toHaveAttribute('href', '/cases/new')
-  })
-
   it('settings opens on system health and deep-links to a section', async () => {
     renderSignedIn('/settings')
 

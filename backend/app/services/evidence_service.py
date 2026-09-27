@@ -19,8 +19,9 @@ from typing import Any
 
 from sqlmodel import Session
 
-from app.core.errors import FileTooLarge, NotFound, UnsupportedFileType
+from app.core.errors import FileTooLarge, NotFound, UnsupportedFileType, ValidationFailed
 from app.core.hashing import sha256_bytes
+from app.core.normalize import canonical_url
 from app.infra.isolated import ParserRunner
 from app.infra.storage import EvidenceStore
 from app.repositories.artifacts import ArtifactRepository
@@ -147,6 +148,56 @@ class EvidenceService:
         derived = self._derive(evidence)
         self._session.commit()
         return UploadResult(evidence, duplicate=False, derived_count=derived)
+
+    def add_urls(
+        self, principal: Principal, case_id: str, urls: list[str], ip: str | None
+    ) -> list[UploadResult]:
+        """One `url` item per distinct canonical URL (refanged, normalised), hashed over the
+        canonical text; a URL the case already holds is returned as a duplicate. The server
+        never fetches these URLs.
+
+        Raises:
+            NotFound: the case is not in the caller's workspace.
+            ValidationFailed: none of the lines is a usable URL.
+        """
+        ws = principal.workspace_id
+        case = self._cases.get(ws, case_id)
+        if case is None:
+            raise NotFound("Case not found")
+        canonical = list(dict.fromkeys(u for u in map(canonical_url, urls) if u))
+        if not canonical:
+            raise ValidationFailed("No valid URL found; give one URL per line")
+        results = []
+        for url in canonical:
+            raw = url.encode("utf-8")
+            sha256 = sha256_bytes(raw)
+            existing = self._evidence.find_by_hash(ws, case.id, sha256)
+            if existing is not None:
+                results.append(UploadResult(existing, duplicate=True, derived_count=0))
+                continue
+            evidence = self._evidence.create(
+                workspace_id=ws,
+                case_id=case.id,
+                kind="url",
+                source_name=url[:SOURCE_NAME_MAX],
+                sha256=sha256,
+                content_text=url,
+                size_bytes=len(raw),
+                mime_type="text/uri-list",
+            )
+            self._audit.record(
+                action="create",
+                target_type="evidence",
+                target_id=evidence.id,
+                workspace_id=ws,
+                actor_user_id=principal.user_id,
+                ip=ip,
+                detail={"case_id": case.id, "sha256": sha256, "type": "url"},
+            )
+            results.append(UploadResult(evidence, duplicate=False, derived_count=0))
+        self._cases.touch(case)
+        self._session.commit()
+        return results
 
     def file(
         self, principal: Principal, case_id: str, evidence_id: str, ip: str | None

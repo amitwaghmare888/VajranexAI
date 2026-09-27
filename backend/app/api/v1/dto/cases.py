@@ -1,6 +1,6 @@
 """Request and response bodies for `/api/v1/cases` and case evidence."""
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -80,6 +80,17 @@ class EvidenceCreateIn(BaseModel):
     kind: Literal["text", "chat"] = "text"
     text: str = Field(min_length=1, max_length=MAX_TEXT_EVIDENCE_CHARS)
     source_name: str = Field(default="Pasted text", min_length=1, max_length=255)
+
+
+# A URL list holds at most this many lines, each at most this long.
+MAX_URLS = 100
+MAX_URL_LENGTH = 2048
+
+
+class UrlListIn(BaseModel):
+    urls: list[Annotated[str, Field(min_length=1, max_length=MAX_URL_LENGTH)]] = Field(
+        min_length=1, max_length=MAX_URLS
+    )
 
 
 class EvidenceOut(BaseModel):

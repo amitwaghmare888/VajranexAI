@@ -12,7 +12,7 @@ from app.api.deps import (
     SettingsDep,
     require_role,
 )
-from app.api.v1.dto.cases import EvidenceOut, EvidenceUploadOut
+from app.api.v1.dto.cases import EvidenceOut, EvidenceUploadOut, UrlListIn
 from app.core.errors import FileTooLarge
 from app.services.auth_service import Principal
 
@@ -53,6 +53,28 @@ async def upload_file(
         duplicate=result.duplicate,
         derived_count=result.derived_count,
     )
+
+
+@router.post("/urls", status_code=status.HTTP_201_CREATED)
+def add_urls(
+    case_id: str,
+    body: UrlListIn,
+    principal: Editor,
+    evidence: EvidenceServiceDep,
+    ip: ClientIpDep,
+) -> list[EvidenceUploadOut]:
+    """Add a URL list: one item per distinct canonical URL (defanged forms are accepted).
+    URLs are only stored here; they are checked through threat-intelligence APIs during an
+    investigation and never fetched by the server."""
+    results = evidence.add_urls(principal, case_id, body.urls, ip)
+    return [
+        EvidenceUploadOut(
+            **EvidenceOut.of(r.evidence).model_dump(),
+            duplicate=r.duplicate,
+            derived_count=r.derived_count,
+        )
+        for r in results
+    ]
 
 
 @router.get(

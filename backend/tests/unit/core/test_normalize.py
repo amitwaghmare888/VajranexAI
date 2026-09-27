@@ -106,3 +106,10 @@ def test_display_forms_for_overviews() -> None:
     assert defang("technova-careers.in") == "technova-careers[.]in"
     assert mask_phone("+91 98765 43210") == "+91 98••• ••210"
     assert mask_phone("+919876543210") == "+91 98••• ••210"
+
+
+def test_hosts_with_spaces_or_without_a_dot_are_not_urls() -> None:
+    assert canonical_url("not a url") is None
+    assert canonical_url("http://a b.com") is None
+    assert canonical_url("localhost") is None
+    assert canonical_url("1.2.3.4/x") == "http://1.2.3.4/x"

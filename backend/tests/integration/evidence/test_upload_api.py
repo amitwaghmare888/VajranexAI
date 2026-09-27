@@ -235,3 +235,22 @@ def test_a_pdf_is_dated_by_its_creation_date(api: ApiClient, make_user: UserFact
 
     assert body["meta"]["probe"]["pages"] == 1
     assert body["occurred_at"] == "2026-09-12T04:45:00Z"
+
+
+def test_a_url_list_becomes_one_item_per_canonical_url(
+    api: ApiClient, make_user: UserFactory
+) -> None:
+    case_id = _case(api, make_user)
+    lines = ["hxxp://technova-careers[.]in/apply", "HTTP://TechNova-Careers.in/apply", "bit.ly/x1"]
+
+    first = api.post(f"/api/v1/cases/{case_id}/evidence/urls", {"urls": lines})
+    again = api.post(f"/api/v1/cases/{case_id}/evidence/urls", {"urls": ["bit.ly/x1"]})
+    junk = api.post(f"/api/v1/cases/{case_id}/evidence/urls", {"urls": ["not a url"]})
+
+    assert first.status_code == 201
+    assert [(i["kind"], i["source_name"]) for i in first.json()] == [
+        ("url", "http://technova-careers.in/apply"),
+        ("url", "http://bit.ly/x1"),
+    ]
+    assert again.json()[0]["duplicate"] is True
+    assert junk.status_code == 422

@@ -59,7 +59,10 @@ def canonical_url(raw: str) -> str | None:
         parts = urlsplit(value)
         host = parts.hostname
         port = parts.port
-        if not host:
+        # A usable host has no whitespace and a dot, unless it is an IP address.
+        if not host or any(ch.isspace() for ch in host):
+            return None
+        if "." not in host and not _is_ip(host):
             return None
         host = _encode_host(host)
     except (ValueError, UnicodeError):

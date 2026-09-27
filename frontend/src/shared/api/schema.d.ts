@@ -296,6 +296,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/cases/{case_id}/evidence/urls': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Add Urls
+     * @description Add a URL list: one item per distinct canonical URL (defanged forms are accepted).
+     *     URLs are only stored here; they are checked through threat-intelligence APIs during an
+     *     investigation and never fetched by the server.
+     */
+    post: operations['add_urls_api_v1_cases__case_id__evidence_urls_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/cases/{case_id}/evidence/{evidence_id}/file': {
     parameters: {
       query?: never
@@ -1103,6 +1125,11 @@ export interface components {
       /** Stage Hints */
       stage_hints: components['schemas']['TimelineHintOut'][]
     }
+    /** UrlListIn */
+    UrlListIn: {
+      /** Urls */
+      urls: string[]
+    }
     /** ValidationError */
     ValidationError: {
       /** Location */
@@ -1569,6 +1596,41 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['EvidenceUploadOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  add_urls_api_v1_cases__case_id__evidence_urls_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UrlListIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EvidenceUploadOut'][]
         }
       }
       /** @description Validation Error */

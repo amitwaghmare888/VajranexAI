@@ -34,8 +34,9 @@ REUSE_IDENTIFIER_TYPES = frozenset({"Phone", "Email", "URL", "Domain", "Account"
 STAGES_VERSION = "1"
 RULES_DECISION_LIMITATION = (
     "The decision layer ran on its rules backend, which is keyword-based like the pattern "
-    "rules. Both count as one lexical source, so they never corroborate each other; text "
-    "evidence alone is at most inferred."
+    "rules. Both count as one lexical source and never corroborate each other; a claim is "
+    "confirmed only with an independent source (a screenshot, a document, threat "
+    "intelligence or the graph)."
 )
 
 logger = structlog.get_logger(__name__)

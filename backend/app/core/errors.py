@@ -56,6 +56,14 @@ class FileTooLarge(AppError):  # noqa: N818
     title = "File too large"
 
 
+class StorageUnavailable(AppError):  # noqa: N818
+    """Evidence storage could not write a file (disk full, path too long, permissions)."""
+
+    code = "storage_unavailable"
+    status = 503
+    title = "Storage unavailable"
+
+
 class ExternalServiceUnavailable(AppError):  # noqa: N818
     """A dependency (LLM, threat intel, graph store) could not be reached."""
 

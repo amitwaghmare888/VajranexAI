@@ -41,7 +41,7 @@ export function EntityChip({ type, value, showType = true, className }: EntityCh
     >
       <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', DOT[type])} />
       <span className={showType ? 'text-muted-foreground' : 'sr-only'}>{ENTITY_LABEL[type]}</span>
-      <MonoText truncate className="text-foreground">
+      <MonoText truncate className="min-w-0 text-foreground">
         {value}
       </MonoText>
     </span>

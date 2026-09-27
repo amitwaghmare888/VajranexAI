@@ -254,3 +254,21 @@ def test_a_url_list_becomes_one_item_per_canonical_url(
     ]
     assert again.json()[0]["duplicate"] is True
     assert junk.status_code == 422
+
+
+def test_a_storage_failure_is_a_clear_503_not_a_crash(
+    api: ApiClient, make_user: UserFactory, settings: Settings
+) -> None:
+    case_id = _case(api, make_user)
+    settings.upload_dir.mkdir(parents=True, exist_ok=True)
+    blocker = settings.upload_dir / _workspace_dir(api)
+    blocker.write_bytes(b"a file where the workspace folder should be")
+
+    response = api.upload(_files(case_id), "a.txt", TEXT)
+
+    assert (response.status_code, response.json()["code"]) == (503, "storage_unavailable")
+
+
+def _workspace_dir(api: ApiClient) -> str:
+    workspace_id: str = api.get("/api/v1/auth/me").json()["workspace"]["id"]
+    return workspace_id

@@ -18,9 +18,11 @@ export function ReportView({ report }: { report: CaseReport }) {
         title="Summary"
         aside={
           <span className="text-xs text-muted-foreground">
-            {report.narrative_source === 'llm'
-              ? `Written by ${report.narrative_model ?? 'the LLM'} from the facts below, fact-checked`
-              : 'Template summary (LLM off or not used)'}
+            {report.narrative_pending
+              ? 'Template summary; the LLM narrative is being written'
+              : report.narrative_source === 'llm'
+                ? `Written by ${report.narrative_model ?? 'the LLM'} from the facts below, fact-checked`
+                : 'Template summary (LLM off or not used)'}
           </span>
         }
       >
@@ -29,7 +31,13 @@ export function ReportView({ report }: { report: CaseReport }) {
           <SeverityDot severity={toSeverity(report.risk_level)} />
           {report.current_stage && <StagePill stage={report.current_stage.id} current />}
         </div>
-        <p className="mt-3 text-sm leading-relaxed whitespace-pre-line">{report.narrative}</p>
+        <p
+          className="mt-3 text-sm leading-relaxed whitespace-pre-line"
+          aria-live="polite"
+          aria-busy={report.narrative_pending}
+        >
+          {report.narrative}
+        </p>
         {report.risk_rationale.length > 0 && (
           <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-muted-foreground">
             {report.risk_rationale.map((line) => (

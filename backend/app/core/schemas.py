@@ -215,3 +215,5 @@ class CaseReport(_Contract):
     narrative: str
     narrative_source: Literal["llm", "template"]
     narrative_model: str | None = None
+    # True while the LLM narrative is being written after the run (the template shows meanwhile).
+    narrative_pending: bool = False

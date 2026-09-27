@@ -14,7 +14,7 @@ from app.orchestrator.build import PipelineDeps, build_pipeline
 from app.orchestrator.contracts import RunRequest
 from app.repositories.claims import ClaimRepository
 from app.repositories.investigations import InvestigationRepository
-from app.repositories.models import ClaimSupport, KgEdge, KgNode
+from app.repositories.models import ClaimSupport, KgEdge, KgNode, ToolRun
 from tests.helpers import fake_llm, noop_emit, rules_decisions, seed_case
 
 SCAM = (
@@ -125,3 +125,37 @@ async def test_identifier_reused_in_another_case_becomes_an_inferred_claim(engin
     assert [(c.statement, c.status, c.confidence) for c in reuse] == [
         ("Account globex.hr@okaxis also appears in 1 other case(s)", "INFERRED", 0.6)
     ]
+
+
+async def test_the_llm_narrative_is_a_follow_up_after_the_template_report(engine: Engine) -> None:
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        if body["model"] == "vx-narrate":
+            return {"summary": "The message requests a registration fee; risk is high."}
+        return {"organizations": [], "sender_roles": [], "scam_indicators": []}
+
+    settings = Settings(_env_file=None, secret_key_file=Path("unused"), jwt_secret="x" * 40)
+    deps = PipelineDeps(settings=settings, llm=fake_llm(reply), decisions=rules_decisions())
+    pipeline = build_pipeline(deps, node_timeout_seconds=30)
+    with Session(engine) as session:
+        request = seed_case(session, [SCAM])
+        report = await pipeline.run(session, request, noop_emit)  # type: ignore[arg-type]
+        follow_up = pipeline.follow_up(report)
+        assert follow_up is not None
+        narrated, message = await follow_up(session, request)
+        session.commit()
+        writer = session.exec(select(ToolRun).where(ToolRun.tool == "narrative_writer")).one()
+
+    # The run itself ends with the deterministic template; the LLM text arrives afterwards.
+    assert (report["narrative_source"], report["narrative_pending"]) == ("template", True)
+    assert narrated["narrative"] == "The message requests a registration fee; risk is high."
+    assert (narrated["narrative_source"], narrated["narrative_pending"]) == ("llm", False)
+    assert narrated["claims"] == report["claims"]
+    assert message == "Narrative written by fake-model"
+    assert writer.status == "succeeded"
+
+
+async def test_offline_there_is_no_narrative_follow_up(engine: Engine) -> None:
+    with Session(engine) as session:
+        report = await run_pipeline(session, seed_case(session, [SCAM]))
+
+    assert report["narrative_pending"] is False

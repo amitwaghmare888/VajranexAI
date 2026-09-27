@@ -47,6 +47,7 @@ export function InvestigationTimeline({
   events: InvestigationEvent[]
 }) {
   const final = events.find((event) => event.node === 'run' && event.status !== 'started')
+  const narrative = events.filter((event) => event.node === 'narrative').at(-1)
   return (
     <div>
       <ol
@@ -98,6 +99,18 @@ export function InvestigationTimeline({
             ? 'Queued, waiting for a free worker'
             : 'Running…'}
       </p>
+      {narrative && (
+        <p className="mt-1 flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+          {narrative.status === 'started' && (
+            <LoaderCircle className="size-3 animate-spin text-primary" aria-hidden />
+          )}
+          {narrative.status === 'started'
+            ? 'Writing the narrative…'
+            : narrative.duration_ms != null
+              ? `${narrative.message} in ${formatDuration(narrative.duration_ms)}`
+              : narrative.message}
+        </p>
+      )}
     </div>
   )
 }

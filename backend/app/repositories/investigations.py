@@ -128,6 +128,20 @@ class InvestigationRepository:
         )
         return list(self._session.exec(query))
 
+    def pending_narratives(self) -> Sequence[InvestigationRun]:
+        """Runs whose narrative follow-up was still running (startup recovery)."""
+        query = select(InvestigationRun).where(InvestigationRun.narrative_status == "pending")
+        return list(self._session.exec(query))
+
+    def finish_narrative(self, run: InvestigationRun, report: dict[str, Any] | None) -> None:
+        """Store the report with its narrative, or, without one, clear the pending flag."""
+        run.narrative_status = "done" if report is not None else "failed"
+        run.report_json = (
+            report if report is not None else {**run.report_json, "narrative_pending": False}
+        )
+        self._session.add(run)
+        self._session.flush()
+
     def latest_succeeded(self, workspace_id: str, case_id: str) -> InvestigationRun | None:
         query = (
             select(InvestigationRun)

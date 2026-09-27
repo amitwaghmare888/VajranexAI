@@ -19,7 +19,7 @@ from sqlmodel import Session
 from app.core.errors import ValidationFailed
 from app.core.hashing import sha256_bytes
 from app.core.schemas import AgentFinding, EvidenceItem
-from app.orchestrator.contracts import Emit, RunRequest
+from app.orchestrator.contracts import Emit, FollowUp, RunRequest
 from app.orchestrator.provenance import Provenance
 from app.repositories.evidence import EvidenceRepository
 
@@ -52,9 +52,22 @@ class NodeSpec:
 class InvestigationPipeline:
     """Runs `nodes` in order with a per-node deadline. A failing node fails the run."""
 
-    def __init__(self, nodes: list[NodeSpec], *, node_timeout_seconds: float) -> None:
+    def __init__(
+        self,
+        nodes: list[NodeSpec],
+        *,
+        node_timeout_seconds: float,
+        follow_up: Callable[[dict[str, Any]], FollowUp] | None = None,
+    ) -> None:
         self._nodes = nodes
         self._node_timeout = node_timeout_seconds
+        self._follow_up = follow_up
+
+    def follow_up(self, report: dict[str, Any]) -> FollowUp | None:
+        """The narrative job when the report says its LLM narrative is pending."""
+        if self._follow_up is None or not report.get("narrative_pending"):
+            return None
+        return self._follow_up(report)
 
     @property
     def node_names(self) -> list[str]:

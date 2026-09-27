@@ -528,6 +528,11 @@ export interface components {
       narrative_source: 'llm' | 'template'
       /** Narrative Model */
       narrative_model?: string | null
+      /**
+       * Narrative Pending
+       * @default false
+       */
+      narrative_pending: boolean
     }
     /**
      * CsrfTokenOut

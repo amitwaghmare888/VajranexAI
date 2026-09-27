@@ -7,6 +7,7 @@ import { caseKeys } from '../api'
 import { investigationEventSchema, type InvestigationEvent } from '../types'
 
 const FINAL = new Set(['succeeded', 'failed'])
+const NARRATIVE_FINAL = new Set(['succeeded', 'failed', 'skipped'])
 
 interface Stream {
   runId: string | undefined
@@ -16,8 +17,10 @@ interface Stream {
 /**
  * Progress events of one investigation run over SSE (`/api/v1/investigations/{id}/events`).
  * The server replays stored events first, so a page refresh never loses progress; the browser
- * reconnects with `Last-Event-ID` after a network drop. On the final `run` event the stream is
- * closed and the case, its runs and its report are refetched.
+ * reconnects with `Last-Event-ID` after a network drop. On the run's final event the case, its
+ * runs and its report are refetched. When a `narrative` follow-up started (it starts before the
+ * run's final event), the stream stays open until the narrative's final event and the report
+ * is refetched again, so the LLM narrative replaces the template in place.
  */
 export function useInvestigationEvents(caseId: string, runId: string | undefined) {
   const queryClient = useQueryClient()
@@ -29,6 +32,10 @@ export function useInvestigationEvents(caseId: string, runId: string | undefined
     const source = new EventSource(`${origin}/api/v1/investigations/${runId}/events`, {
       withCredentials: true,
     })
+    let narrativePending = false
+    const refetch = (...keys: (readonly unknown[])[]) => {
+      for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey })
+    }
     const onProgress = (message: MessageEvent<string>) => {
       const parsed = investigationEventSchema.safeParse(JSON.parse(message.data))
       if (!parsed.success) return
@@ -39,11 +46,15 @@ export function useInvestigationEvents(caseId: string, runId: string | undefined
           ? current
           : { runId, events: [...events, event] }
       })
-      if (event.node === 'run' && FINAL.has(event.status)) {
-        source.close()
-        void queryClient.invalidateQueries({ queryKey: caseKeys.detail(caseId) })
-        void queryClient.invalidateQueries({ queryKey: caseKeys.runs(caseId) })
-        void queryClient.invalidateQueries({ queryKey: caseKeys.report(caseId) })
+      if (event.node === 'narrative') {
+        narrativePending = event.status === 'started'
+        if (NARRATIVE_FINAL.has(event.status)) {
+          source.close()
+          refetch(caseKeys.report(caseId))
+        }
+      } else if (event.node === 'run' && FINAL.has(event.status)) {
+        if (!narrativePending) source.close()
+        refetch(caseKeys.detail(caseId), caseKeys.runs(caseId), caseKeys.report(caseId))
       }
     }
     source.addEventListener('progress', onProgress)

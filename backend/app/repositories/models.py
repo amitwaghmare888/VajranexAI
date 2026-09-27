@@ -188,6 +188,8 @@ class InvestigationRun(SQLModel, table=True):
     error: str | None = Field(default=None, max_length=ERROR_MAX_LENGTH)
     # The CaseReport built by the run's last node (empty until it succeeds).
     report_json: dict[str, Any] = _json(dict)
+    # The LLM narrative follow-up: null (none), "pending", "done" or "failed".
+    narrative_status: str | None = Field(default=None, max_length=16)
     created_at: datetime = _timestamp(index=True)
     started_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     finished_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))

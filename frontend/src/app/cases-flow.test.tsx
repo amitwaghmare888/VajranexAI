@@ -82,6 +82,7 @@ const REPORT: CaseReport = {
   narrative: 'Overall risk is high.',
   narrative_source: 'template',
   narrative_model: null,
+  narrative_pending: false,
 }
 
 const RUN = {
@@ -113,8 +114,15 @@ class FakeEventSource {
   close() {
     this.closed = true
   }
-  emit(seq: number, node: string, status: string, message = '') {
-    const data = JSON.stringify({ seq, node, status, message, created_at: '2026-09-27T10:00:01Z' })
+  emit(seq: number, node: string, status: string, message = '', duration_ms?: number) {
+    const data = JSON.stringify({
+      seq,
+      node,
+      status,
+      message,
+      duration_ms,
+      created_at: '2026-09-27T10:00:01Z',
+    })
     for (const listener of this.listeners) listener(new MessageEvent('progress', { data }))
   }
 }
@@ -261,6 +269,34 @@ describe('Case workspace', () => {
     expect(await screen.findByText('Verified 1 evidence item(s)')).toBeInTheDocument()
     expect(screen.getByText('Investigation complete')).toBeInTheDocument()
     expect(source.closed).toBe(true)
+  })
+
+  it('keeps listening after the run for the LLM narrative, then refetches the report', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource)
+    const { requests } = stubApi(caseRoutes)
+
+    renderAt(`/cases/${CASE.id}`)
+    await screen.findByText('Message shows coordinated scam indicators')
+    const source = FakeEventSource.last
+    if (!source) throw new Error('no event source')
+    const reportFetches = () =>
+      requests.filter((r) => new URL(r.url).pathname.endsWith('/report')).length
+
+    source.emit(1, 'run', 'started', 'Investigation started')
+    source.emit(2, 'narrative', 'started', 'Writing the narrative')
+    source.emit(3, 'run', 'succeeded', 'Investigation complete', 850)
+    expect(await screen.findByText('Writing the narrative…')).toBeInTheDocument()
+    expect(screen.getByText('Investigation complete in 850 ms')).toBeInTheDocument()
+    expect(source.closed).toBe(false)
+    const before = reportFetches()
+
+    source.emit(4, 'narrative', 'succeeded', 'Narrative written by gpt-oss-20b', 1200)
+
+    expect(await screen.findByText('Narrative written by gpt-oss-20b in 1.2 s')).toBeInTheDocument()
+    expect(source.closed).toBe(true)
+    await waitFor(() => {
+      expect(reportFetches()).toBeGreaterThan(before)
+    })
   })
 
   it('renders the report tab with evidence excerpts as text', async () => {

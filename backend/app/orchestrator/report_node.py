@@ -1,10 +1,15 @@
-"""The last pipeline node: build the CaseReport, add the narrative, update the case summary."""
+"""The last pipeline node: build the deterministic CaseReport with the template narrative and
+update the case summary. The LLM narrative is a follow-up job (`narrative_follow_up`) that runs
+after the run has succeeded, so a slow model never delays the report."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlmodel import Session, col, select
 
 from app.core.schemas import (
+    CaseReport,
     ReportClaim,
     ReportIdentifier,
     ReportSupport,
@@ -14,6 +19,7 @@ from app.core.schemas import (
 from app.corroboration.engine import ClaimDraft
 from app.infra.llm import LlmClient
 from app.kg.store import SharedEntity
+from app.orchestrator.contracts import FollowUp, RunRequest
 from app.orchestrator.pipeline import Node, RunState
 from app.orchestrator.provenance import Provenance
 from app.report.builder import ReportInputs, build_report, entity_counts
@@ -46,9 +52,9 @@ def report_node(llm: LlmClient) -> Node:
             evidence_count=len(state.evidence),
             claim_templates=frozenset(draft.template_id for _, draft in pairs),
         )
-        report = build_report(inputs, datetime.now(UTC))
-        session.commit()  # no open write transaction while the LLM writes
-        report = await write_narrative(llm, report)
+        report = build_report(inputs, datetime.now(UTC)).model_copy(
+            update={"narrative_pending": llm.enabled}
+        )
         tool_run = prov.start("report_builder", REPORT_VERSION)
         prov.artifact(tool_run, "case_report", report.model_dump(mode="json"))
         prov.finish(
@@ -60,9 +66,41 @@ def report_node(llm: LlmClient) -> Node:
         )
         _update_case_summary(session, state, report.risk_level, stage, predictions)
         state.extras["report"] = report.model_dump(mode="json")
-        return f"Risk {report.risk_level.lower()}; narrative from {report.narrative_source}"
+        pending = "; LLM narrative follows" if report.narrative_pending else ""
+        return f"Risk {report.risk_level.lower()}; template narrative{pending}"
 
     return run
+
+
+def narrative_follow_up(llm: LlmClient) -> Callable[[dict[str, Any]], FollowUp]:
+    """Build the follow-up job that asks `vx-narrate` for the narrative (fact-checked, template
+    kept on any failure) and records it as its own tool run and artifact."""
+
+    def for_report(report_json: dict[str, Any]) -> FollowUp:
+        async def run(session: Session, request: RunRequest) -> tuple[dict[str, Any], str]:
+            report = CaseReport.model_validate(report_json)
+            prov = Provenance(session, request)
+            tool_run = prov.start("narrative_writer", REPORT_VERSION)
+            session.commit()  # no open write transaction while the LLM writes
+            written = (await write_narrative(llm, report)).model_copy(
+                update={"narrative_pending": False}
+            )
+            payload = {
+                "narrative": written.narrative,
+                "source": written.narrative_source,
+                "model": written.narrative_model,
+            }
+            prov.artifact(tool_run, "case_narrative", payload)
+            prov.finish(tool_run, {"narrative_source": written.narrative_source})
+            if written.narrative_source == "llm":
+                message = f"Narrative written by {written.narrative_model or 'the LLM'}"
+            else:
+                message = "The LLM narrative was unavailable or failed the fact check"
+            return written.model_dump(mode="json"), message
+
+        return run
+
+    return for_report
 
 
 def _report_claims(session: Session, pairs: list[tuple[Claim, ClaimDraft]]) -> list[ReportClaim]:

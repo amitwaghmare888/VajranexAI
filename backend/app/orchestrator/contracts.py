@@ -1,6 +1,6 @@
 """What the investigation worker needs from a pipeline, and how a pipeline reports progress."""
 
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
@@ -26,7 +26,17 @@ class RunRequest:
     run_id: str
 
 
+# A slow step that runs after the run has succeeded (the LLM narrative): it returns the
+# updated report and a one-line message for the timeline.
+FollowUp = Callable[[Session, RunRequest], Awaitable[tuple[dict[str, Any], str]]]
+FOLLOW_UP_NODE = "narrative"
+
+
 class Pipeline(Protocol):
+    def follow_up(self, report: dict[str, Any]) -> FollowUp | None:
+        """The follow-up job for this report, or None when nothing is pending."""
+        ...
+
     async def run(self, session: Session, request: RunRequest, emit: Emit) -> dict[str, Any]:
         """Investigate the case and return the report (stored on the run).
 

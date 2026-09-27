@@ -13,7 +13,7 @@ from app.orchestrator.nodes import (
     predict_next_stage,
 )
 from app.orchestrator.pipeline import InvestigationPipeline, NodeSpec, ingest
-from app.orchestrator.report_node import report_node
+from app.orchestrator.report_node import narrative_follow_up, report_node
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,4 +33,8 @@ def build_pipeline(deps: PipelineDeps, *, node_timeout_seconds: float) -> Invest
         NodeSpec("predict_next", "Predicting the next stage", predict_next_stage),
         NodeSpec("build_report", "Writing the report", report_node(deps.llm)),
     ]
-    return InvestigationPipeline(nodes, node_timeout_seconds=node_timeout_seconds)
+    return InvestigationPipeline(
+        nodes,
+        node_timeout_seconds=node_timeout_seconds,
+        follow_up=narrative_follow_up(deps.llm),
+    )

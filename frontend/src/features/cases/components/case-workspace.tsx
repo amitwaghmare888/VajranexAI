@@ -15,11 +15,8 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { useCase, useCaseReport, useCaseRuns, useStartInvestigation } from '../api'
 import { useInvestigationEvents } from '../hooks/use-investigation-events'
 import { formatDate, toSeverity } from '../lib/display'
-import type { CaseReport, InvestigationRun } from '../types'
+import { CaseOverview } from './case-overview'
 import { ClaimsTab } from './claims-tab'
-import { InvestigationTimeline } from './investigation-timeline'
-import { LifecycleTrack } from './lifecycle-track'
-import { Card, Identifiers, PredictedNext, TopClaims } from './overview-cards'
 import { ReportView } from './report-view'
 
 const TABS = [
@@ -141,7 +138,8 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
             Retry
           </Button>
         </div>
-      ) : runs.isPending || (hasReport && report.isPending) ? (
+      ) : runs.isPending || (hasReport && report.isPending && !active) ? (
+        // Only the first load of the case's runs; a live run shows its pipeline at once.
         <WorkspaceSkeleton compact />
       ) : !latest ? (
         <EmptyState
@@ -161,79 +159,8 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
           </p>
         )
       ) : (
-        <Overview run={latest} report={reportData} events={events} />
+        <CaseOverview run={latest} report={reportData} events={events} />
       )}
-    </div>
-  )
-}
-
-function Overview({
-  run,
-  report,
-  events,
-}: {
-  run: InvestigationRun
-  report: CaseReport | null
-  events: Parameters<typeof InvestigationTimeline>[0]['events']
-}) {
-  return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <Card title="Fraud lifecycle" className="lg:col-span-3">
-        {report ? (
-          <>
-            <LifecycleTrack
-              current={report.current_stage?.id}
-              reached={report.reached_stages ?? []}
-              stages={report.stages ?? []}
-            />
-            <p className="mt-4 border-t pt-3 text-[13px] text-muted-foreground">
-              {report.current_stage ? (
-                <>
-                  Current stage:{' '}
-                  <span className="text-foreground">{report.current_stage.name}</span> · confidence{' '}
-                  <span className="font-mono text-foreground">
-                    {report.current_stage.confidence.toFixed(2)}
-                  </span>
-                </>
-              ) : (
-                'No fraud stage reached.'
-              )}
-            </p>
-          </>
-        ) : (
-          <Skeleton className="h-16 w-full" />
-        )}
-      </Card>
-      <Card
-        title="Top claims"
-        className="lg:col-span-2"
-        aside={
-          report && (
-            <Link to="?tab=claims" className="text-xs text-primary hover:underline">
-              All {report.claims.length} claims
-            </Link>
-          )
-        }
-      >
-        {report ? <TopClaims claims={report.claims} /> : <Skeleton className="h-32 w-full" />}
-      </Card>
-      <Card title="Predicted next stage">
-        {report ? (
-          <PredictedNext predictions={report.predicted_next} />
-        ) : (
-          <Skeleton className="h-32 w-full" />
-        )}
-      </Card>
-      <Card title="Investigation run" className="lg:col-span-2">
-        <InvestigationTimeline run={run} events={events} />
-      </Card>
-      <Card title="Identifiers found">
-        {report ? (
-          <Identifiers identifiers={report.identifiers} />
-        ) : (
-          <Skeleton className="h-20 w-full" />
-        )}
-      </Card>
     </div>
   )
 }

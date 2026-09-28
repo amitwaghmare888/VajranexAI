@@ -6,7 +6,7 @@ export const PIPELINE_NODES: readonly { id: string; label: string }[] = [
   { id: 'corroborate', label: 'Corroboration' },
   { id: 'classify_stage', label: 'Stage classified' },
   { id: 'predict_next', label: 'Next stage predicted' },
-  { id: 'build_report', label: 'Report ready' },
+  { id: 'build_report', label: 'Report' },
 ]
 
 /** Share of the pipeline finished while `node` runs (0 when queued), 0 to 1. */

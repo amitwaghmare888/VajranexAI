@@ -21,9 +21,13 @@ export type ChainLink = Schemas['ChainLinkOut']
 export const investigationEventSchema = z.object({
   seq: z.number(),
   node: z.string(),
-  status: z.enum(['started', 'succeeded', 'failed', 'skipped', 'info']),
+  status: z.enum(['started', 'succeeded', 'failed', 'skipped', 'info', 'progress']),
   message: z.string(),
   duration_ms: z.number().nullish(),
+  // Sub-progress counts ("progress" events) and the stage (classify_stage's final event).
+  done: z.number().nullish(),
+  total: z.number().nullish(),
+  stage: z.object({ current: z.string().nullable(), reached: z.array(z.string()) }).nullish(),
   created_at: z.string(),
 })
 

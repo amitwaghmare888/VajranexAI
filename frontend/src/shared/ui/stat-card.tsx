@@ -41,15 +41,15 @@ export function StatCard({
           <Skeleton className="h-4 w-28" />
         </div>
       ) : (
-        <div className="mt-auto flex items-end justify-between gap-4 pt-3">
-          <div className="min-w-0">
+        <div className="mt-auto flex items-end justify-between gap-3 pt-3">
+          <div className="shrink-0">
             <p className="text-[28px] leading-none font-semibold tracking-tight tabular-nums">
               {value}
             </p>
             {delta ? (
               <p
                 className={cn(
-                  'mt-1.5 text-xs leading-none font-medium tabular-nums',
+                  'mt-1.5 text-xs leading-none font-medium whitespace-nowrap tabular-nums',
                   delta.className ?? 'text-muted-foreground',
                 )}
               >
@@ -59,7 +59,8 @@ export function StatCard({
               <p className="mt-1.5 text-xs leading-none text-muted-foreground">{hint}</p>
             ) : null}
           </div>
-          {sparkline ? <div className="h-6 w-20 shrink-0 pb-0.5">{sparkline}</div> : null}
+          {/* The sparkline gives up width before the delta wraps. */}
+          {sparkline ? <div className="h-6 w-20 min-w-10 pb-0.5">{sparkline}</div> : null}
         </div>
       )}
     </section>

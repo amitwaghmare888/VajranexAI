@@ -6,7 +6,7 @@ from sqlmodel import Session, col, func, or_, select
 
 from app.core.errors import ValidationFailed
 from app.repositories.base import DEFAULT_PAGE_SIZE, Page, clamp_limit, get_scoped
-from app.repositories.models import Case, CaseStatus, Evidence, utcnow
+from app.repositories.models import Case, CaseStatus, Evidence, KgEdge, utcnow
 
 REFERENCE_PREFIX = "VX"
 
@@ -58,15 +58,31 @@ class CaseRepository:
         return get_scoped(self._session, Case, workspace_id, case_id)
 
     def list(
-        self, workspace_id: str, *, limit: int = DEFAULT_PAGE_SIZE, cursor: str | None = None
+        self,
+        workspace_id: str,
+        *,
+        limit: int = DEFAULT_PAGE_SIZE,
+        cursor: str | None = None,
+        stage: str | None = None,
+        entity_key: str | None = None,
     ) -> Page[Case]:
-        """List cases newest first. `cursor` is the `next_cursor` of the previous page.
+        """List cases newest first. `cursor` is the `next_cursor` of the previous page; `stage`
+        keeps cases at that current stage, `entity_key` cases whose graph mentions the entity.
 
         Raises:
             ValidationFailed: the cursor does not name a case in this workspace.
         """
         limit = clamp_limit(limit)
         query = select(Case).where(Case.workspace_id == workspace_id)
+        if stage is not None:
+            query = query.where(Case.current_stage == stage)
+        if entity_key is not None:
+            mentioning = select(KgEdge.case_id).where(
+                KgEdge.workspace_id == workspace_id,
+                KgEdge.rel == "MENTIONS",
+                KgEdge.dst_key == entity_key,
+            )
+            query = query.where(col(Case.id).in_(mentioning))
         if cursor is not None:
             anchor = self.get(workspace_id, cursor)
             if anchor is None:

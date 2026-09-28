@@ -1,26 +1,35 @@
-"""Workspace dashboard: KPIs with change over the period, stage distribution, reused
-identifiers, recent cases and running investigations.
+"""Workspace dashboard: KPIs with their change over the period and a sparkline series, stage
+distribution, reused identifiers, recent cases and running investigations.
 
-Each KPI's `previous` is its value as of the start of the period (the last 30 days), so the
-delta reads "change over the period". Case status changes are not versioned, so "open cases"
-at the start of the period counts cases created before it with their current status.
+The period is 7, 30 or 90 days. KPIs are counts "as of" a time (see `dashboard_kpis`); case
+status changes are not versioned, so "open cases" at a past time counts the cases created by
+then with their current status. The stage chart and the reused identifiers cover the cases
+active (updated) in the period.
 """
 
 import time
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select
 
 from app.core.clock import Clock, as_utc
 from app.core.normalize import defang, mask_phone
 from app.repositories.cases import CaseRepository
 from app.repositories.models import Case, Claim, InvestigationRun, KgEdge, KgNode
+from app.services.dashboard_kpis import (
+    RANGES,
+    Kpi,
+    RunOutcome,
+    counter,
+    kpi,
+    latest_sum,
+    link_times,
+)
 
-PERIOD_DAYS = 30
-TOP_IDENTIFIERS = 5
+TOP_IDENTIFIERS = 4
 RECENT_CASES = 5
 HIGH_RISK = frozenset({"HIGH", "CRITICAL"})
 # Identifier types whose reuse across cases links them (as in the corroboration node).
@@ -28,17 +37,12 @@ LINK_TYPES = frozenset({"Phone", "Email", "URL", "Domain", "Account", "IP"})
 
 
 @dataclass(frozen=True, slots=True)
-class Kpi:
-    value: int
-    previous: int
-
-
-@dataclass(frozen=True, slots=True)
 class ReusedIdentifier:
+    key: str
     type: str
     safe_value: str
+    value: str
     case_count: int
-    case_ids: list[str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +69,7 @@ class RunningInvestigation:
 
 @dataclass(frozen=True, slots=True)
 class DashboardSummary:
+    period: str
     period_days: int
     generated_at: datetime
     open_cases: Kpi
@@ -79,21 +84,21 @@ class DashboardSummary:
 
 
 class SummaryCache:
-    """Per-workspace summaries kept for a few seconds (the dashboard polls; counts may lag by
-    at most `ttl_seconds`)."""
+    """Summaries per workspace and range, kept for a few seconds (the dashboard polls; counts
+    may lag by at most `ttl_seconds`)."""
 
     def __init__(self, ttl_seconds: float) -> None:
         self._ttl = ttl_seconds
-        self._items: dict[str, tuple[float, DashboardSummary]] = {}
+        self._items: dict[tuple[str, str], tuple[float, DashboardSummary]] = {}
 
-    def get(self, workspace_id: str) -> DashboardSummary | None:
-        item = self._items.get(workspace_id)
+    def get(self, workspace_id: str, period: str) -> DashboardSummary | None:
+        item = self._items.get((workspace_id, period))
         if item is None or item[0] < time.monotonic():
             return None
         return item[1]
 
-    def put(self, workspace_id: str, summary: DashboardSummary) -> None:
-        self._items[workspace_id] = (time.monotonic() + self._ttl, summary)
+    def put(self, workspace_id: str, period: str, summary: DashboardSummary) -> None:
+        self._items[(workspace_id, period)] = (time.monotonic() + self._ttl, summary)
 
 
 class DashboardService:
@@ -102,64 +107,71 @@ class DashboardService:
         self._clock = clock
         self._cache = cache
 
-    def summary(self, workspace_id: str) -> DashboardSummary:
-        """The workspace summary, from the short-lived cache when fresh."""
-        cached = self._cache.get(workspace_id)
+    def summary(self, workspace_id: str, period: str = "30d") -> DashboardSummary:
+        """The workspace summary over `period` (a `RANGES` key), from the short-lived cache
+        when fresh. Raises `KeyError` for an unknown period (the router validates it)."""
+        cached = self._cache.get(workspace_id, period)
         if cached is not None:
             return cached
-        summary = self._build(workspace_id)
-        self._cache.put(workspace_id, summary)
+        summary = self._build(workspace_id, period)
+        self._cache.put(workspace_id, period, summary)
         return summary
 
-    def _build(self, workspace_id: str) -> DashboardSummary:
+    def _build(self, workspace_id: str, period: str) -> DashboardSummary:
+        days, step = RANGES[period]
         now = self._clock()
-        start = now - timedelta(days=PERIOD_DAYS)
-        # ponytail: whole-workspace scans in Python; fine for prototype sizes (hundreds of
-        # cases), move to SQL aggregates if a workspace grows to many thousands.
+        start = now - timedelta(days=days)
         cases = list(self._session.exec(select(Case).where(Case.workspace_id == workspace_id)))
-        before = {c.id for c in cases if as_utc(c.created_at) < start}
+        created = {c.id: as_utc(c.created_at) for c in cases}
+        active = [c for c in cases if as_utc(c.updated_at) >= start]
         runs = list(
             self._session.exec(
                 select(InvestigationRun).where(InvestigationRun.workspace_id == workspace_id)
             )
         )
-        latest_now = _latest_succeeded(runs, None)
-        latest_then = _latest_succeeded(runs, start)
+        outcomes = self._outcomes(workspace_id, runs)
         mentions = self._mentions(workspace_id)
+        active_ids = {c.id for c in active}
         return DashboardSummary(
-            period_days=PERIOD_DAYS,
+            period=period,
+            period_days=days,
             generated_at=now,
-            open_cases=Kpi(
-                value=sum(c.status != "closed" for c in cases),
-                previous=sum(c.status != "closed" for c in cases if c.id in before),
+            open_cases=kpi(
+                counter(created[c.id] for c in cases if c.status != "closed"), now, days, step
             ),
-            high_risk_cases=Kpi(
-                value=sum(c.risk_level in HIGH_RISK for c in cases),
-                previous=sum(
-                    run.report_json.get("risk_level") in HIGH_RISK for run in latest_then.values()
-                ),
+            high_risk_cases=kpi(latest_sum(outcomes, lambda r: r.high_risk), now, days, step),
+            confirmed_claims=kpi(
+                latest_sum(outcomes, lambda r: r.confirmed_claims), now, days, step
             ),
-            confirmed_claims=Kpi(
-                value=self._confirmed(latest_now), previous=self._confirmed(latest_then)
-            ),
-            cross_case_links=Kpi(value=_links(mentions, None), previous=_links(mentions, before)),
+            cross_case_links=kpi(counter(link_times(mentions.values(), created)), now, days, step),
             total_cases=len(cases),
-            cases_per_stage=dict(Counter(c.current_stage for c in cases if c.current_stage)),
-            reused_identifiers=self._reused(workspace_id, mentions, cases),
+            cases_per_stage=dict(Counter(c.current_stage for c in active if c.current_stage)),
+            reused_identifiers=self._reused(
+                workspace_id, {k: v & active_ids for k, v in mentions.items()}
+            ),
             recent_cases=self._recent(workspace_id, cases),
             running=_running(runs, {c.id: c for c in cases}),
         )
 
-    def _confirmed(self, latest: dict[str, InvestigationRun]) -> int:
-        if not latest:
-            return 0
-        ids = [run.id for run in latest.values()]
-        rows = self._session.exec(
-            select(Claim.id).where(
-                col(Claim.investigation_run_id).in_(ids), Claim.status == "CONFIRMED"
-            )
+    def _outcomes(self, workspace_id: str, runs: Sequence[InvestigationRun]) -> list[RunOutcome]:
+        """Succeeded runs with their risk and number of confirmed claims (one count query)."""
+        confirmed: dict[str | None, int] = dict(
+            self._session.exec(
+                select(Claim.investigation_run_id, func.count())
+                .where(Claim.workspace_id == workspace_id, Claim.status == "CONFIRMED")
+                .group_by(col(Claim.investigation_run_id))
+            ).all()
         )
-        return len(list(rows))
+        return [
+            RunOutcome(
+                case_id=r.case_id,
+                finished_at=as_utc(r.finished_at),
+                high_risk=r.report_json.get("risk_level") in HIGH_RISK,
+                confirmed_claims=confirmed.get(r.id, 0),
+            )
+            for r in runs
+            if r.status == "succeeded" and r.finished_at is not None
+        ]
 
     def _mentions(self, workspace_id: str) -> dict[str, set[str]]:
         """Cases mentioning each entity key."""
@@ -174,11 +186,9 @@ class DashboardService:
                 cases[key].add(case_id)
         return cases
 
-    def _reused(
-        self, workspace_id: str, mentions: dict[str, set[str]], cases: Sequence[Case]
-    ) -> list[ReusedIdentifier]:
-        shared = {k: v for k, v in mentions.items() if len(v) > 1}
-        top = sorted(shared, key=lambda k: (-len(shared[k]), k))[:TOP_IDENTIFIERS]
+    def _reused(self, workspace_id: str, mentions: dict[str, set[str]]) -> list[ReusedIdentifier]:
+        shared = {k: len(v) for k, v in mentions.items() if len(v) > 1}
+        top = sorted(shared, key=lambda k: (-shared[k], k))[:TOP_IDENTIFIERS]
         if not top:
             return []
         nodes = {
@@ -187,22 +197,17 @@ class DashboardService:
                 select(KgNode).where(KgNode.workspace_id == workspace_id, col(KgNode.key).in_(top))
             )
         }
-        updated = {c.id: as_utc(c.updated_at) for c in cases}
-        items = []
-        for key in top:
-            node = nodes.get(key)
-            if node is None:
-                continue
-            case_ids = sorted(shared[key], key=lambda cid: updated.get(cid, _EPOCH), reverse=True)
-            items.append(
-                ReusedIdentifier(
-                    type=node.type,
-                    safe_value=safe_value(node.type, node.label),
-                    case_count=len(case_ids),
-                    case_ids=case_ids,
-                )
+        return [
+            ReusedIdentifier(
+                key=key,
+                type=node.type,
+                safe_value=safe_value(node.type, node.label),
+                value=node.label,
+                case_count=shared[key],
             )
-        return items
+            for key in top
+            if (node := nodes.get(key)) is not None
+        ]
 
     def _recent(self, workspace_id: str, cases: Sequence[Case]) -> list[RecentCase]:
         recent = sorted(cases, key=lambda c: as_utc(c.updated_at), reverse=True)[:RECENT_CASES]
@@ -221,9 +226,6 @@ class DashboardService:
         ]
 
 
-_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
-
-
 def safe_value(entity_type: str, label: str) -> str:
     """Display form for overviews: phones masked, links and domains defanged."""
     if entity_type == "Phone":
@@ -231,28 +233,6 @@ def safe_value(entity_type: str, label: str) -> str:
     if entity_type in ("URL", "Domain"):
         return defang(label)
     return label
-
-
-def _latest_succeeded(
-    runs: Sequence[InvestigationRun], before: datetime | None
-) -> dict[str, InvestigationRun]:
-    """Latest succeeded run per case, optionally among those finished before `before`."""
-    latest: dict[str, InvestigationRun] = {}
-    for run in runs:
-        if run.status != "succeeded" or run.finished_at is None:
-            continue
-        finished = as_utc(run.finished_at)
-        if before is not None and finished >= before:
-            continue
-        current = latest.get(run.case_id)
-        if current is None or finished > as_utc(current.finished_at or finished):
-            latest[run.case_id] = run
-    return latest
-
-
-def _links(mentions: dict[str, set[str]], cases: set[str] | None) -> int:
-    """Identifiers shared by two or more cases (restricted to `cases` when given)."""
-    return sum(len(v if cases is None else v & cases) > 1 for v in mentions.values())
 
 
 def _running(

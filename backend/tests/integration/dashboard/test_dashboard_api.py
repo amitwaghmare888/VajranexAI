@@ -44,6 +44,10 @@ def _investigated(
     return request
 
 
+def _pair(kpi: dict[str, Any]) -> tuple[int, int]:
+    return kpi["value"], kpi["previous"]
+
+
 def test_summary_of_an_empty_workspace(api: ApiClient, make_user: UserFactory) -> None:
     make_user("asha@example.com")
     api.login("asha@example.com")
@@ -51,7 +55,7 @@ def test_summary_of_an_empty_workspace(api: ApiClient, make_user: UserFactory) -
     body = api.get("/api/v1/dashboard/summary").json()
 
     assert body["period_days"] == 30
-    assert body["open_cases"] == {"value": 0, "previous": 0}
+    assert body["open_cases"] == {"value": 0, "previous": 0, "delta": 0, "series": [0] * 30}
     assert body["total_cases"] == 0
     assert body["cases_per_stage"] == {}
     assert body["reused_identifiers"] == body["recent_cases"] == body["running"] == []
@@ -68,16 +72,18 @@ def test_summary_counts_the_workspace_and_compares_with_the_period_start(
     waiting = seed_case(db, ["Pay now"], workspace_id=user.workspace_id, title="Queued")
     other = make_user("ravi@example.com")
     _investigated(db, other.workspace_id, FEE, "Other workspace")
+    # Rows are stamped with the real time, after the fake clock was frozen; KPIs count "as of now".
+    clock.advance(seconds=1)
 
     body = api.get("/api/v1/dashboard/summary").json()
 
     assert body["total_cases"] == 3
     # Everything was created inside the period, so every value started at zero.
-    assert body["open_cases"] == {"value": 3, "previous": 0}
-    assert body["high_risk_cases"] == {"value": 1, "previous": 0}
+    assert _pair(body["open_cases"]) == (3, 0)
+    assert _pair(body["high_risk_cases"]) == (1, 0)
     assert body["confirmed_claims"]["value"] >= 1
     assert body["confirmed_claims"]["previous"] == 0
-    assert body["cross_case_links"] == {"value": 1, "previous": 0}
+    assert _pair(body["cross_case_links"]) == (1, 0)
     assert body["cases_per_stage"]["S7_FINANCIAL_EXPLOITATION"] == 1
     [reused] = body["reused_identifiers"]
     assert reused["type"] == "Phone"
@@ -94,10 +100,10 @@ def test_summary_counts_the_workspace_and_compares_with_the_period_start(
     later = api.get("/api/v1/dashboard/summary").json()
 
     # Seen from 31 days on, the same cases existed at the period start.
-    assert later["open_cases"] == {"value": 3, "previous": 3}
-    assert later["high_risk_cases"] == {"value": 1, "previous": 1}
+    assert _pair(later["open_cases"]) == (3, 3)
+    assert _pair(later["high_risk_cases"]) == (1, 1)
     assert later["confirmed_claims"]["previous"] == later["confirmed_claims"]["value"]
-    assert later["cross_case_links"] == {"value": 1, "previous": 1}
+    assert _pair(later["cross_case_links"]) == (1, 1)
 
 
 def test_summary_needs_a_session(api: ApiClient) -> None:

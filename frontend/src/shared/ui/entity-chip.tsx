@@ -26,11 +26,21 @@ interface EntityChipProps {
   value: string
   /** Show the entity type as text (default). When hidden it stays available to screen readers. */
   showType?: boolean
+  /** Threat-intelligence sources that flagged the identifier: source -> malicious|suspicious. */
+  threatIntel?: Record<string, string>
   className?: string
 }
 
 /** An extracted identifier: entity-type dot, type label and the value in monospace. */
-export function EntityChip({ type, value, showType = true, className }: EntityChipProps) {
+export function EntityChip({
+  type,
+  value,
+  showType = true,
+  threatIntel,
+  className,
+}: EntityChipProps) {
+  const flagged = Object.entries(threatIntel ?? {})
+  const malicious = flagged.some(([, verdict]) => verdict === 'malicious')
   return (
     <span
       data-entity={type}
@@ -44,6 +54,17 @@ export function EntityChip({ type, value, showType = true, className }: EntityCh
       <MonoText truncate className="min-w-0 text-foreground">
         {value}
       </MonoText>
+      {flagged.length > 0 && (
+        <span
+          className={cn(
+            'shrink-0 rounded px-1 text-[11px] font-medium',
+            malicious ? 'text-severity-critical' : 'text-severity-medium',
+          )}
+          title={flagged.map(([source, verdict]) => `${source}: ${verdict}`).join(', ')}
+        >
+          {malicious ? 'Malicious' : 'Suspicious'} · {flagged.length}
+        </span>
+      )}
     </span>
   )
 }

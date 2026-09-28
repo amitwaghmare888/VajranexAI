@@ -25,6 +25,7 @@ from app.repositories.models import Role
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService, Principal
 from app.services.case_service import CaseService
+from app.services.claims_service import ClaimsService
 from app.services.dashboard_service import DashboardService, SummaryCache
 from app.services.evidence_service import EvidenceService, UploadLimits
 from app.services.health_service import HealthService
@@ -235,6 +236,13 @@ def get_telecom_simulation_service(
     session: SessionDep, clock: ClockDep
 ) -> TelecomSimulationService:
     return TelecomSimulationService(session, clock)
+
+
+def get_claims_service(session: SessionDep) -> ClaimsService:
+    return ClaimsService(session)
+
+
+ClaimsServiceDep = Annotated[ClaimsService, Depends(get_claims_service)]
 
 
 def get_integrations_service(

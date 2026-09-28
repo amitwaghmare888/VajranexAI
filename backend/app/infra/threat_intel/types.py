@@ -32,7 +32,7 @@ SOURCES: tuple[SourceName, ...] = (
     "ipqs_url",
     "ipqs_phone",
 )
-SOURCE_LABELS: dict[SourceName, str] = {
+SOURCE_LABELS: dict[str, str] = {
     "virustotal": "VirusTotal",
     "safe_browsing": "Google Safe Browsing",
     "urlhaus": "URLhaus",

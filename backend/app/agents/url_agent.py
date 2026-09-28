@@ -14,7 +14,7 @@ S3 (phishing delivery).
 
 import asyncio
 import ipaddress
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from app.agents.base import AgentContext
 from app.core.schemas import (
@@ -175,6 +175,20 @@ class UrlAgent:
         )
         if result.verdict == "malicious" and prefix == "ti_url":
             found.hint(result.score, f"Link flagged as malicious by {label}", artifact_id)
+
+
+def ti_verdicts(signals: Iterable[Signal]) -> dict[str, dict[str, str]]:
+    """Per link (canonical URL): source label -> "malicious" or "suspicious", read back from
+    this agent's `ti_url:` signals (a malicious answer wins over a suspicious one)."""
+    verdict_of = {severity: verdict for verdict, severity in TI_SEVERITY.items()}
+    verdicts: dict[str, dict[str, str]] = {}
+    for signal in signals:
+        if signal.name.startswith("ti_url:") and signal.subject:
+            label = SOURCE_LABELS[signal.name.split(":", 1)[1]]
+            per_source = verdicts.setdefault(signal.subject, {})
+            if per_source.get(label) != "malicious":
+                per_source[label] = verdict_of[signal.severity]
+    return verdicts
 
 
 def _a_records(cited: Sequence[tuple[TiResult, str]]) -> list[tuple[str, str]]:

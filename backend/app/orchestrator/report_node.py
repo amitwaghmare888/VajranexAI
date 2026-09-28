@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
+from app.agents.url_agent import ti_verdicts
 from app.core.schemas import (
     CaseReport,
     ReportClaim,
@@ -141,6 +142,7 @@ def _excerpt(span: str | None) -> str | None:
 def _identifiers(state: RunState) -> list[ReportIdentifier]:
     shared: list[SharedEntity] = state.extras.get("shared_entities", [])
     others = {item.key: item.other_case_ids for item in shared}
+    verdicts = ti_verdicts(s for finding in state.findings for s in finding.signals)
     seen: dict[str, ReportIdentifier] = {}
     for finding in state.findings:
         for entity in finding.entities:
@@ -151,6 +153,7 @@ def _identifiers(state: RunState) -> list[ReportIdentifier]:
                     value=entity.value,
                     label=entity.raw,
                     other_case_ids=others.get(key, []),
+                    threat_intel=verdicts.get(entity.value, {}) if entity.type == "URL" else {},
                 )
     return list(seen.values())
 

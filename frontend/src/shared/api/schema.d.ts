@@ -253,6 +253,49 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/cases/{case_id}/claims': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Claims
+     * @description Claims of the latest succeeded run, highest confidence first, each with its
+     *     corroboration chain (source, verdict, run time, artifact, evidence SHA-256 and excerpt)
+     *     and the newest investigator feedback.
+     */
+    get: operations['list_claims_api_v1_cases__case_id__claims_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/claims/{claim_id}/feedback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Give Feedback
+     * @description Confirm or reject a claim. Stored with the user and time for evaluation; audited. It
+     *     never changes the claim's status or confidence.
+     */
+    post: operations['give_feedback_api_v1_claims__claim_id__feedback_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/dashboard/summary': {
     parameters: {
       query?: never
@@ -693,6 +736,63 @@ export interface components {
        */
       narrative_pending: boolean
     }
+    /** ChainLinkOut */
+    ChainLinkOut: {
+      /** Artifact Id */
+      artifact_id: string
+      /** Family */
+      family: string
+      /** Weight */
+      weight: number
+      /** Tool */
+      tool: string
+      /** Source */
+      source: string
+      /** Verdict */
+      verdict: string
+      /**
+       * Ran At
+       * Format: date-time
+       */
+      ran_at: string
+      /** Evidence Id */
+      evidence_id: string | null
+      /** Evidence Name */
+      evidence_name: string | null
+      /** Evidence Sha256 */
+      evidence_sha256: string | null
+      excerpt: components['schemas']['ExcerptOut'] | null
+    }
+    /** ClaimOut */
+    ClaimOut: {
+      /** Id */
+      id: string
+      /** Template Id */
+      template_id: string | null
+      /** Statement */
+      statement: string
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'CONFIRMED' | 'INFERRED' | 'CONTEXT'
+      /**
+       * Severity
+       * @enum {string}
+       */
+      severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+      /** Confidence */
+      confidence: number
+      /** Stage */
+      stage: string | null
+      /** Mitre Ids */
+      mitre_ids: string[]
+      /** Families */
+      families: number
+      /** Chain */
+      chain: components['schemas']['ChainLinkOut'][]
+      feedback: components['schemas']['FeedbackOut'] | null
+    }
     /** ComponentOut */
     ComponentOut: {
       /**
@@ -836,6 +936,42 @@ export interface components {
       duplicate: boolean
       /** Derived Count */
       derived_count: number
+    }
+    /**
+     * ExcerptOut
+     * @description Evidence text around the matched span. Render it as text; highlight
+     *     `text[highlight_start:highlight_end]`.
+     */
+    ExcerptOut: {
+      /** Text */
+      text: string
+      /** Highlight Start */
+      highlight_start: number
+      /** Highlight End */
+      highlight_end: number
+    }
+    /** FeedbackIn */
+    FeedbackIn: {
+      /**
+       * Verdict
+       * @enum {string}
+       */
+      verdict: 'confirmed' | 'rejected'
+    }
+    /** FeedbackOut */
+    FeedbackOut: {
+      /**
+       * Verdict
+       * @enum {string}
+       */
+      verdict: 'confirmed' | 'rejected'
+      /** User Name */
+      user_name: string
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
     }
     /** GraphEdgeData */
     GraphEdgeData: {
@@ -1059,6 +1195,10 @@ export interface components {
       label: string
       /** Other Case Ids */
       other_case_ids?: string[]
+      /** Threat Intel */
+      threat_intel?: {
+        [key: string]: string
+      }
     }
     /** ReportPrediction */
     ReportPrediction: {
@@ -1691,6 +1831,72 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['TimelineItemOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_claims_api_v1_cases__case_id__claims_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ClaimOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  give_feedback_api_v1_claims__claim_id__feedback_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        claim_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FeedbackIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FeedbackOut']
         }
       }
       /** @description Validation Error */

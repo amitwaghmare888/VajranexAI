@@ -192,7 +192,9 @@ async def test_a_known_phishing_link_imitating_the_bank_the_message_names(
         deps = PipelineDeps(
             settings=settings, llm=fake_llm(None), decisions=rules_decisions(), threat_intel=ti
         )
-        await build_pipeline(deps, node_timeout_seconds=30).run(session, request, noop_emit)  # type: ignore[arg-type]
+        report = await build_pipeline(deps, node_timeout_seconds=30).run(
+            session, request, noop_emit
+        )  # type: ignore[arg-type]
         repo = ClaimRepository(session)
         claims = {c.template_id: c for c in repo.list_for_run(request.workspace_id, request.run_id)}
         families = {
@@ -212,6 +214,13 @@ async def test_a_known_phishing_link_imitating_the_bank_the_message_names(
     assert impersonation.stage_id == "S5_IMPERSONATION"
     assert families["brand_lookalike"] == {"url_heuristic", "lexical"}
     assert claims["organization_named"].statement == "Message names the organisation SBI"
+    [link_id] = [i for i in report["identifiers"] if i["type"] == "URL"]
+    assert link_id["threat_intel"] == {
+        "VirusTotal": "malicious",
+        "Google Safe Browsing": "malicious",
+        "URLhaus": "malicious",
+        "IPQualityScore URL": "malicious",
+    }
 
 
 async def test_workspace_offline_mode_makes_no_external_call(

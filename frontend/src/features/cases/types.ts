@@ -12,6 +12,8 @@ export type CaseReport = Schemas['CaseReport']
 export type ReportClaim = Schemas['ReportClaim']
 export type ReportIdentifier = Schemas['ReportIdentifier']
 export type ReportPrediction = Schemas['ReportPrediction']
+export type CaseClaim = Schemas['ClaimOut']
+export type ChainLink = Schemas['ChainLinkOut']
 
 // The SSE stream is outside the OpenAPI schema (a streaming response), so its events are
 // validated here. Mirrors backend app/api/v1/dto/investigations.py InvestigationEventOut.

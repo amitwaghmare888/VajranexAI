@@ -13,6 +13,7 @@ export const caseKeys = {
   detail: (id: string) => ['cases', 'detail', id] as const,
   runs: (id: string) => ['cases', 'runs', id] as const,
   report: (id: string) => ['cases', 'report', id] as const,
+  claims: (id: string) => ['cases', 'claims', id] as const,
 }
 
 /** One page of cases, newest first; `cursor` is the previous page's `next_cursor`. */
@@ -133,5 +134,34 @@ export function useStartInvestigation(caseId: string) {
         }),
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: caseKeys.runs(caseId) }),
+  })
+}
+
+/** Claims of the latest run with their corroboration chains and newest feedback. */
+export function useCaseClaims(caseId: string) {
+  return useQuery({
+    queryKey: caseKeys.claims(caseId),
+    queryFn: async ({ signal }) =>
+      expectData(
+        await apiClient.GET('/api/v1/cases/{case_id}/claims', {
+          params: { path: { case_id: caseId } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/** Confirm or reject a claim (stored for evaluation; never changes the claim). */
+export function useClaimFeedback(caseId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { claimId: string; verdict: 'confirmed' | 'rejected' }) =>
+      expectData(
+        await apiClient.POST('/api/v1/claims/{claim_id}/feedback', {
+          params: { path: { claim_id: input.claimId } },
+          body: { verdict: input.verdict },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: caseKeys.claims(caseId) }),
   })
 }

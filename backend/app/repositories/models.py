@@ -320,6 +320,22 @@ class ClaimSupport(SQLModel, table=True):
     weight: float
 
 
+class ClaimFeedback(SQLModel, table=True):
+    """An investigator's Confirm or Reject on a claim, kept for evaluation (every one, not
+    only the latest)."""
+
+    __tablename__ = "claim_feedback"
+
+    id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
+    workspace_id: str = _workspace_id()
+    claim_id: str = Field(
+        max_length=ID_LENGTH, foreign_key="claims.id", ondelete="CASCADE", index=True
+    )
+    user_id: str = Field(max_length=ID_LENGTH, foreign_key="users.id", ondelete="CASCADE")
+    verdict: str = Field(max_length=16)  # "confirmed" or "rejected"
+    created_at: datetime = _timestamp()
+
+
 class Anomaly(SQLModel, table=True):
     __tablename__ = "anomalies"
 

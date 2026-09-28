@@ -200,6 +200,9 @@ class ReportIdentifier(_Contract):
     value: str
     label: str
     other_case_ids: list[str] = Field(default_factory=list)
+    # Links only: threat-intelligence source -> "malicious" or "suspicious" (sources that
+    # flagged it; clean and unknown answers are left out).
+    threat_intel: dict[str, str] = Field(default_factory=dict)
 
 
 class CaseReport(_Contract):

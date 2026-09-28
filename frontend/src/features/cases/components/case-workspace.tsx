@@ -16,6 +16,7 @@ import { useCase, useCaseReport, useCaseRuns, useStartInvestigation } from '../a
 import { useInvestigationEvents } from '../hooks/use-investigation-events'
 import { formatDate, toSeverity } from '../lib/display'
 import type { CaseReport, InvestigationRun } from '../types'
+import { ClaimsTab } from './claims-tab'
 import { InvestigationTimeline } from './investigation-timeline'
 import { LifecycleTrack } from './lifecycle-track'
 import { Card, Identifiers, PredictedNext, TopClaims } from './overview-cards'
@@ -24,6 +25,7 @@ import { ReportView } from './report-view'
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'evidence', label: 'Evidence' },
+  { id: 'claims', label: 'Claims' },
   { id: 'timeline', label: 'Timeline' },
   { id: 'report', label: 'Report' },
 ] as const
@@ -115,6 +117,11 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                 {item.evidence_count}
               </span>
             )}
+            {id === 'claims' && reportData && (
+              <span className="ml-1.5 font-mono text-xs text-muted-foreground">
+                {reportData.claims.length}
+              </span>
+            )}
           </Link>
         ))}
       </nav>
@@ -143,6 +150,8 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
           description="Run an investigation to extract identifiers, corroborate claims and place the case on the fraud lifecycle."
           actions={runButton}
         />
+      ) : tab === 'claims' ? (
+        <ClaimsTab caseId={caseId} canGiveFeedback={canRun} />
       ) : tab === 'report' ? (
         reportData ? (
           <ReportView report={reportData} />
@@ -200,7 +209,7 @@ function Overview({
         className="lg:col-span-2"
         aside={
           report && (
-            <Link to="?tab=report" className="text-xs text-primary hover:underline">
+            <Link to="?tab=claims" className="text-xs text-primary hover:underline">
               All {report.claims.length} claims
             </Link>
           )

@@ -465,6 +465,49 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/workspace/integrations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Integrations
+     * @description Threat-intelligence sources (configured or not, never a key; mode; circuit; usage
+     *     against the budget; cache hits; failures), the AI gateway, the decision model and the
+     *     workspace's offline mode.
+     */
+    get: operations['integrations_api_v1_workspace_integrations_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/workspace/offline-mode': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Set Offline Mode
+     * @description Turn offline mode on or off for the workspace: every later run makes no external
+     *     calls (threat intelligence, LLM). Admins only; audited.
+     */
+    put: operations['set_offline_mode_api_v1_workspace_offline_mode_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -650,6 +693,16 @@ export interface components {
        */
       narrative_pending: boolean
     }
+    /** ComponentOut */
+    ComponentOut: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'ok' | 'fail' | 'disabled' | 'unavailable'
+      /** Detail */
+      detail: string | null
+    }
     /**
      * CsrfTokenOut
      * @description Echo this value in the `X-CSRF-Token` header of every POST, PUT, PATCH and DELETE.
@@ -823,6 +876,21 @@ export interface components {
       /** Detail */
       detail?: components['schemas']['ValidationError'][]
     }
+    /** IntegrationsOut */
+    IntegrationsOut: {
+      /** Offline Mode */
+      offline_mode: boolean
+      /** Threat Intel */
+      threat_intel: components['schemas']['ThreatIntelSourceOut'][]
+      ai_gateway: components['schemas']['ComponentOut']
+      /** Ai Gateway Endpoint */
+      ai_gateway_endpoint: string
+      decision_model: components['schemas']['ComponentOut']
+      /** Decision Backend Configured */
+      decision_backend_configured: string
+      /** Decision Backend Active */
+      decision_backend_active: string
+    }
     /** InvestigationRunOut */
     InvestigationRunOut: {
       /** Id */
@@ -870,6 +938,16 @@ export interface components {
       email: string
       /** Password */
       password: string
+    }
+    /** OfflineModeIn */
+    OfflineModeIn: {
+      /** Enabled */
+      enabled: boolean
+    }
+    /** OfflineModeOut */
+    OfflineModeOut: {
+      /** Offline Mode */
+      offline_mode: boolean
     }
     /** PredictedStageOut */
     PredictedStageOut: {
@@ -1114,6 +1192,43 @@ export interface components {
        * @description The victim's phone number
        */
       phone: string
+    }
+    /**
+     * ThreatIntelSourceOut
+     * @description One source. Whether a key is configured, never the key.
+     */
+    ThreatIntelSourceOut: {
+      /** Source */
+      source: string
+      /** Label */
+      label: string
+      /** Configured */
+      configured: boolean
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: 'live' | 'fixtures' | 'disabled'
+      /**
+       * Circuit
+       * @enum {string}
+       */
+      circuit: 'closed' | 'open'
+      /** Used */
+      used: number
+      /** Budget */
+      budget: number
+      /**
+       * Budget Period
+       * @enum {string}
+       */
+      budget_period: 'day' | 'month'
+      /** Over Budget */
+      over_budget: boolean
+      /** Cache Hits */
+      cache_hits: number
+      /** Failures */
+      failures: number
     }
     /** TimelineHintOut */
     TimelineHintOut: {
@@ -1928,6 +2043,59 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['AuditEntryOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  integrations_api_v1_workspace_integrations_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IntegrationsOut']
+        }
+      }
+    }
+  }
+  set_offline_mode_api_v1_workspace_offline_mode_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OfflineModeIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OfflineModeOut']
         }
       }
       /** @description Validation Error */

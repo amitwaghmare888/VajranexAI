@@ -128,6 +128,24 @@ async def test_live_call_sends_the_key_in_a_header_and_is_cached(
     await service.aclose()
 
 
+async def test_offline_mode_answers_from_the_cache_without_a_call(
+    engine: Engine, tmp_path: Path
+) -> None:
+    service, requests = _service(engine, tmp_path, _vt_answer(4), virustotal_api_key=VT_KEY)
+    await service.lookup("virustotal", "url", PHISH)
+
+    cached = await service.lookup("virustotal", "url", PHISH, allow_external=False)
+    uncached = await service.lookup("virustotal", "domain", "example.in", allow_external=False)
+
+    assert (cached.verdict, cached.status) == ("malicious", "cached")
+    assert (uncached.status, uncached.detail["reason"]) == (
+        "disabled",
+        "offline mode: external calls are off",
+    )
+    assert len(requests) == 1  # only the first, online lookup
+    await service.aclose()
+
+
 async def test_the_budget_stops_at_ninety_percent(engine: Engine, tmp_path: Path) -> None:
     service, requests = _service(engine, tmp_path, _vt_answer(0), virustotal_api_key=VT_KEY)
     with Session(engine) as session:
@@ -138,6 +156,18 @@ async def test_the_budget_stops_at_ninety_percent(engine: Engine, tmp_path: Path
 
     assert (result.verdict, result.status) == ("unknown", "over_budget")
     assert requests == []
+    await service.aclose()
+
+
+async def test_status_reports_a_source_over_budget(engine: Engine, tmp_path: Path) -> None:
+    service, _ = _service(engine, tmp_path, virustotal_api_key=VT_KEY)
+    with Session(engine) as session:
+        session.add(TiUsage(source="virustotal", period=service.period("virustotal"), calls=450))
+        session.commit()
+
+    [vt] = [s for s in service.status() if s.source == "virustotal"]
+
+    assert (vt.used, vt.over_budget) == (450, True)
     await service.aclose()
 
 

@@ -28,6 +28,7 @@ from app.services.case_service import CaseService
 from app.services.dashboard_service import DashboardService, SummaryCache
 from app.services.evidence_service import EvidenceService, UploadLimits
 from app.services.health_service import HealthService
+from app.services.integrations_service import IntegrationsService
 from app.services.investigation_service import InvestigationService
 from app.services.investigation_worker import InvestigationWorker
 from app.services.telecom_simulation_service import TelecomSimulationService
@@ -234,6 +235,18 @@ def get_telecom_simulation_service(
     session: SessionDep, clock: ClockDep
 ) -> TelecomSimulationService:
     return TelecomSimulationService(session, clock)
+
+
+def get_integrations_service(
+    request: Request,
+    session: SessionDep,
+    settings: SettingsDep,
+    health: Annotated[HealthService, Depends(get_health_service)],
+) -> IntegrationsService:
+    return IntegrationsService(session, settings, request.app.state.threat_intel, health)
+
+
+IntegrationsServiceDep = Annotated[IntegrationsService, Depends(get_integrations_service)]
 
 
 TelecomSimulationServiceDep = Annotated[

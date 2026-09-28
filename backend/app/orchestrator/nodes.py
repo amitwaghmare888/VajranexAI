@@ -55,7 +55,14 @@ def agents_node(llm: LlmClient, decisions: DecisionService, tools: AgentTools) -
     """
 
     async def run(session: Session, state: RunState, prov: Provenance) -> str:
-        ctx = AgentContext(session=session, prov=prov, llm=llm, decisions=decisions, tools=tools)
+        ctx = AgentContext(
+            session=session,
+            prov=prov,
+            llm=llm,
+            decisions=decisions,
+            tools=tools,
+            allow_external=state.allow_external,
+        )
         for evidence in state.evidence:
             if evidence.kind == "message":
                 continue  # its chat export is analysed as one text, with full context
@@ -80,7 +87,7 @@ def agents_node(llm: LlmClient, decisions: DecisionService, tools: AgentTools) -
                 )
         await _check_found_urls(state, ctx)
         state.limitations.extend(ctx.notes)
-        if not llm.enabled:
+        if not llm.enabled or not state.allow_external:
             state.limitations.append(
                 "LLM extraction was off (offline mode): organisations and roles come only from "
                 "pattern rules."

@@ -11,6 +11,7 @@ import {
 import { Link, useSearchParams } from 'react-router'
 
 import { useMe, type Role } from '@/features/auth'
+import { IntegrationsSection, OfflineModeSection, UsageSection } from '@/features/settings'
 import { SystemHealthPanel } from '@/features/system-status'
 import { cn } from '@/shared/lib/utils'
 import { ComingSoonButton } from '@/shared/ui/coming-soon-button'
@@ -39,37 +40,9 @@ const SECTIONS: readonly Section[] = [
       availableIn: 'Sprint 4',
     },
   },
-  {
-    id: 'integrations',
-    label: 'Integrations',
-    icon: KeyRound,
-    pending: {
-      title: 'No integrations configured',
-      description:
-        'AI gateway, decision model and threat-intelligence keys. Keys are set on the server only and shown masked here.',
-      availableIn: 'Sprint 2',
-    },
-  },
-  {
-    id: 'offline',
-    label: 'Offline mode',
-    icon: WifiOff,
-    pending: {
-      title: 'Offline mode is not configurable yet',
-      description: 'Run investigations using only local models and cached results.',
-      availableIn: 'Sprint 2',
-    },
-  },
-  {
-    id: 'usage',
-    label: 'Usage',
-    icon: BarChart3,
-    pending: {
-      title: 'No usage recorded yet',
-      description: 'LLM and threat-intelligence calls today, quota left and cache hit rate.',
-      availableIn: 'Sprint 2',
-    },
-  },
+  { id: 'integrations', label: 'Integrations', icon: KeyRound },
+  { id: 'offline', label: 'Offline mode', icon: WifiOff },
+  { id: 'usage', label: 'Usage', icon: BarChart3 },
   { id: 'health', label: 'System health', icon: Activity },
   {
     id: 'security',
@@ -83,6 +56,12 @@ const SECTIONS: readonly Section[] = [
   },
 ]
 const DEFAULT_SECTION = 'health'
+const BUILT: Partial<Record<string, () => React.JSX.Element>> = {
+  profile: ProfileSection,
+  integrations: IntegrationsSection,
+  offline: OfflineModeSection,
+  usage: UsageSection,
+}
 const ROLE_LABEL: Record<Role, string> = {
   admin: 'Admin',
   investigator: 'Investigator',
@@ -128,6 +107,7 @@ export function SettingsPage() {
   const current =
     SECTIONS.find((s) => s.id === params.get('section')) ??
     SECTIONS.find((s) => s.id === DEFAULT_SECTION)
+  const Built = current ? BUILT[current.id] : undefined
 
   return (
     <div className="space-y-6">
@@ -159,8 +139,8 @@ export function SettingsPage() {
           </ul>
         </nav>
         <div className="min-w-0">
-          {current?.id === 'profile' ? (
-            <ProfileSection />
+          {Built ? (
+            <Built />
           ) : current?.pending ? (
             <EmptyState
               icon={current.icon}

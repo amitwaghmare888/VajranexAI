@@ -6,6 +6,8 @@ from typing import Any, Literal
 
 Verdict = Literal["malicious", "suspicious", "clean", "unknown"]
 IndicatorType = Literal["url", "domain", "ip", "phone"]
+SourceMode = Literal["live", "fixtures", "disabled"]
+BudgetPeriod = Literal["day", "month"]
 SourceName = Literal[
     "virustotal", "safe_browsing", "urlhaus", "abuseipdb", "ipqs_url", "ipqs_phone"
 ]
@@ -30,6 +32,14 @@ SOURCES: tuple[SourceName, ...] = (
     "ipqs_url",
     "ipqs_phone",
 )
+SOURCE_LABELS: dict[SourceName, str] = {
+    "virustotal": "VirusTotal",
+    "safe_browsing": "Google Safe Browsing",
+    "urlhaus": "URLhaus",
+    "abuseipdb": "AbuseIPDB",
+    "ipqs_url": "IPQualityScore URL",
+    "ipqs_phone": "IPQualityScore phone",
+}
 
 
 @dataclass(frozen=True, slots=True)

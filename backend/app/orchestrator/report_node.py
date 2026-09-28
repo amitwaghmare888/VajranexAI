@@ -53,7 +53,7 @@ def report_node(llm: LlmClient) -> Node:
             claim_templates=frozenset(draft.template_id for _, draft in pairs),
         )
         report = build_report(inputs, datetime.now(UTC)).model_copy(
-            update={"narrative_pending": llm.enabled}
+            update={"narrative_pending": llm.enabled and state.allow_external}
         )
         tool_run = prov.start("report_builder", REPORT_VERSION)
         prov.artifact(tool_run, "case_report", report.model_dump(mode="json"))

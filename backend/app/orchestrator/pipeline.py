@@ -23,10 +23,15 @@ from app.infra.storage import EvidenceStore
 from app.orchestrator.contracts import Emit, FollowUp, RunRequest
 from app.orchestrator.provenance import Provenance
 from app.repositories.evidence import EvidenceRepository
+from app.repositories.workspaces import WorkspaceRepository
 
 logger = structlog.get_logger(__name__)
 
 INGEST_TOOL_VERSION = "1"
+OFFLINE_LIMITATION = (
+    "Offline mode was on for this workspace: no threat-intelligence lookups or LLM calls were "
+    "made; only local analysis and threat-intelligence answers already cached were used."
+)
 
 
 @dataclass
@@ -38,6 +43,8 @@ class RunState:
     findings: list[AgentFinding] = field(default_factory=list)
     limitations: list[str] = field(default_factory=list)
     extras: dict[str, Any] = field(default_factory=dict)  # node outputs added by later steps
+    # False when the workspace is in offline mode (set by ingest): no external calls this run.
+    allow_external: bool = True
 
 
 Node = Callable[[Session, RunState, Provenance], Awaitable[str]]
@@ -122,6 +129,10 @@ def ingest_node(store: EvidenceStore) -> Node:
     bytes of an uploaded file, or the UTF-8 bytes of pasted and derived text."""
 
     async def ingest(session: Session, state: RunState, prov: Provenance) -> str:
+        workspace = WorkspaceRepository(session).get(state.request.workspace_id)
+        if workspace is not None and workspace.offline_mode:
+            state.allow_external = False
+            state.limitations.append(OFFLINE_LIMITATION)
         rows = EvidenceRepository(session).list_for_case(
             state.request.workspace_id, state.request.case_id
         )

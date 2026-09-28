@@ -41,10 +41,10 @@ describe('placeholder pages', () => {
   })
 
   it('settings sections that are not built yet say so', async () => {
-    renderSignedIn('/settings?section=usage')
+    renderSignedIn('/settings?section=security')
 
     expect(
-      await screen.findByRole('heading', { name: 'No usage recorded yet' }),
+      await screen.findByRole('heading', { name: 'Security settings are not available yet' }),
     ).toBeInTheDocument()
   })
 })

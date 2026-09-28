@@ -205,7 +205,7 @@ class TextAgent:
         run = ctx.prov.start("decision_layer", QUESTION_SET_VERSION, evidence_id=found.evidence.id)
         found.tool_run_ids.append(run.id)
         ctx.session.commit()
-        result = await ctx.decisions.decide(text, types)
+        result = await ctx.decisions.decide(text, types, allow_external=ctx.allow_external)
         family = DECISION_FAMILY[result.backend]
         if family == "lexical":
             family = found.lexical
@@ -252,7 +252,9 @@ class TextAgent:
         run = ctx.prov.start("llm_extraction", "1", evidence_id=found.evidence.id)
         found.tool_run_ids.append(run.id)
         ctx.session.commit()
-        result = await ctx.llm.structured(TASK, text, TextExtraction)
+        result = await ctx.llm.structured(
+            TASK, text, TextExtraction, allow_external=ctx.allow_external
+        )
         meta: dict[str, Any] = {
             "llm_used": result.value is not None,
             **dataclasses.asdict(result.meta),

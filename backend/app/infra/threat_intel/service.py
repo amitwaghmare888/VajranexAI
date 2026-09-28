@@ -1,7 +1,8 @@
 """Threat-intelligence lookups with every free-tier safeguard in one place.
 
 For one (source, indicator) the service answers, in this order:
-1. disabled: THREAT_INTEL_ENABLED is off, or the workspace is in offline mode.
+1. disabled: THREAT_INTEL_ENABLED is off, or the workspace is in offline mode (offline, an
+   answer already in the 24 h cache is still used: it makes no call).
 2. fixture: USE_FIXTURES answers from recorded responses (no key, quota or network needed).
 3. not_configured: the source has no API key.
 4. cached: the same answer within 24 h (SQLite response cache, keyed by source and the
@@ -37,8 +38,10 @@ from app.infra.rate_limit import SlidingWindowRateLimiter
 from app.infra.threat_intel.sources import HTTP_NOT_FOUND, SOURCES, Source
 from app.infra.threat_intel.types import (
     Assessment,
+    BudgetPeriod,
     IndicatorType,
     LookupStatus,
+    SourceMode,
     SourceName,
     TiResult,
     unknown,
@@ -75,11 +78,12 @@ class SourceStatus:
     configured: bool
     circuit_open: bool
     budget: int
-    budget_period: str
+    budget_period: BudgetPeriod
     used: int
+    over_budget: bool  # at the share of the budget where lookups stop
     cache_hits: int
     failures: int
-    mode: str  # "live", "fixtures" or "disabled"
+    mode: SourceMode
 
 
 @dataclass
@@ -148,18 +152,19 @@ class ThreatIntelService:
             return unknown(source, kind, indicator, "error", "unsupported indicator")
         if not self.enabled:
             return unknown(source, kind, value, "disabled", "threat intelligence is off")
+        key = cache_key(CACHE_NAMESPACE, source, kind, value)
         if not allow_external:
-            return unknown(source, kind, value, "disabled", "offline mode: external calls are off")
+            offline = unknown(
+                source, kind, value, "disabled", "offline mode: external calls are off"
+            )
+            return self._cached(spec, kind, value, key) or offline
         if self.settings.use_fixtures:
             return self._fixture(spec, kind, value)
         if not self.configured(source):
             return unknown(source, kind, value, "not_configured", "no API key configured")
-        key = cache_key(CACHE_NAMESPACE, source, kind, value)
-        hours = self._config["cache_ttl_hours"]
-        cached = self._cache.get(key, max_age=timedelta(hours=hours))
+        cached = self._cached(spec, kind, value, key)
         if cached is not None:
-            self._count(source, "cache_hits")
-            return _result(spec, kind, value, Assessment(**cached), "cached")
+            return cached
         blocked = self._blocked(source)
         if blocked is not None:
             return unknown(source, kind, value, blocked, _BLOCKED_REASON[blocked])
@@ -200,6 +205,14 @@ class ThreatIntelService:
         assessment = spec.parse(recorded["status"], recorded["body"], kind, value, cfg)
         status: LookupStatus = "not_found" if recorded["status"] == HTTP_NOT_FOUND else "fixture"
         return _result(spec, kind, value, assessment, status)
+
+    def _cached(self, spec: Source, kind: IndicatorType, value: str, key: str) -> TiResult | None:
+        hours = self._config["cache_ttl_hours"]
+        cached = self._cache.get(key, max_age=timedelta(hours=hours))
+        if cached is None:
+            return None
+        self._count(spec.name, "cache_hits")
+        return _result(spec, kind, value, Assessment(**cached), "cached")
 
     def _blocked(self, source: SourceName) -> LookupStatus | None:
         breaker = self._breakers[source]
@@ -256,7 +269,7 @@ class ThreatIntelService:
 
     def status(self) -> list[SourceStatus]:
         """Per-source configuration, circuit, usage against budget and cache hits (for Settings)."""
-        mode = (
+        mode: SourceMode = (
             "disabled"
             if not self.enabled
             else ("fixtures" if self.settings.use_fixtures else "live")
@@ -267,14 +280,16 @@ class ThreatIntelService:
             for name in SOURCES:
                 budget = self._config["sources"][name]["budget"]
                 row = usage.row(name, self.period(name))
+                used = usage.calls(self._group(name), self.period(name))
                 rows.append(
                     SourceStatus(
                         source=name,
                         configured=self.configured(name),
                         circuit_open=self._breakers[name].open_until > time.monotonic(),
                         budget=int(budget["count"]),
-                        budget_period=str(budget["period"]),
-                        used=usage.calls(self._group(name), self.period(name)),
+                        budget_period=budget["period"],
+                        used=used,
+                        over_budget=used >= budget["count"] * self._config["budget_stop_share"],
                         cache_hits=row.cache_hits if row else 0,
                         failures=row.failures if row else 0,
                         mode=mode,

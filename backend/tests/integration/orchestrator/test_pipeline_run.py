@@ -14,9 +14,10 @@ from app.infra.database import create_db_engine
 from app.infra.threat_intel import ThreatIntelService
 from app.orchestrator.build import PipelineDeps, build_pipeline
 from app.orchestrator.contracts import RunRequest
+from app.orchestrator.pipeline import OFFLINE_LIMITATION
 from app.repositories.claims import ClaimRepository
 from app.repositories.investigations import InvestigationRepository
-from app.repositories.models import ClaimSupport, KgEdge, KgNode, ToolRun
+from app.repositories.models import ClaimSupport, KgEdge, KgNode, ToolRun, Workspace
 from tests.helpers import fake_llm, noop_emit, rules_decisions, seed_case
 
 SCAM = (
@@ -211,3 +212,41 @@ async def test_a_known_phishing_link_imitating_the_bank_the_message_names(
     assert impersonation.stage_id == "S5_IMPERSONATION"
     assert families["brand_lookalike"] == {"url_heuristic", "lexical"}
     assert claims["organization_named"].statement == "Message names the organisation SBI"
+
+
+async def test_workspace_offline_mode_makes_no_external_call(
+    engine: Engine, tmp_path: Path
+) -> None:
+    settings = Settings(
+        _env_file=None,
+        secret_key_file=tmp_path / "k",
+        jwt_secret="x" * 40,
+        threat_intel_enabled=True,
+        use_fixtures=True,
+    )
+    ti = ThreatIntelService(settings, engine)
+    llm = fake_llm({"organizations": [], "roles": [], "indicators": []})
+    with Session(engine) as session:
+        request = seed_case(
+            session, ["Dear SBI customer, update KYC: http://sbi-kyc-update.in/login"]
+        )
+        workspace = session.get(Workspace, request.workspace_id)
+        assert workspace is not None
+        workspace.offline_mode = True
+        session.commit()
+        deps = PipelineDeps(
+            settings=settings, llm=llm, decisions=rules_decisions(), threat_intel=ti
+        )
+        report = await build_pipeline(deps, node_timeout_seconds=30).run(
+            session, request, noop_emit
+        )  # type: ignore[arg-type]
+        repo = ClaimRepository(session)
+        templates = {c.template_id for c in repo.list_for_run(request.workspace_id, request.run_id)}
+    await ti.aclose()
+
+    assert llm.requests == []  # type: ignore[attr-defined]
+    assert report["narrative_pending"] is False
+    assert OFFLINE_LIMITATION in report["limitations"]
+    assert TI_OFF in report["limitations"]
+    assert "malicious_link" not in templates  # no verdicts offline
+    assert "brand_lookalike" in templates  # local heuristics still work

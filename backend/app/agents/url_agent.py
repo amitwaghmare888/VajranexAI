@@ -27,21 +27,13 @@ from app.core.schemas import (
     SignalFamily,
     StageHint,
 )
-from app.infra.threat_intel import ThreatIntelService, TiResult
+from app.infra.threat_intel import SOURCE_LABELS, ThreatIntelService, TiResult
 from app.tools import url_intel
 
 HEURISTICS_VERSION = "kavach-port-1"
 TI_VERSION = "1"
 MAX_IPS = 2
 TI_SEVERITY: dict[str, Severity] = {"malicious": "HIGH", "suspicious": "MEDIUM"}
-SOURCE_LABEL = {
-    "virustotal": "VirusTotal",
-    "safe_browsing": "Google Safe Browsing",
-    "urlhaus": "URLhaus",
-    "abuseipdb": "AbuseIPDB",
-    "ipqs_url": "IPQualityScore URL",
-    "ipqs_phone": "IPQualityScore phone",
-}
 UNAVAILABLE = {
     "not_configured": "not configured (no API key)",
     "over_budget": "over its free quota (90% used)",
@@ -146,7 +138,7 @@ class UrlAgent:
         """Record one source's answer about `url` (or its domain or IP) as a tool run and
         `ti_verdict` artifact (returned), and turn a malicious or suspicious verdict into a
         signal of that source's family."""
-        label = SOURCE_LABEL[result.source]
+        label = SOURCE_LABELS[result.source]
         run = ctx.prov.start(
             "threat_intel",
             TI_VERSION,

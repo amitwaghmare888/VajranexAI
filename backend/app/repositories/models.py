@@ -77,6 +77,8 @@ class Workspace(SQLModel, table=True):
 
     id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
     name: str = Field(max_length=NAME_MAX_LENGTH)
+    # Offline mode: runs make no external calls (threat intelligence, LLM); cached answers only.
+    offline_mode: bool = False
     created_at: datetime = _timestamp()
 
 

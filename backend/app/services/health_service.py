@@ -68,6 +68,10 @@ class HealthService:
         self._decision = decision
         self._ocr = ocr
 
+    @property
+    def decision_status(self) -> DecisionStatus | None:
+        return self._decision
+
     def is_alive(self) -> bool:
         """Liveness never touches dependencies: reaching this code means the process is up."""
         return True

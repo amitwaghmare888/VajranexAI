@@ -47,6 +47,9 @@ class ApiClient:
     def post(self, url: str, json: object | None = None) -> Response:
         return self.http.post(url, json=json, headers={CSRF_HEADER: self.csrf})
 
+    def put(self, url: str, json: object | None = None) -> Response:
+        return self.http.put(url, json=json, headers={CSRF_HEADER: self.csrf})
+
     def upload(self, url: str, filename: str, data: bytes) -> Response:
         """Multipart upload of one file in the `file` field."""
         files = {"file": (filename, data)}

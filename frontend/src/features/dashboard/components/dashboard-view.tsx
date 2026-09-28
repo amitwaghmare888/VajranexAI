@@ -6,6 +6,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { useDashboardSummary } from '../api'
+import { useDashboardRange } from '../lib/range'
 import { KpiRow } from './kpi-row'
 import { LiveInvestigations } from './live-investigations'
 import { RecentCases } from './recent-cases'
@@ -15,7 +16,8 @@ import { StageChart } from './stage-chart'
 /** Dashboard body (Stitch `investigator_dashboard`): KPIs, stage chart, reused identifiers,
  * recent cases and live investigations, with loading, empty and error states. */
 export function DashboardView() {
-  const { data, isPending, isError, error, refetch, isFetching } = useDashboardSummary()
+  const [range] = useDashboardRange()
+  const { data, isPending, isError, error, refetch, isFetching } = useDashboardSummary(range)
 
   if (isError) {
     return (

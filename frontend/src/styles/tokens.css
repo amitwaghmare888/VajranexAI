@@ -32,6 +32,8 @@
   --primary-pressed: #3730a3;
   --primary-foreground: #ffffff;
   --primary-subtle: rgb(79 70 229 / 0.1);
+  /* Soft accent glow for the one highlighted chart mark (the busiest stage bar) */
+  --chart-glow: 0 0 10px rgb(79 70 229 / 0.18);
 
   /* Translucent material: top bar, popovers, dialogs, command palette only */
   --material-bar: rgb(251 251 252 / 0.8);
@@ -81,6 +83,7 @@
   --primary-pressed: #5558e6;
   --primary-foreground: #ffffff;
   --primary-subtle: rgb(99 102 241 / 0.12);
+  --chart-glow: 0 0 12px rgb(99 102 241 / 0.35);
 
   --material-bar: rgb(11 13 16 / 0.8);
   --material-popover: rgb(20 24 29 / 0.86);

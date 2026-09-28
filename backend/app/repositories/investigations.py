@@ -98,10 +98,12 @@ class InvestigationRepository:
         status: str,
         message: str,
         duration_ms: int | None = None,
+        data: dict[str, Any] | None = None,
     ) -> InvestigationEvent:
         """Append the next event of a run (`seq` counts from 1) and track its current node.
 
-        `duration_ms` is set on a node's (or the run's) final event."""
+        `duration_ms` is set on a node's (or the run's) final event; `data` holds structured
+        extras (progress counts, the stage)."""
         last = self._session.exec(
             select(func.max(InvestigationEvent.seq)).where(InvestigationEvent.run_id == run.id)
         ).one()
@@ -112,6 +114,7 @@ class InvestigationRepository:
             status=status,
             message=message[:MESSAGE_MAX_LENGTH],
             duration_ms=duration_ms,
+            data_json=data,
         )
         if node != "run" and status == "started":
             run.current_node = node

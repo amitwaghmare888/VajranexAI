@@ -129,5 +129,5 @@ class _FinalEvent:
 
 
 def _sse(event: object) -> str:
-    body = InvestigationEventOut.model_validate(event, from_attributes=True)
+    body = InvestigationEventOut.of(event)
     return f"id: {body.seq}\nevent: progress\ndata: {body.model_dump_json()}\n\n"

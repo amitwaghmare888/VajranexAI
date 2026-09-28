@@ -50,7 +50,7 @@ def _request(session: Session, sha256: str) -> RunRequest:
 
 
 async def _noop_emit(
-    node: str, status: str, message: str, *, duration_ms: int | None = None
+    node: str, status: str, message: str, *, duration_ms: int | None = None, **_: object
 ) -> None:
     return None
 
@@ -85,7 +85,9 @@ async def test_tampered_evidence_fails_the_node(engine: Engine, tmp_path: Path) 
     )
     events: list[tuple[str, str, str]] = []
 
-    async def emit(node: str, status: str, message: str, *, duration_ms: int | None = None) -> None:
+    async def emit(
+        node: str, status: str, message: str, *, duration_ms: int | None = None, **_: object
+    ) -> None:
         events.append((node, status, message))
 
     with Session(engine) as session:

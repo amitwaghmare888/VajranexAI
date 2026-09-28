@@ -43,7 +43,16 @@ def build_pipeline(deps: PipelineDeps, *, node_timeout_seconds: float) -> Invest
     )
     nodes = [
         NodeSpec("ingest", "Verifying evidence hashes", ingest_node(store)),
-        NodeSpec("agents", "Analysing evidence", agents_node(deps.llm, deps.decisions, tools)),
+        NodeSpec(
+            "agents",
+            "Analysing evidence",
+            agents_node(
+                deps.llm,
+                deps.decisions,
+                tools,
+                enrichment_budget_seconds=deps.settings.agents_enrichment_budget_seconds,
+            ),
+        ),
         NodeSpec("kg_write", "Writing the knowledge graph", kg_write_node(deps.settings)),
         NodeSpec("corroborate", "Corroborating claims", corroborate_node()),
         NodeSpec("classify_stage", "Classifying the fraud stage", classify_stage),

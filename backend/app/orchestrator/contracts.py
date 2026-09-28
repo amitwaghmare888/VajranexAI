@@ -6,16 +6,24 @@ from typing import Any, Literal, Protocol
 
 from sqlmodel import Session
 
-EventStatus = Literal["started", "succeeded", "failed", "skipped", "info"]
+EventStatus = Literal["started", "succeeded", "failed", "skipped", "info", "progress"]
 
 
 class Emit(Protocol):
     """Report progress: node, status, a one-line message for the live timeline (never evidence
-    text) and, on a node's final event, how long it took in milliseconds (measured with a
-    monotonic clock, so the UI never subtracts timestamps)."""
+    text or identifiers), on a node's final event how long it took in milliseconds (measured
+    with a monotonic clock, so the UI never subtracts timestamps), and optional structured
+    `data`: `done`/`total` counts on "progress" events, the `stage` on classify_stage's final
+    event."""
 
     def __call__(
-        self, node: str, status: EventStatus, message: str, *, duration_ms: int | None = None
+        self,
+        node: str,
+        status: EventStatus,
+        message: str,
+        *,
+        duration_ms: int | None = None,
+        data: dict[str, Any] | None = None,
     ) -> Awaitable[None]: ...
 
 

@@ -45,8 +45,11 @@ class LlmConfig:
     api_key: SecretStr
     extract_combo: str
     narrate_combo: str
+    # Whole-call deadline (every attempt included) of extraction and any other combo.
     timeout_seconds: float
     max_concurrency: int
+    # Whole-call deadline of the narrate combo; None means `timeout_seconds`.
+    narrate_timeout_seconds: float | None = None
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "LlmConfig":
@@ -56,9 +59,15 @@ class LlmConfig:
             api_key=settings.llm_api_key,
             extract_combo=settings.llm_extract_combo,
             narrate_combo=settings.llm_narrate_combo,
-            timeout_seconds=settings.llm_timeout_seconds,
+            timeout_seconds=settings.llm_extract_timeout,
             max_concurrency=settings.llm_max_concurrency,
+            narrate_timeout_seconds=settings.llm_narrate_timeout,
         )
+
+    def timeout_for(self, combo: str) -> float:
+        if combo == self.narrate_combo and self.narrate_timeout_seconds is not None:
+            return self.narrate_timeout_seconds
+        return self.timeout_seconds
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +131,7 @@ class LlmClient:
         self._http = httpx2.AsyncClient(
             base_url=config.base_url,
             headers=headers,
-            timeout=config.timeout_seconds,
+            timeout=max(config.timeout_seconds, config.timeout_for(config.narrate_combo)),
             transport=transport,
             trust_env=False,  # never route the local gateway through a system proxy
         )
@@ -134,6 +143,14 @@ class LlmClient:
     @property
     def narrate_combo(self) -> str:
         return self._config.narrate_combo
+
+    @property
+    def extract_combo(self) -> str:
+        return self._config.extract_combo
+
+    @property
+    def extract_timeout_seconds(self) -> float:
+        return self._config.timeout_seconds
 
     async def aclose(self) -> None:
         await self._http.aclose()
@@ -152,6 +169,9 @@ class LlmClient:
 
         `text` is masked with `app.tools.pii_mask` before it leaves the process and truncated to
         the skill's limit; identifiers in the answer are restored from the mask mapping.
+
+        The whole call (queueing for a slot, every attempt) has one deadline: the narrate
+        timeout for the narrate combo, the extraction timeout otherwise.
 
         Returns:
             `LlmResult` whose `value` is None when the LLM is disabled, the gateway fails or
@@ -174,7 +194,7 @@ class LlmClient:
                 meta = replace(meta, outcome="cache_hit")
                 return LlmResult(value, self._finish(meta, started))
             messages = build_messages(task, prompt_text, schema)
-            async with self._semaphore:
+            async with asyncio.timeout(self._config.timeout_for(combo)), self._semaphore:
                 parsed, meta = await self._ask(combo, messages, schema, meta)
             if parsed is None:
                 return LlmResult(None, self._finish(meta, started))
@@ -212,12 +232,11 @@ class LlmClient:
         payload: dict[str, Any] = {"model": combo, "temperature": 0, "messages": messages}
         if combo not in self._no_json_mode:
             payload["response_format"] = {"type": "json_object"}
-        async with asyncio.timeout(self._config.timeout_seconds):
+        response = await self._http.post("/chat/completions", json=payload)
+        if "response_format" in payload and _rejects_json_mode(response):
+            self._no_json_mode.add(combo)
+            del payload["response_format"]
             response = await self._http.post("/chat/completions", json=payload)
-            if "response_format" in payload and _rejects_json_mode(response):
-                self._no_json_mode.add(combo)
-                del payload["response_format"]
-                response = await self._http.post("/chat/completions", json=payload)
         response.raise_for_status()
         body: dict[str, Any] = response.json()
         return body

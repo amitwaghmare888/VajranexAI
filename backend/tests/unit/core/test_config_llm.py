@@ -19,12 +19,22 @@ def test_defaults_are_offline_with_the_rules_backend(tmp_path: Path) -> None:
     assert settings.llm_base_url == "http://localhost:20128/v1"
     assert settings.llm_extract_combo == "vx-extract"
     assert settings.llm_narrate_combo == "vx-narrate"
-    assert settings.llm_timeout_seconds == 45
+    assert settings.llm_extract_timeout == 12
+    assert settings.llm_narrate_timeout == 20
+    assert settings.agents_enrichment_budget_seconds == 14
     assert settings.llm_max_concurrency == 3
     assert settings.decide_backend == "rules"
     assert settings.laya_checkpoint == "convaiinnovations/laya-multilingual"
     assert len(settings.laya_revision) == 40
     assert settings.laya_device == "cpu"
+
+
+def test_the_older_single_timeout_is_the_fallback_for_unset_ones(tmp_path: Path) -> None:
+    only_old = _settings(tmp_path, llm_timeout_seconds=30)
+    mixed = _settings(tmp_path, llm_timeout_seconds=30, llm_extract_timeout_seconds=8)
+
+    assert (only_old.llm_extract_timeout, only_old.llm_narrate_timeout) == (30, 30)
+    assert (mixed.llm_extract_timeout, mixed.llm_narrate_timeout) == (8, 30)
 
 
 def test_api_key_is_never_shown_in_repr(tmp_path: Path) -> None:
@@ -43,8 +53,10 @@ def test_env_example_matches_the_defaults(tmp_path: Path) -> None:
         "llm_base_url",
         "llm_extract_combo",
         "llm_narrate_combo",
-        "llm_timeout_seconds",
+        "llm_extract_timeout",
+        "llm_narrate_timeout",
         "llm_max_concurrency",
+        "agents_enrichment_budget_seconds",
         "decide_backend",
         "laya_checkpoint",
         "laya_revision",

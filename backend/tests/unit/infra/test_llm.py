@@ -142,6 +142,23 @@ async def test_timeout_returns_none_without_raising() -> None:
     await client.aclose()
 
 
+async def test_one_deadline_covers_every_attempt_and_narration_has_its_own() -> None:
+    async def slow_invalid(_request: httpx2.Request) -> httpx2.Response:
+        await asyncio.sleep(0.15)
+        return _completion("not json")
+
+    client = Recorder(*[slow_invalid] * 4).client(timeout_seconds=0.2, narrate_timeout_seconds=1.0)
+
+    extract = await client.structured("Summarise.", "hello", Contact)
+    narrate = await client.structured("Summarise.", "hello", Contact, combo="vx-narrate")
+
+    # Two 0.15 s attempts exceed the 0.2 s extraction deadline, but fit the narrate one.
+    assert extract.meta.outcome == "timeout"
+    assert extract.meta.latency_ms < 300
+    assert narrate.meta.outcome == "invalid_output"
+    await client.aclose()
+
+
 async def test_gateway_error_returns_none() -> None:
     client = Recorder(lambda _r: httpx2.Response(502, json={"error": "upstream"})).client()
 

@@ -8,9 +8,14 @@ Four tool runs per evidence item:
    answered: the rules backend is keyword-based, so it is `lexical` like the patterns and never
    corroborates them; Laya is `laya`; the LLM backend is `llm`.
 4. `llm_extraction` (family `llm`, optional): organisations, roles and indicators with spans.
+
+The LLM call starts first and runs alongside the local steps (it needs only the text); its
+answer is recorded last, so the provenance order is the same as when it ran after them.
 """
 
 import dataclasses
+import time
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from app.agents.base import AgentContext
@@ -27,6 +32,8 @@ from app.core.schemas import (
     StageId,
 )
 from app.decide.questions import BENIGN, FRAUD_RELATED_ID, OTHER, QUESTION_SET_VERSION, STAGE
+from app.infra.llm import LlmCallMeta, LlmResult
+from app.repositories.models import ToolRun
 from app.tools import scam_patterns, url_intel
 from app.tools.identifiers import domain_of, extract_identifiers
 
@@ -120,7 +127,24 @@ class TextAgent:
     handles = frozenset({"text", "chat"})
 
     async def run(self, evidence: EvidenceItem, ctx: AgentContext) -> AgentFinding:
+        _, finish = await self.start(evidence, ctx)
+        return await finish()
+
+    async def start(
+        self, evidence: EvidenceItem, ctx: AgentContext
+    ) -> tuple[AgentFinding, Callable[[], Awaitable[AgentFinding]]]:
+        """Run the local steps, with the LLM extraction started alongside them.
+
+        Returns the finding so far (local steps only) and a function that waits for the LLM
+        (within the extraction timeout and the enrichment budget), records its answer and
+        returns the complete finding. The caller may do other work in between: the agents
+        node checks the links found meanwhile (the LLM never adds links).
+        """
         text = evidence.text or ""
+        started = time.monotonic()
+        llm_call = ctx.enrichment.start(
+            ctx.llm.structured(TASK, text, TextExtraction, allow_external=ctx.allow_external)
+        )
         found = _Finding(evidence)
         # Text read from a screenshot is a separate source (the image), family "ocr".
         found.lexical = "ocr" if evidence.origin == "ocr" else "lexical"
@@ -128,14 +152,25 @@ class TextAgent:
         n_identifiers = self._identifiers(text, ctx, found)
         ctx.session.commit()  # no open write transaction while awaiting slow calls
         fraud = await self._decide(text, ctx, found)
+        llm_run = ctx.prov.start("llm_extraction", "1", evidence_id=evidence.id)
+        found.tool_run_ids.append(llm_run.id)
         ctx.session.commit()
-        llm_outcome = await self._llm(text, ctx, found)
-        summary = (
-            f"{len([s for s in found.signals if s.name.startswith('pattern:')])} pattern hits "
-            f"(score {score}, {scam_patterns.verdict(score)}), {n_identifiers} identifiers, "
-            f"fraud likelihood {fraud:.2f}, LLM {llm_outcome}"
-        )
-        return found.build(self.name, summary)
+
+        async def finish() -> AgentFinding:
+            result = await ctx.enrichment.wait(llm_call, ctx.llm.extract_timeout_seconds)
+            if result is None:  # cancelled at the extraction timeout or the budget
+                elapsed = round((time.monotonic() - started) * 1000, 1)
+                meta = LlmCallMeta(ctx.llm.extract_combo, "timeout", latency_ms=elapsed)
+                result = LlmResult[TextExtraction](None, meta)
+            llm_outcome = self._record_llm(result, text, ctx, found, llm_run)
+            summary = (
+                f"{len([s for s in found.signals if s.name.startswith('pattern:')])} pattern "
+                f"hits (score {score}, {scam_patterns.verdict(score)}), {n_identifiers} "
+                f"identifiers, fraud likelihood {fraud:.2f}, LLM {llm_outcome}"
+            )
+            return found.build(self.name, summary)
+
+        return found.build(self.name, "LLM extraction pending"), finish
 
     def _patterns(self, text: str, ctx: AgentContext, found: _Finding) -> int:
         matches = scam_patterns.scan(text)
@@ -248,17 +283,23 @@ class TextAgent:
         fraud = result.answers.get(FRAUD_RELATED_ID)
         return fraud.probability if fraud else 0.0
 
-    async def _llm(self, text: str, ctx: AgentContext, found: _Finding) -> str:
-        run = ctx.prov.start("llm_extraction", "1", evidence_id=found.evidence.id)
-        found.tool_run_ids.append(run.id)
-        ctx.session.commit()
-        result = await ctx.llm.structured(
-            TASK, text, TextExtraction, allow_external=ctx.allow_external
-        )
+    def _record_llm(
+        self,
+        result: LlmResult[TextExtraction],
+        text: str,
+        ctx: AgentContext,
+        found: _Finding,
+        run: ToolRun,
+    ) -> str:
         meta: dict[str, Any] = {
             "llm_used": result.value is not None,
             **dataclasses.asdict(result.meta),
         }
+        if result.meta.outcome == "timeout":
+            ctx.note(
+                f"LLM extraction did not answer within {result.meta.latency_ms / 1000:.0f} s "
+                "and was cancelled: organisations and roles come only from pattern rules."
+            )
         if result.value is None:
             ctx.prov.finish(run, meta)
             return result.meta.outcome

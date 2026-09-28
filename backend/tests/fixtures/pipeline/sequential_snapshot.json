@@ -1,0 +1,2045 @@
+{
+ "artifacts": [
+  {
+   "kind": "evidence_verified",
+   "payload": {
+    "kind": "text",
+    "sha256": "da789df315b03ddc8f06de47e8046291942b43bca59156b805f8050fadd95490",
+    "size_bytes": 228
+   },
+   "span": null,
+   "tool_run": 0
+  },
+  {
+   "kind": "evidence_verified",
+   "payload": {
+    "kind": "text",
+    "sha256": "8b0b0c0446268666c08c8106bfa1f3dda46a4abfbc13598d31f97acc57e4745b",
+    "size_bytes": 82
+   },
+   "span": null,
+   "tool_run": 1
+  },
+  {
+   "kind": "pattern_match",
+   "payload": {
+    "indicator": "payment_request",
+    "pattern_id": "upfront_payment",
+    "reason": "Asks for money up front, a signature of recruitment fraud.",
+    "weight": 25
+   },
+   "span": "pay Rs 2",
+   "tool_run": 2
+  },
+  {
+   "kind": "pattern_match",
+   "payload": {
+    "indicator": "payment_request",
+    "pattern_id": "registration_fee",
+    "reason": "Legitimate employers never charge a registration fee.",
+    "weight": 25
+   },
+   "span": "registration fee",
+   "tool_run": 2
+  },
+  {
+   "kind": "pattern_match",
+   "payload": {
+    "indicator": "urgency",
+    "pattern_id": "english_urgency",
+    "reason": "Pressure to act within a deadline.",
+    "weight": 10
+   },
+   "span": "urgently",
+   "tool_run": 2
+  },
+  {
+   "kind": "pattern_match",
+   "payload": {
+    "indicator": "credential_request",
+    "pattern_id": "kyc_update",
+    "reason": "Asks to update or verify KYC details, a common phishing lure.",
+    "weight": 20
+   },
+   "span": "kyc-update",
+   "tool_run": 2
+  },
+  {
+   "kind": "identifier",
+   "payload": {
+    "type": "URL",
+    "value": "http://technova-careers.in/verify"
+   },
+   "span": "http://technova-careers.in/verify",
+   "tool_run": 3
+  },
+  {
+   "kind": "identifier",
+   "payload": {
+    "type": "Transaction",
+    "value": "INR 2500"
+   },
+   "span": "Rs 2,500",
+   "tool_run": 3
+  },
+  {
+   "kind": "identifier",
+   "payload": {
+    "type": "URL",
+    "value": "http://sbi-kyc-update.in/login"
+   },
+   "span": "http://sbi-kyc-update.in/login",
+   "tool_run": 3
+  },
+  {
+   "kind": "identifier",
+   "payload": {
+    "type": "Phone",
+    "value": "+919876543210"
+   },
+   "span": "+91 98765 43210",
+   "tool_run": 3
+  },
+  {
+   "kind": "decision_answer",
+   "payload": {
+    "probability": 0.806,
+    "question_id": "urgency"
+   },
+   "span": null,
+   "tool_run": 4
+  },
+  {
+   "kind": "decision_answer",
+   "payload": {
+    "probability": 0.7866,
+    "question_id": "requests_payment_or_fee"
+   },
+   "span": null,
+   "tool_run": 4
+  },
+  {
+   "kind": "decision_answer",
+   "payload": {
+    "probability": 0.5635,
+    "question_id": "impersonates_authority"
+   },
+   "span": null,
+   "tool_run": 4
+  },
+  {
+   "kind": "decision_answer",
+   "payload": {
+    "probability": 0.5587,
+    "question_id": "link_requests_login_or_kyc"
+   },
+   "span": null,
+   "tool_run": 4
+  },
+  {
+   "kind": "decision_answer",
+   "payload": {
+    "probability": 0.7922,
+    "question_id": "is_fraud_related"
+   },
+   "span": null,
+   "tool_run": 4
+  },
+  {
+   "kind": "decision_stage",
+   "payload": {
+    "probability": 0.3055,
+    "stage": "S7_FINANCIAL_EXPLOITATION"
+   },
+   "span": null,
+   "tool_run": 4
+  },
+  {
+   "kind": "llm_organization",
+   "payload": {
+    "name": "TechNova Careers"
+   },
+   "span": "TechNova Careers HR",
+   "tool_run": 5
+  },
+  {
+   "kind": "llm_role",
+   "payload": {
+    "role": "HR"
+   },
+   "span": "HR here",
+   "tool_run": 5
+  },
+  {
+   "kind": "llm_indicator",
+   "payload": {
+    "indicator": "payment_request"
+   },
+   "span": "pay Rs 2,500 registration fee",
+   "tool_run": 5
+  },
+  {
+   "kind": "identifier",
+   "payload": {
+    "type": "URL",
+    "value": "http://testsafebrowsing.appspot.com/s/phishing.html"
+   },
+   "span": "http://testsafebrowsing.appspot.com/s/phishing.html",
+   "tool_run": 7
+  },
+  {
+   "kind": "url_facts",
+   "payload": {
+    "domain": "technova-careers.in",
+    "host": "technova-careers.in",
+    "ip_host": null,
+    "trusted": null,
+    "url": "http://technova-careers.in/verify"
+   },
+   "span": "http://technova-careers.in/verify",
+   "tool_run": 10
+  },
+  {
+   "kind": "url_heuristic",
+   "payload": {
+    "brand": null,
+    "detail": "Login, KYC or verification words in the link.",
+    "domain": "technova-careers.in",
+    "heuristic": "login_keywords",
+    "url": "http://technova-careers.in/verify"
+   },
+   "span": "http://technova-careers.in/verify",
+   "tool_run": 10
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "engines": 74,
+     "malicious": 3,
+     "suspicious": 1
+    },
+    "indicator": "http://technova-careers.in/verify",
+    "indicator_type": "url",
+    "raw_ref": "https://www.virustotal.com/gui/url/aHR0cDovL3RlY2hub3ZhLWNhcmVlcnMuaW4vdmVyaWZ5",
+    "score": 0.9,
+    "source": "virustotal",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "http://technova-careers.in/verify",
+   "tool_run": 11
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "listed": false
+    },
+    "indicator": "http://technova-careers.in/verify",
+    "indicator_type": "url",
+    "raw_ref": "https://transparencyreport.google.com/safe-browsing/search?url=http%3A//technova-careers.in/verify",
+    "score": 0.0,
+    "source": "safe_browsing",
+    "status": "fixture",
+    "verdict": "clean"
+   },
+   "span": "http://technova-careers.in/verify",
+   "tool_run": 12
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "reason": "no recorded response"
+    },
+    "indicator": "http://technova-careers.in/verify",
+    "indicator_type": "url",
+    "raw_ref": null,
+    "score": 0.0,
+    "source": "urlhaus",
+    "status": "fixture",
+    "verdict": "unknown"
+   },
+   "span": "http://technova-careers.in/verify",
+   "tool_run": 13
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "domain_age": {
+      "human": "6 days ago"
+     },
+     "flags": [
+      "phishing",
+      "suspicious"
+     ],
+     "risk_score": 88
+    },
+    "indicator": "http://technova-careers.in/verify",
+    "indicator_type": "url",
+    "raw_ref": "https://www.ipqualityscore.com/threat-feeds/malicious-url-scanner",
+    "score": 0.88,
+    "source": "ipqs_url",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "http://technova-careers.in/verify",
+   "tool_run": 14
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "a_records": [
+      "203.0.113.45"
+     ],
+     "engines": 72,
+     "malicious": 4,
+     "suspicious": 0
+    },
+    "indicator": "technova-careers.in",
+    "indicator_type": "domain",
+    "raw_ref": "https://www.virustotal.com/gui/domain/technova-careers.in",
+    "score": 0.9,
+    "source": "virustotal",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "technova-careers.in",
+   "tool_run": 15
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "reason": "no recorded response"
+    },
+    "indicator": "technova-careers.in",
+    "indicator_type": "domain",
+    "raw_ref": null,
+    "score": 0.0,
+    "source": "urlhaus",
+    "status": "fixture",
+    "verdict": "unknown"
+   },
+   "span": "technova-careers.in",
+   "tool_run": 16
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "abuse_confidence": 100,
+     "country": "ZZ",
+     "isp": "Example Hosting (TEST-NET-3)",
+     "total_reports": 412
+    },
+    "indicator": "203.0.113.45",
+    "indicator_type": "ip",
+    "raw_ref": "https://www.abuseipdb.com/check/203.0.113.45",
+    "score": 1.0,
+    "source": "abuseipdb",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "203.0.113.45",
+   "tool_run": 17
+  },
+  {
+   "kind": "url_facts",
+   "payload": {
+    "domain": "sbi-kyc-update.in",
+    "host": "sbi-kyc-update.in",
+    "ip_host": null,
+    "trusted": null,
+    "url": "http://sbi-kyc-update.in/login"
+   },
+   "span": "http://sbi-kyc-update.in/login",
+   "tool_run": 18
+  },
+  {
+   "kind": "url_heuristic",
+   "payload": {
+    "brand": null,
+    "detail": "Login, KYC or verification words in the link.",
+    "domain": "sbi-kyc-update.in",
+    "heuristic": "login_keywords",
+    "url": "http://sbi-kyc-update.in/login"
+   },
+   "span": "http://sbi-kyc-update.in/login",
+   "tool_run": 18
+  },
+  {
+   "kind": "url_heuristic",
+   "payload": {
+    "brand": "sbi",
+    "detail": "Looks like SBI but is not one of its official domains.",
+    "domain": "sbi-kyc-update.in",
+    "heuristic": "brand_lookalike",
+    "url": "http://sbi-kyc-update.in/login"
+   },
+   "span": "http://sbi-kyc-update.in/login",
+   "tool_run": 18
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "engines": 67,
+     "malicious": 5,
+     "suspicious": 2
+    },
+    "indicator": "http://sbi-kyc-update.in/login",
+    "indicator_type": "url",
+    "raw_ref": "https://www.virustotal.com/gui/url/aHR0cDovL3NiaS1reWMtdXBkYXRlLmluL2xvZ2lu",
+    "score": 0.9,
+    "source": "virustotal",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "http://sbi-kyc-update.in/login",
+   "tool_run": 19
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "listed": true,
+     "threats": [
+      "SOCIAL_ENGINEERING"
+     ]
+    },
+    "indicator": "http://sbi-kyc-update.in/login",
+    "indicator_type": "url",
+    "raw_ref": "https://transparencyreport.google.com/safe-browsing/search?url=http%3A//sbi-kyc-update.in/login",
+    "score": 0.95,
+    "source": "safe_browsing",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "http://sbi-kyc-update.in/login",
+   "tool_run": 20
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "listed": true,
+     "tags": [
+      "phishing"
+     ],
+     "threat": "malware_download",
+     "url_status": "online"
+    },
+    "indicator": "http://sbi-kyc-update.in/login",
+    "indicator_type": "url",
+    "raw_ref": "https://urlhaus.abuse.ch/url/0000001/",
+    "score": 0.9,
+    "source": "urlhaus",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "http://sbi-kyc-update.in/login",
+   "tool_run": 21
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "domain_age": {
+      "human": "3 days ago"
+     },
+     "flags": [
+      "phishing",
+      "suspicious"
+     ],
+     "risk_score": 95
+    },
+    "indicator": "http://sbi-kyc-update.in/login",
+    "indicator_type": "url",
+    "raw_ref": "https://www.ipqualityscore.com/threat-feeds/malicious-url-scanner",
+    "score": 0.95,
+    "source": "ipqs_url",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "http://sbi-kyc-update.in/login",
+   "tool_run": 22
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "a_records": [
+      "203.0.113.45"
+     ],
+     "engines": 67,
+     "malicious": 6,
+     "suspicious": 1
+    },
+    "indicator": "sbi-kyc-update.in",
+    "indicator_type": "domain",
+    "raw_ref": "https://www.virustotal.com/gui/domain/sbi-kyc-update.in",
+    "score": 0.9,
+    "source": "virustotal",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "sbi-kyc-update.in",
+   "tool_run": 23
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "reason": "no recorded response"
+    },
+    "indicator": "sbi-kyc-update.in",
+    "indicator_type": "domain",
+    "raw_ref": null,
+    "score": 0.0,
+    "source": "urlhaus",
+    "status": "fixture",
+    "verdict": "unknown"
+   },
+   "span": "sbi-kyc-update.in",
+   "tool_run": 24
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "abuse_confidence": 100,
+     "country": "ZZ",
+     "isp": "Example Hosting (TEST-NET-3)",
+     "total_reports": 412
+    },
+    "indicator": "203.0.113.45",
+    "indicator_type": "ip",
+    "raw_ref": "https://www.abuseipdb.com/check/203.0.113.45",
+    "score": 1.0,
+    "source": "abuseipdb",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "203.0.113.45",
+   "tool_run": 25
+  },
+  {
+   "kind": "url_facts",
+   "payload": {
+    "domain": "appspot.com",
+    "host": "testsafebrowsing.appspot.com",
+    "ip_host": null,
+    "trusted": null,
+    "url": "http://testsafebrowsing.appspot.com/s/phishing.html"
+   },
+   "span": "http://testsafebrowsing.appspot.com/s/phishing.html",
+   "tool_run": 26
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "engines": 75,
+     "malicious": 9,
+     "suspicious": 1
+    },
+    "indicator": "http://testsafebrowsing.appspot.com/s/phishing.html",
+    "indicator_type": "url",
+    "raw_ref": "https://www.virustotal.com/gui/url/aHR0cDovL3Rlc3RzYWZlYnJvd3NpbmcuYXBwc3BvdC5jb20vcy9waGlzaGluZy5odG1s",
+    "score": 0.9,
+    "source": "virustotal",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "http://testsafebrowsing.appspot.com/s/phishing.html",
+   "tool_run": 27
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "listed": true,
+     "threats": [
+      "SOCIAL_ENGINEERING"
+     ]
+    },
+    "indicator": "http://testsafebrowsing.appspot.com/s/phishing.html",
+    "indicator_type": "url",
+    "raw_ref": "https://transparencyreport.google.com/safe-browsing/search?url=http%3A//testsafebrowsing.appspot.com/s/phishing.html",
+    "score": 0.95,
+    "source": "safe_browsing",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "http://testsafebrowsing.appspot.com/s/phishing.html",
+   "tool_run": 28
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "listed": false,
+     "query_status": "no_results"
+    },
+    "indicator": "http://testsafebrowsing.appspot.com/s/phishing.html",
+    "indicator_type": "url",
+    "raw_ref": null,
+    "score": 0.0,
+    "source": "urlhaus",
+    "status": "fixture",
+    "verdict": "clean"
+   },
+   "span": "http://testsafebrowsing.appspot.com/s/phishing.html",
+   "tool_run": 29
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "domain_age": {
+      "human": "15 years ago"
+     },
+     "flags": [
+      "phishing",
+      "suspicious"
+     ],
+     "risk_score": 100
+    },
+    "indicator": "http://testsafebrowsing.appspot.com/s/phishing.html",
+    "indicator_type": "url",
+    "raw_ref": "https://www.ipqualityscore.com/threat-feeds/malicious-url-scanner",
+    "score": 1.0,
+    "source": "ipqs_url",
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "span": "http://testsafebrowsing.appspot.com/s/phishing.html",
+   "tool_run": 30
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "reason": "no recorded response"
+    },
+    "indicator": "appspot.com",
+    "indicator_type": "domain",
+    "raw_ref": null,
+    "score": 0.0,
+    "source": "virustotal",
+    "status": "fixture",
+    "verdict": "unknown"
+   },
+   "span": "appspot.com",
+   "tool_run": 31
+  },
+  {
+   "kind": "ti_verdict",
+   "payload": {
+    "detail": {
+     "reason": "no recorded response"
+    },
+    "indicator": "appspot.com",
+    "indicator_type": "domain",
+    "raw_ref": null,
+    "score": 0.0,
+    "source": "urlhaus",
+    "status": "fixture",
+    "verdict": "unknown"
+   },
+   "span": "appspot.com",
+   "tool_run": 32
+  },
+  {
+   "kind": "graph_features",
+   "payload": {
+    "count_Domain": 3.0,
+    "count_IP": 1.0,
+    "count_Organization": 1.0,
+    "count_Person": 1.0,
+    "count_Phone": 1.0,
+    "count_Transaction": 1.0,
+    "count_URL": 3.0,
+    "evidence_count": 2.0,
+    "has_organization_claim": 1.0,
+    "has_payment_identifier": 1.0,
+    "has_sim_event": 0.0,
+    "has_transfer": 0.0,
+    "has_url": 1.0,
+    "max_degree": 3.0,
+    "shared_entity_count": 0.0
+   },
+   "span": null,
+   "tool_run": 33
+  },
+  {
+   "kind": "stage_assessment",
+   "payload": {
+    "confidence": 0.95,
+    "current": "S7_FINANCIAL_EXPLOITATION",
+    "evidence_per_stage": {
+     "S2_SOCIAL_ENGINEERING": [
+      "artifact#2",
+      "artifact#3",
+      "artifact#4"
+     ],
+     "S3_PHISHING_DELIVERY": [
+      "artifact#21",
+      "artifact#22",
+      "artifact#25",
+      "artifact#26",
+      "artifact#30",
+      "artifact#31",
+      "artifact#32",
+      "artifact#33",
+      "artifact#34",
+      "artifact#35",
+      "artifact#36",
+      "artifact#40",
+      "artifact#41",
+      "artifact#43"
+     ],
+     "S4_CREDENTIAL_HARVEST": [
+      "artifact#5",
+      "artifact#13"
+     ],
+     "S7_FINANCIAL_EXPLOITATION": [
+      "artifact#2",
+      "artifact#3",
+      "artifact#11",
+      "artifact#15",
+      "artifact#18"
+     ]
+    },
+    "reached": [
+     "S2_SOCIAL_ENGINEERING",
+     "S3_PHISHING_DELIVERY",
+     "S7_FINANCIAL_EXPLOITATION"
+    ],
+    "reasons": {
+     "S2_SOCIAL_ENGINEERING": [
+      "Asks for money up front, a signature of recruitment fraud."
+     ],
+     "S3_PHISHING_DELIVERY": [
+      "Link is a known malicious or phishing URL: hxxp://technova-careers[.]in/verify (confirmed claim)",
+      "Link is a known malicious or phishing URL: hxxp://sbi-kyc-update[.]in/login (confirmed claim)",
+      "Link is a known malicious or phishing URL: hxxp://testsafebrowsing.appspot[.]com/s/phishing.html (confirmed claim)"
+     ],
+     "S4_CREDENTIAL_HARVEST": [
+      "Message requests credentials, an OTP or KYC details (inferred claim)"
+     ],
+     "S7_FINANCIAL_EXPLOITATION": [
+      "Asks for money up front, a signature of recruitment fraud.",
+      "Message requests a payment or fee (confirmed claim)"
+     ]
+    },
+    "scores": {
+     "S2_SOCIAL_ENGINEERING": 0.6,
+     "S3_PHISHING_DELIVERY": 0.95,
+     "S4_CREDENTIAL_HARVEST": 0.48,
+     "S7_FINANCIAL_EXPLOITATION": 0.95
+    }
+   },
+   "span": null,
+   "tool_run": 36
+  },
+  {
+   "kind": "stage_prediction",
+   "payload": {
+    "predictions": [
+     {
+      "because": [
+       "Typical after Financial exploitation (prior 0.70)"
+      ],
+      "probability": 0.79,
+      "stage": "S8_MONEY_MOVEMENT"
+     },
+     {
+      "because": [
+       "Typical after Financial exploitation (prior 0.10)",
+       "Credentials or an OTP were requested"
+      ],
+      "probability": 0.15,
+      "stage": "S6_ACCOUNT_TAKEOVER"
+     }
+    ]
+   },
+   "span": null,
+   "tool_run": 37
+  },
+  {
+   "kind": "case_report",
+   "payload": {
+    "case_id": "case",
+    "claims": [
+     {
+      "confidence": 0.97,
+      "id": "claim#0",
+      "mitre_ids": [
+       "T1566"
+      ],
+      "severity": "CRITICAL",
+      "stage": null,
+      "statement": "Message shows coordinated scam indicators",
+      "status": "CONFIRMED",
+      "support": [
+       {
+        "artifact_id": "artifact#2",
+        "excerpt": "pay Rs 2",
+        "family": "lexical",
+        "tool": "scam_patterns"
+       },
+       {
+        "artifact_id": "artifact#3",
+        "excerpt": "registration fee",
+        "family": "lexical",
+        "tool": "scam_patterns"
+       },
+       {
+        "artifact_id": "artifact#4",
+        "excerpt": "urgently",
+        "family": "lexical",
+        "tool": "scam_patterns"
+       },
+       {
+        "artifact_id": "artifact#5",
+        "excerpt": "kyc-update",
+        "family": "lexical",
+        "tool": "scam_patterns"
+       },
+       {
+        "artifact_id": "artifact#14",
+        "excerpt": null,
+        "family": "lexical",
+        "tool": "decision_layer"
+       },
+       {
+        "artifact_id": "artifact#18",
+        "excerpt": "pay Rs 2,500 registration fee",
+        "family": "llm",
+        "tool": "llm_extraction"
+       }
+      ]
+     },
+     {
+      "confidence": 0.97,
+      "id": "claim#1",
+      "mitre_ids": [
+       "T1657"
+      ],
+      "severity": "CRITICAL",
+      "stage": "S7_FINANCIAL_EXPLOITATION",
+      "statement": "Message requests a payment or fee",
+      "status": "CONFIRMED",
+      "support": [
+       {
+        "artifact_id": "artifact#2",
+        "excerpt": "pay Rs 2",
+        "family": "lexical",
+        "tool": "scam_patterns"
+       },
+       {
+        "artifact_id": "artifact#3",
+        "excerpt": "registration fee",
+        "family": "lexical",
+        "tool": "scam_patterns"
+       },
+       {
+        "artifact_id": "artifact#11",
+        "excerpt": null,
+        "family": "lexical",
+        "tool": "decision_layer"
+       },
+       {
+        "artifact_id": "artifact#18",
+        "excerpt": "pay Rs 2,500 registration fee",
+        "family": "llm",
+        "tool": "llm_extraction"
+       }
+      ]
+     },
+     {
+      "confidence": 0.97,
+      "id": "claim#3",
+      "mitre_ids": [
+       "T1566"
+      ],
+      "severity": "CRITICAL",
+      "stage": "S3_PHISHING_DELIVERY",
+      "statement": "Link is a known malicious or phishing URL: hxxp://technova-careers[.]in/verify",
+      "status": "CONFIRMED",
+      "support": [
+       {
+        "artifact_id": "artifact#21",
+        "excerpt": "http://technova-careers.in/verify",
+        "family": "url_heuristic",
+        "tool": "url_heuristics"
+       },
+       {
+        "artifact_id": "artifact#22",
+        "excerpt": "http://technova-careers.in/verify",
+        "family": "virustotal",
+        "tool": "threat_intel"
+       },
+       {
+        "artifact_id": "artifact#25",
+        "excerpt": "http://technova-careers.in/verify",
+        "family": "ipqs_url",
+        "tool": "threat_intel"
+       },
+       {
+        "artifact_id": "artifact#26",
+        "excerpt": "technova-careers.in",
+        "family": "virustotal",
+        "tool": "threat_intel"
+       }
+      ]
+     },
+     {
+      "confidence": 0.97,
+      "id": "claim#4",
+      "mitre_ids": [
+       "T1566"
+      ],
+      "severity": "CRITICAL",
+      "stage": "S3_PHISHING_DELIVERY",
+      "statement": "Link is a known malicious or phishing URL: hxxp://sbi-kyc-update[.]in/login",
+      "status": "CONFIRMED",
+      "support": [
+       {
+        "artifact_id": "artifact#30",
+        "excerpt": "http://sbi-kyc-update.in/login",
+        "family": "url_heuristic",
+        "tool": "url_heuristics"
+       },
+       {
+        "artifact_id": "artifact#31",
+        "excerpt": "http://sbi-kyc-update.in/login",
+        "family": "url_heuristic",
+        "tool": "url_heuristics"
+       },
+       {
+        "artifact_id": "artifact#32",
+        "excerpt": "http://sbi-kyc-update.in/login",
+        "family": "virustotal",
+        "tool": "threat_intel"
+       },
+       {
+        "artifact_id": "artifact#33",
+        "excerpt": "http://sbi-kyc-update.in/login",
+        "family": "safe_browsing",
+        "tool": "threat_intel"
+       },
+       {
+        "artifact_id": "artifact#34",
+        "excerpt": "http://sbi-kyc-update.in/login",
+        "family": "urlhaus",
+        "tool": "threat_intel"
+       },
+       {
+        "artifact_id": "artifact#35",
+        "excerpt": "http://sbi-kyc-update.in/login",
+        "family": "ipqs_url",
+        "tool": "threat_intel"
+       },
+       {
+        "artifact_id": "artifact#36",
+        "excerpt": "sbi-kyc-update.in",
+        "family": "virustotal",
+        "tool": "threat_intel"
+       }
+      ]
+     },
+     {
+      "confidence": 0.97,
+      "id": "claim#5",
+      "mitre_ids": [
+       "T1566"
+      ],
+      "severity": "CRITICAL",
+      "stage": "S3_PHISHING_DELIVERY",
+      "statement": "Link is a known malicious or phishing URL: hxxp://testsafebrowsing.appspot[.]com/s/phishing.html",
+      "status": "CONFIRMED",
+      "support": [
+       {
+        "artifact_id": "artifact#40",
+        "excerpt": "http://testsafebrowsing.appspot.com/s/phishing.html",
+        "family": "virustotal",
+        "tool": "threat_intel"
+       },
+       {
+        "artifact_id": "artifact#41",
+        "excerpt": "http://testsafebrowsing.appspot.com/s/phishing.html",
+        "family": "safe_browsing",
+        "tool": "threat_intel"
+       },
+       {
+        "artifact_id": "artifact#43",
+        "excerpt": "http://testsafebrowsing.appspot.com/s/phishing.html",
+        "family": "ipqs_url",
+        "tool": "threat_intel"
+       }
+      ]
+     },
+     {
+      "confidence": 0.8,
+      "id": "claim#2",
+      "mitre_ids": [
+       "T1598",
+       "T1111"
+      ],
+      "severity": "HIGH",
+      "stage": "S4_CREDENTIAL_HARVEST",
+      "statement": "Message requests credentials, an OTP or KYC details",
+      "status": "INFERRED",
+      "support": [
+       {
+        "artifact_id": "artifact#5",
+        "excerpt": "kyc-update",
+        "family": "lexical",
+        "tool": "scam_patterns"
+       },
+       {
+        "artifact_id": "artifact#13",
+        "excerpt": null,
+        "family": "lexical",
+        "tool": "decision_layer"
+       }
+      ]
+     },
+     {
+      "confidence": 0.5,
+      "id": "claim#6",
+      "mitre_ids": [],
+      "severity": "LOW",
+      "stage": null,
+      "statement": "Message names the organisation TechNova Careers",
+      "status": "CONTEXT",
+      "support": [
+       {
+        "artifact_id": "artifact#16",
+        "excerpt": "TechNova Careers HR",
+        "family": "llm",
+        "tool": "llm_extraction"
+       }
+      ]
+     }
+    ],
+    "current_stage": {
+     "artifact_ids": [
+      "artifact#2",
+      "artifact#3",
+      "artifact#11",
+      "artifact#15",
+      "artifact#18"
+     ],
+     "confidence": 0.95,
+     "id": "S7_FINANCIAL_EXPLOITATION",
+     "name": "Financial exploitation",
+     "reached": true,
+     "reasons": [
+      "Asks for money up front, a signature of recruitment fraud.",
+      "Message requests a payment or fee (confirmed claim)"
+     ]
+    },
+    "entities_summary": {
+     "Domain": 6,
+     "IP": 1,
+     "Organization": 1,
+     "Person": 1,
+     "Phone": 1,
+     "Transaction": 1,
+     "URL": 6
+    },
+    "identifiers": [
+     {
+      "label": "http://technova-careers.in/verify",
+      "other_case_ids": [],
+      "threat_intel": {
+       "IPQualityScore URL": "malicious",
+       "VirusTotal": "malicious"
+      },
+      "type": "URL",
+      "value": "http://technova-careers.in/verify"
+     },
+     {
+      "label": "technova-careers.in",
+      "other_case_ids": [],
+      "threat_intel": {},
+      "type": "Domain",
+      "value": "technova-careers.in"
+     },
+     {
+      "label": "Rs 2,500",
+      "other_case_ids": [],
+      "threat_intel": {},
+      "type": "Transaction",
+      "value": "INR 2500"
+     },
+     {
+      "label": "http://sbi-kyc-update.in/login",
+      "other_case_ids": [],
+      "threat_intel": {
+       "Google Safe Browsing": "malicious",
+       "IPQualityScore URL": "malicious",
+       "URLhaus": "malicious",
+       "VirusTotal": "malicious"
+      },
+      "type": "URL",
+      "value": "http://sbi-kyc-update.in/login"
+     },
+     {
+      "label": "sbi-kyc-update.in",
+      "other_case_ids": [],
+      "threat_intel": {},
+      "type": "Domain",
+      "value": "sbi-kyc-update.in"
+     },
+     {
+      "label": "+91 98765 43210",
+      "other_case_ids": [],
+      "threat_intel": {},
+      "type": "Phone",
+      "value": "+919876543210"
+     },
+     {
+      "label": "http://testsafebrowsing.appspot.com/s/phishing.html",
+      "other_case_ids": [],
+      "threat_intel": {
+       "Google Safe Browsing": "malicious",
+       "IPQualityScore URL": "malicious",
+       "VirusTotal": "malicious"
+      },
+      "type": "URL",
+      "value": "http://testsafebrowsing.appspot.com/s/phishing.html"
+     },
+     {
+      "label": "appspot.com",
+      "other_case_ids": [],
+      "threat_intel": {},
+      "type": "Domain",
+      "value": "appspot.com"
+     },
+     {
+      "label": "203.0.113.45",
+      "other_case_ids": [],
+      "threat_intel": {},
+      "type": "IP",
+      "value": "203.0.113.45"
+     }
+    ],
+    "limitations": [
+     "The decision layer ran on its rules backend, which is keyword-based like the pattern rules. Both count as one lexical source and never corroborate each other; a claim is confirmed only with an independent source (a screenshot, a document, threat intelligence or the graph).",
+     "Next-stage predictions come from a hand-set transition prior and are assessments, not certainties.",
+     "Pattern weights and decision thresholds are not yet calibrated on labelled data."
+    ],
+    "narrative": "Overall risk is critical. Message shows coordinated scam indicators (confirmed, 0.97). Message requests a payment or fee (confirmed, 0.97). The case is assessed to be at Financial exploitation (confidence 0.95). Likely next stages: Money movement (0.79), Account takeover (0.15). This is an assessment, not a certainty. First step: Do not pay any fee or deposit. If money was sent, call the national helpline 1930 and report at cybercrime.gov.in at once.",
+    "narrative_model": null,
+    "narrative_pending": true,
+    "narrative_source": "template",
+    "predicted_next": [
+     {
+      "because": [
+       "Typical after Financial exploitation (prior 0.70)"
+      ],
+      "id": "S8_MONEY_MOVEMENT",
+      "name": "Money movement",
+      "probability": 0.79
+     },
+     {
+      "because": [
+       "Typical after Financial exploitation (prior 0.10)",
+       "Credentials or an OTP were requested"
+      ],
+      "id": "S6_ACCOUNT_TAKEOVER",
+      "name": "Account takeover",
+      "probability": 0.15
+     }
+    ],
+    "reached_stages": [
+     "S2_SOCIAL_ENGINEERING",
+     "S3_PHISHING_DELIVERY",
+     "S7_FINANCIAL_EXPLOITATION"
+    ],
+    "recommended_actions": [
+     "Do not pay any fee or deposit. If money was sent, call the national helpline 1930 and report at cybercrime.gov.in at once.",
+     "Request a freeze of the beneficiary accounts through 1930 or the bank's nodal officer; time matters for recovery.",
+     "Tell the person that no genuine organisation asks for an OTP or KYC details by message.",
+     "Report the link at cybercrime.gov.in and ask the domain registrar or hosting provider to take it down.",
+     "Record the UPI IDs and account numbers in this report for a beneficiary-account freeze request.",
+     "Preserve the original messages and screenshots; the SHA-256 hashes in this report prove they were not changed.",
+     "Do not reply, pay, or share any code, password or document with the sender."
+    ],
+    "risk_level": "CRITICAL",
+    "risk_rationale": [
+     "Confirmed: Message shows coordinated scam indicators (confidence 0.97)",
+     "Confirmed: Message requests a payment or fee (confidence 0.97)",
+     "Confirmed: Link is a known malicious or phishing URL: hxxp://technova-careers[.]in/verify (confidence 0.97)"
+    ],
+    "run_id": "run",
+    "stages": [
+     {
+      "artifact_ids": [
+       "artifact#2",
+       "artifact#3",
+       "artifact#4"
+      ],
+      "confidence": 0.6,
+      "id": "S2_SOCIAL_ENGINEERING",
+      "name": "Social engineering",
+      "reached": true,
+      "reasons": [
+       "Asks for money up front, a signature of recruitment fraud."
+      ]
+     },
+     {
+      "artifact_ids": [
+       "artifact#21",
+       "artifact#22",
+       "artifact#25",
+       "artifact#26",
+       "artifact#30",
+       "artifact#31",
+       "artifact#32",
+       "artifact#33",
+       "artifact#34",
+       "artifact#35",
+       "artifact#36",
+       "artifact#40",
+       "artifact#41",
+       "artifact#43"
+      ],
+      "confidence": 0.95,
+      "id": "S3_PHISHING_DELIVERY",
+      "name": "Phishing delivery",
+      "reached": true,
+      "reasons": [
+       "Link is a known malicious or phishing URL: hxxp://technova-careers[.]in/verify (confirmed claim)",
+       "Link is a known malicious or phishing URL: hxxp://sbi-kyc-update[.]in/login (confirmed claim)",
+       "Link is a known malicious or phishing URL: hxxp://testsafebrowsing.appspot[.]com/s/phishing.html (confirmed claim)"
+      ]
+     },
+     {
+      "artifact_ids": [
+       "artifact#5",
+       "artifact#13"
+      ],
+      "confidence": 0.48,
+      "id": "S4_CREDENTIAL_HARVEST",
+      "name": "Credential harvest",
+      "reached": false,
+      "reasons": [
+       "Message requests credentials, an OTP or KYC details (inferred claim)"
+      ]
+     },
+     {
+      "artifact_ids": [
+       "artifact#2",
+       "artifact#3",
+       "artifact#11",
+       "artifact#15",
+       "artifact#18"
+      ],
+      "confidence": 0.95,
+      "id": "S7_FINANCIAL_EXPLOITATION",
+      "name": "Financial exploitation",
+      "reached": true,
+      "reasons": [
+       "Asks for money up front, a signature of recruitment fraud.",
+       "Message requests a payment or fee (confirmed claim)"
+      ]
+     }
+    ]
+   },
+   "span": null,
+   "tool_run": 38
+  }
+ ],
+ "claims": [
+  {
+   "confidence": 0.97,
+   "mitre_ids_json": [
+    "T1566"
+   ],
+   "severity": "CRITICAL",
+   "stage_id": null,
+   "statement": "Message shows coordinated scam indicators",
+   "status": "CONFIRMED",
+   "template_id": "coordinated_scam_indicators"
+  },
+  {
+   "confidence": 0.97,
+   "mitre_ids_json": [
+    "T1657"
+   ],
+   "severity": "CRITICAL",
+   "stage_id": "S7_FINANCIAL_EXPLOITATION",
+   "statement": "Message requests a payment or fee",
+   "status": "CONFIRMED",
+   "template_id": "payment_request"
+  },
+  {
+   "confidence": 0.8,
+   "mitre_ids_json": [
+    "T1598",
+    "T1111"
+   ],
+   "severity": "HIGH",
+   "stage_id": "S4_CREDENTIAL_HARVEST",
+   "statement": "Message requests credentials, an OTP or KYC details",
+   "status": "INFERRED",
+   "template_id": "credential_request"
+  },
+  {
+   "confidence": 0.97,
+   "mitre_ids_json": [
+    "T1566"
+   ],
+   "severity": "CRITICAL",
+   "stage_id": "S3_PHISHING_DELIVERY",
+   "statement": "Link is a known malicious or phishing URL: hxxp://technova-careers[.]in/verify",
+   "status": "CONFIRMED",
+   "template_id": "malicious_link"
+  },
+  {
+   "confidence": 0.97,
+   "mitre_ids_json": [
+    "T1566"
+   ],
+   "severity": "CRITICAL",
+   "stage_id": "S3_PHISHING_DELIVERY",
+   "statement": "Link is a known malicious or phishing URL: hxxp://sbi-kyc-update[.]in/login",
+   "status": "CONFIRMED",
+   "template_id": "malicious_link"
+  },
+  {
+   "confidence": 0.97,
+   "mitre_ids_json": [
+    "T1566"
+   ],
+   "severity": "CRITICAL",
+   "stage_id": "S3_PHISHING_DELIVERY",
+   "statement": "Link is a known malicious or phishing URL: hxxp://testsafebrowsing.appspot[.]com/s/phishing.html",
+   "status": "CONFIRMED",
+   "template_id": "malicious_link"
+  },
+  {
+   "confidence": 0.5,
+   "mitre_ids_json": [],
+   "severity": "LOW",
+   "stage_id": null,
+   "statement": "Message names the organisation TechNova Careers",
+   "status": "CONTEXT",
+   "template_id": "organization_named"
+  }
+ ],
+ "edges": [
+  {
+   "dst_key": "IP:203.0.113.45",
+   "rel": "RESOLVES_TO",
+   "src_key": "Domain:sbi-kyc-update.in"
+  },
+  {
+   "dst_key": "IP:203.0.113.45",
+   "rel": "RESOLVES_TO",
+   "src_key": "Domain:technova-careers.in"
+  },
+  {
+   "dst_key": "Organization:technova careers",
+   "rel": "CLAIMS_TO_BE",
+   "src_key": "Evidence:evidence#0"
+  },
+  {
+   "dst_key": "Domain:sbi-kyc-update.in",
+   "rel": "MENTIONS",
+   "src_key": "Evidence:evidence#0"
+  },
+  {
+   "dst_key": "Domain:technova-careers.in",
+   "rel": "MENTIONS",
+   "src_key": "Evidence:evidence#0"
+  },
+  {
+   "dst_key": "IP:203.0.113.45",
+   "rel": "MENTIONS",
+   "src_key": "Evidence:evidence#0"
+  },
+  {
+   "dst_key": "Organization:technova careers",
+   "rel": "MENTIONS",
+   "src_key": "Evidence:evidence#0"
+  },
+  {
+   "dst_key": "Person:hr",
+   "rel": "MENTIONS",
+   "src_key": "Evidence:evidence#0"
+  },
+  {
+   "dst_key": "Phone:+919876543210",
+   "rel": "MENTIONS",
+   "src_key": "Evidence:evidence#0"
+  },
+  {
+   "dst_key": "Transaction:INR 2500",
+   "rel": "MENTIONS",
+   "src_key": "Evidence:evidence#0"
+  },
+  {
+   "dst_key": "URL:http://sbi-kyc-update.in/login",
+   "rel": "MENTIONS",
+   "src_key": "Evidence:evidence#0"
+  },
+  {
+   "dst_key": "URL:http://technova-careers.in/verify",
+   "rel": "MENTIONS",
+   "src_key": "Evidence:evidence#0"
+  },
+  {
+   "dst_key": "Case:case",
+   "rel": "PART_OF",
+   "src_key": "Evidence:evidence#0"
+  },
+  {
+   "dst_key": "Domain:appspot.com",
+   "rel": "MENTIONS",
+   "src_key": "Evidence:evidence#1"
+  },
+  {
+   "dst_key": "URL:http://testsafebrowsing.appspot.com/s/phishing.html",
+   "rel": "MENTIONS",
+   "src_key": "Evidence:evidence#1"
+  },
+  {
+   "dst_key": "Case:case",
+   "rel": "PART_OF",
+   "src_key": "Evidence:evidence#1"
+  },
+  {
+   "dst_key": "Domain:sbi-kyc-update.in",
+   "rel": "HOSTED_ON",
+   "src_key": "URL:http://sbi-kyc-update.in/login"
+  },
+  {
+   "dst_key": "Domain:technova-careers.in",
+   "rel": "HOSTED_ON",
+   "src_key": "URL:http://technova-careers.in/verify"
+  },
+  {
+   "dst_key": "Domain:appspot.com",
+   "rel": "HOSTED_ON",
+   "src_key": "URL:http://testsafebrowsing.appspot.com/s/phishing.html"
+  }
+ ],
+ "report": {
+  "current_stage": {
+   "artifact_ids": [
+    "artifact#2",
+    "artifact#3",
+    "artifact#11",
+    "artifact#15",
+    "artifact#18"
+   ],
+   "confidence": 0.95,
+   "id": "S7_FINANCIAL_EXPLOITATION",
+   "name": "Financial exploitation",
+   "reached": true,
+   "reasons": [
+    "Asks for money up front, a signature of recruitment fraud.",
+    "Message requests a payment or fee (confirmed claim)"
+   ]
+  },
+  "identifiers": [
+   {
+    "label": "http://technova-careers.in/verify",
+    "other_case_ids": [],
+    "threat_intel": {
+     "IPQualityScore URL": "malicious",
+     "VirusTotal": "malicious"
+    },
+    "type": "URL",
+    "value": "http://technova-careers.in/verify"
+   },
+   {
+    "label": "technova-careers.in",
+    "other_case_ids": [],
+    "threat_intel": {},
+    "type": "Domain",
+    "value": "technova-careers.in"
+   },
+   {
+    "label": "Rs 2,500",
+    "other_case_ids": [],
+    "threat_intel": {},
+    "type": "Transaction",
+    "value": "INR 2500"
+   },
+   {
+    "label": "http://sbi-kyc-update.in/login",
+    "other_case_ids": [],
+    "threat_intel": {
+     "Google Safe Browsing": "malicious",
+     "IPQualityScore URL": "malicious",
+     "URLhaus": "malicious",
+     "VirusTotal": "malicious"
+    },
+    "type": "URL",
+    "value": "http://sbi-kyc-update.in/login"
+   },
+   {
+    "label": "sbi-kyc-update.in",
+    "other_case_ids": [],
+    "threat_intel": {},
+    "type": "Domain",
+    "value": "sbi-kyc-update.in"
+   },
+   {
+    "label": "+91 98765 43210",
+    "other_case_ids": [],
+    "threat_intel": {},
+    "type": "Phone",
+    "value": "+919876543210"
+   },
+   {
+    "label": "http://testsafebrowsing.appspot.com/s/phishing.html",
+    "other_case_ids": [],
+    "threat_intel": {
+     "Google Safe Browsing": "malicious",
+     "IPQualityScore URL": "malicious",
+     "VirusTotal": "malicious"
+    },
+    "type": "URL",
+    "value": "http://testsafebrowsing.appspot.com/s/phishing.html"
+   },
+   {
+    "label": "appspot.com",
+    "other_case_ids": [],
+    "threat_intel": {},
+    "type": "Domain",
+    "value": "appspot.com"
+   },
+   {
+    "label": "203.0.113.45",
+    "other_case_ids": [],
+    "threat_intel": {},
+    "type": "IP",
+    "value": "203.0.113.45"
+   }
+  ],
+  "limitations": [
+   "The decision layer ran on its rules backend, which is keyword-based like the pattern rules. Both count as one lexical source and never corroborate each other; a claim is confirmed only with an independent source (a screenshot, a document, threat intelligence or the graph).",
+   "Next-stage predictions come from a hand-set transition prior and are assessments, not certainties.",
+   "Pattern weights and decision thresholds are not yet calibrated on labelled data."
+  ],
+  "predicted_next": [
+   {
+    "because": [
+     "Typical after Financial exploitation (prior 0.70)"
+    ],
+    "id": "S8_MONEY_MOVEMENT",
+    "name": "Money movement",
+    "probability": 0.79
+   },
+   {
+    "because": [
+     "Typical after Financial exploitation (prior 0.10)",
+     "Credentials or an OTP were requested"
+    ],
+    "id": "S6_ACCOUNT_TAKEOVER",
+    "name": "Account takeover",
+    "probability": 0.15
+   }
+  ],
+  "reached_stages": [
+   "S2_SOCIAL_ENGINEERING",
+   "S3_PHISHING_DELIVERY",
+   "S7_FINANCIAL_EXPLOITATION"
+  ],
+  "risk_level": "CRITICAL"
+ },
+ "tool_runs": [
+  {
+   "evidence": 0,
+   "meta": {},
+   "params": {},
+   "status": "succeeded",
+   "tool": "ingest"
+  },
+  {
+   "evidence": 1,
+   "meta": {},
+   "params": {},
+   "status": "succeeded",
+   "tool": "ingest"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "score": 80,
+    "verdict": "SCAM"
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "scam_patterns"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "count": 4
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "identifier_extractor"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "backend": "rules",
+    "cache_hit": false,
+    "calibration_version": null,
+    "chunks": 1,
+    "fallback_from": null,
+    "model": "rules-v1",
+    "revision": null
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "decision_layer"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "attempts": 1,
+    "combo": "vx-extract",
+    "completion_tokens": 5,
+    "input_truncated": false,
+    "llm_used": true,
+    "model": "fake-model",
+    "outcome": "ok",
+    "prompt_tokens": 10,
+    "validated_first_try": true
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "llm_extraction"
+  },
+  {
+   "evidence": 1,
+   "meta": {
+    "score": 0,
+    "verdict": "LEGITIMATE"
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "scam_patterns"
+  },
+  {
+   "evidence": 1,
+   "meta": {
+    "count": 1
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "identifier_extractor"
+  },
+  {
+   "evidence": 1,
+   "meta": {
+    "backend": "rules",
+    "cache_hit": false,
+    "calibration_version": null,
+    "chunks": 1,
+    "fallback_from": null,
+    "model": "rules-v1",
+    "revision": null
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "decision_layer"
+  },
+  {
+   "evidence": 1,
+   "meta": {
+    "attempts": 1,
+    "combo": "vx-extract",
+    "completion_tokens": 5,
+    "input_truncated": false,
+    "llm_used": true,
+    "model": "fake-model",
+    "outcome": "ok",
+    "prompt_tokens": 10,
+    "validated_first_try": true
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "llm_extraction"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "heuristics": [
+     "login_keywords"
+    ],
+    "trusted": null
+   },
+   "params": {
+    "url": "http://technova-careers.in/verify"
+   },
+   "status": "succeeded",
+   "tool": "url_heuristics"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "virustotal",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "clean"
+   },
+   "params": {
+    "source": "safe_browsing",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "unknown"
+   },
+   "params": {
+    "source": "urlhaus",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "ipqs_url",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "virustotal",
+    "type": "domain"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "unknown"
+   },
+   "params": {
+    "source": "urlhaus",
+    "type": "domain"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "abuseipdb",
+    "type": "ip"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "heuristics": [
+     "login_keywords",
+     "brand_lookalike"
+    ],
+    "trusted": null
+   },
+   "params": {
+    "url": "http://sbi-kyc-update.in/login"
+   },
+   "status": "succeeded",
+   "tool": "url_heuristics"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "virustotal",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "safe_browsing",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "urlhaus",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "ipqs_url",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "virustotal",
+    "type": "domain"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "unknown"
+   },
+   "params": {
+    "source": "urlhaus",
+    "type": "domain"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 0,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "abuseipdb",
+    "type": "ip"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 1,
+   "meta": {
+    "heuristics": [],
+    "trusted": null
+   },
+   "params": {
+    "url": "http://testsafebrowsing.appspot.com/s/phishing.html"
+   },
+   "status": "succeeded",
+   "tool": "url_heuristics"
+  },
+  {
+   "evidence": 1,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "virustotal",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 1,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "safe_browsing",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 1,
+   "meta": {
+    "status": "fixture",
+    "verdict": "clean"
+   },
+   "params": {
+    "source": "urlhaus",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 1,
+   "meta": {
+    "status": "fixture",
+    "verdict": "malicious"
+   },
+   "params": {
+    "source": "ipqs_url",
+    "type": "url"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 1,
+   "meta": {
+    "status": "fixture",
+    "verdict": "unknown"
+   },
+   "params": {
+    "source": "virustotal",
+    "type": "domain"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": 1,
+   "meta": {
+    "status": "fixture",
+    "verdict": "unknown"
+   },
+   "params": {
+    "source": "urlhaus",
+    "type": "domain"
+   },
+   "status": "succeeded",
+   "tool": "threat_intel"
+  },
+  {
+   "evidence": null,
+   "meta": {
+    "edges": 30,
+    "nodes": 25,
+    "shared": 0
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "kg_writer"
+  },
+  {
+   "evidence": null,
+   "meta": {
+    "shared": 0
+   },
+   "params": {
+    "query": "shared_entities"
+   },
+   "status": "succeeded",
+   "tool": "kg_query"
+  },
+  {
+   "evidence": null,
+   "meta": {
+    "CONFIRMED": 5,
+    "CONTEXT": 1,
+    "INFERRED": 1,
+    "claims": 7
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "corroboration"
+  },
+  {
+   "evidence": null,
+   "meta": {
+    "current": "S7_FINANCIAL_EXPLOITATION",
+    "reached": 3
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "stage_classifier"
+  },
+  {
+   "evidence": null,
+   "meta": {
+    "candidates": 2
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "next_stage_predictor"
+  },
+  {
+   "evidence": null,
+   "meta": {
+    "narrative_model": null,
+    "narrative_source": "template"
+   },
+   "params": {},
+   "status": "succeeded",
+   "tool": "report_builder"
+  }
+ ]
+}

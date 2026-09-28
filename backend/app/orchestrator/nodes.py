@@ -1,14 +1,23 @@
 """Pipeline nodes that need injected services, as closures over those services."""
 
 from collections import Counter
+from collections.abc import Awaitable, Callable
 
 import structlog
 from sqlmodel import Session
 
 from app.agents import REGISTRY, URL_AGENT
-from app.agents.base import AgentContext, AgentTools
+from app.agents.base import AgentContext, AgentTools, Enrichment
+from app.agents.text_agent import TextAgent
+from app.agents.url_agent import LinkAnswers
 from app.core.config import Settings
-from app.core.schemas import Signal, SignalFamily, StageAssessment
+from app.core.schemas import (
+    AgentFinding,
+    EvidenceItem,
+    Signal,
+    SignalFamily,
+    StageAssessment,
+)
 from app.corroboration.engine import (
     BrandMention,
     LookalikeFact,
@@ -47,14 +56,24 @@ RULES_DECISION_LIMITATION = (
 logger = structlog.get_logger(__name__)
 
 
-def agents_node(llm: LlmClient, decisions: DecisionService, tools: AgentTools) -> Node:
+def agents_node(
+    llm: LlmClient,
+    decisions: DecisionService,
+    tools: AgentTools,
+    *,
+    enrichment_budget_seconds: float | None = None,
+) -> Node:
     """Run the matching specialist agent on every evidence item.
 
-    A failing agent never fails the run: the failure becomes a report limitation, as do the
-    notes agents leave (an unavailable source, an unreadable file).
+    External calls share one time budget (`enrichment_budget_seconds`): the text agents' LLM
+    extraction runs while the found links are checked, and anything still pending when the
+    budget runs out is cancelled, recorded as timed out, and the run goes on with the local
+    results. A failing agent never fails the run: the failure becomes a report limitation, as
+    do the notes agents leave (an unavailable source, an unreadable file).
     """
 
     async def run(session: Session, state: RunState, prov: Provenance) -> str:
+        enrichment = Enrichment(enrichment_budget_seconds)
         ctx = AgentContext(
             session=session,
             prov=prov,
@@ -62,30 +81,13 @@ def agents_node(llm: LlmClient, decisions: DecisionService, tools: AgentTools) -
             decisions=decisions,
             tools=tools,
             allow_external=state.allow_external,
+            enrichment=enrichment,
+            on_progress=state.progress,
         )
-        for evidence in state.evidence:
-            if evidence.kind == "message":
-                continue  # its chat export is analysed as one text, with full context
-            if evidence.kind == "image":
-                if not any(item.parent_id == evidence.id for item in state.evidence):
-                    state.limitations.append(
-                        f"No text was read from {evidence.source_name} (OCR unavailable or "
-                        "no text found); the image is kept with its SHA-256."
-                    )
-                continue  # its OCR text is a derived text item, analysed on its own
-            agent = next((a for a in REGISTRY if evidence.kind in a.handles), None)
-            if agent is None:
-                state.limitations.append(f"No agent analyses {evidence.kind} evidence yet.")
-                continue
-            try:
-                state.findings.append(await agent.run(evidence, ctx))
-            except Exception as exc:
-                session.rollback()
-                logger.exception("agent_failed", agent=agent.name, evidence_id=evidence.id)
-                state.limitations.append(
-                    f"{agent.name} could not analyse one evidence item ({type(exc).__name__})."
-                )
-        await _check_found_urls(state, ctx)
+        try:
+            await _run_agents(state, ctx)
+        finally:
+            enrichment.cancel_pending()  # only calls nobody waited for (the node failed)
         state.limitations.extend(ctx.notes)
         if not llm.enabled or not state.allow_external:
             state.limitations.append(
@@ -99,6 +101,68 @@ def agents_node(llm: LlmClient, decisions: DecisionService, tools: AgentTools) -
         return f"{len(state.findings)} finding(s): {signals} signals, {entities} entities"
 
     return run
+
+
+# Progress message per evidence kind (never the file name: it may hold an identifier).
+_READING = {
+    "text": "Scanning text",
+    "chat": "Scanning the chat",
+    "pdf": "Reading PDF",
+    "url": "Checking the link",
+    "telecom_event": "Analysing telecom events",
+}
+_Finish = Callable[[], Awaitable[AgentFinding]]
+
+
+async def _run_agents(state: RunState, ctx: AgentContext) -> None:
+    """Local analysis of every item (text agents start their LLM call), then the found links,
+    then the LLM answers. Findings keep the evidence order."""
+    items = [e for e in state.evidence if _analysed(e, state)]
+    pending: dict[int, tuple[str, _Finish]] = {}
+    for done, evidence in enumerate(items):
+        await ctx.progress(_READING.get(evidence.kind, "Analysing evidence"), done, len(items))
+        agent = next((a for a in REGISTRY if evidence.kind in a.handles), None)
+        if agent is None:
+            state.limitations.append(f"No agent analyses {evidence.kind} evidence yet.")
+            continue
+        try:
+            if isinstance(agent, TextAgent):
+                partial, finish = await agent.start(evidence, ctx)
+                pending[len(state.findings)] = (agent.name, finish)
+                state.findings.append(partial)
+            else:
+                state.findings.append(await agent.run(evidence, ctx))
+        except Exception as exc:
+            _agent_failed(state, ctx, agent.name, exc)
+    if pending and ctx.llm.enabled and ctx.allow_external:
+        await ctx.progress("LLM extraction")
+    await _check_found_urls(state, ctx)
+    if pending and ctx.llm.enabled and ctx.allow_external:
+        await ctx.progress("Waiting for LLM extraction")
+    for index, (name, finish) in pending.items():
+        try:
+            state.findings[index] = await finish()
+        except Exception as exc:  # the local part of the finding stays
+            _agent_failed(state, ctx, name, exc)
+
+
+def _analysed(evidence: EvidenceItem, state: RunState) -> bool:
+    if evidence.kind == "message":
+        return False  # its chat export is analysed as one text, with full context
+    if evidence.kind == "image":
+        if not any(item.parent_id == evidence.id for item in state.evidence):
+            state.limitations.append(
+                f"No text was read from {evidence.source_name} (OCR unavailable or "
+                "no text found); the image is kept with its SHA-256."
+            )
+        return False  # its OCR text is a derived text item, analysed on its own
+    return True
+
+
+def _agent_failed(state: RunState, ctx: AgentContext, agent: str, exc: Exception) -> None:
+    ctx.session.rollback()
+    logger.exception("agent_failed", agent=agent, error=type(exc).__name__)
+    state.limitations.append(f"{agent} could not analyse one evidence item ({type(exc).__name__}).")
 
 
 async def _check_found_urls(state: RunState, ctx: AgentContext) -> None:
@@ -117,10 +181,19 @@ async def _check_found_urls(state: RunState, ctx: AgentContext) -> None:
             if entity.type == "URL" and entity.value not in seen:
                 seen.add(entity.value)
                 by_evidence.setdefault(finding.evidence_id, []).append(entity.value)
+    if not by_evidence:
+        return
+    try:  # every link of the case in one round of lookups
+        answers = await URL_AGENT.check([u for urls in by_evidence.values() for u in urls], ctx)
+    except Exception as exc:
+        ctx.session.rollback()
+        logger.exception("url_checks_failed", error=type(exc).__name__)
+        ctx.note(f"url_agent could not check the links ({type(exc).__name__}).")
+        answers = LinkAnswers()
     items = {item.id: item for item in state.evidence}
     for evidence_id, urls in by_evidence.items():
         try:
-            state.findings.append(await URL_AGENT.analyse_urls(items[evidence_id], urls, ctx))
+            state.findings.append(URL_AGENT.record(items[evidence_id], urls, answers, ctx))
         except Exception as exc:
             ctx.session.rollback()
             logger.exception("url_agent_failed", evidence_id=evidence_id)
@@ -297,6 +370,8 @@ async def classify_stage(session: Session, state: RunState, prov: Provenance) ->
     prov.artifact(tool_run, "stage_assessment", assessment.model_dump())
     prov.finish(tool_run, {"current": assessment.current, "reached": len(assessment.reached)})
     state.extras["stage"] = assessment
+    # The live lifecycle track fills in from this, before the report exists.
+    state.event_data = {"stage": {"current": assessment.current, "reached": assessment.reached}}
     if assessment.current is None:
         return "No fraud stage reached"
     return (

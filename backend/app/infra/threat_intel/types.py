@@ -23,6 +23,7 @@ LookupStatus = Literal[
     "rate_limited",  # the per-minute limit is reached
     "circuit_open",  # skipped after repeated failures
     "error",  # timeout, network or API error
+    "timeout",  # cancelled when the investigation's enrichment time budget ran out
 ]
 SOURCES: tuple[SourceName, ...] = (
     "virustotal",

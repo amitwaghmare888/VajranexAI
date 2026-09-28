@@ -21,6 +21,7 @@ class FakePipeline:
         self.fail = False
         self.delay = 0.0
         self.narrate = False
+        self.detailed = False
         self.requests: list[RunRequest] = []
 
     def follow_up(self, report: dict[str, Any]) -> FollowUp | None:
@@ -37,6 +38,11 @@ class FakePipeline:
         if self.fail:
             raise RuntimeError("boom")
         await emit("ingest", "succeeded", "Verified 1 evidence item", duration_ms=1234)
+        if self.detailed:
+            await emit("agents", "progress", "Scanning text", data={"done": 0, "total": 2})
+            await emit("agents", "progress", "LLM extraction")
+            stage = {"current": "S3_PHISHING_DELIVERY", "reached": ["S1_INITIAL_CONTACT"]}
+            await emit("classify_stage", "succeeded", "Current stage", data={"stage": stage})
         return {"risk_level": "HIGH"}
 
 
@@ -104,6 +110,26 @@ def test_run_is_queued_executed_and_its_events_replayed(
     assert all(e["created_at"].endswith(("Z", "+00:00")) for e in events)
     assert [e["seq"] for e in _sse(api, run_id, last_id=2)] == [3, 4]
     assert [r["id"] for r in api.get(f"/api/v1/cases/{case_id}/investigations").json()] == [run_id]
+
+
+def test_progress_counts_and_the_stage_are_stored_and_replayed(
+    api: ApiClient, make_user: UserFactory, pipeline: FakePipeline
+) -> None:
+    pipeline.detailed = True
+    case_id = _case_with_evidence(api, make_user)
+    run_id = api.post(f"/api/v1/cases/{case_id}/investigations").json()["id"]
+    _wait(api, run_id)
+
+    events = {(e["node"], e["message"]): e for e in _sse(api, run_id)}
+
+    scanning = events[("agents", "Scanning text")]
+    assert (scanning["status"], scanning["done"], scanning["total"]) == ("progress", 0, 2)
+    llm = events[("agents", "LLM extraction")]
+    assert (llm["done"], llm["total"], llm["stage"]) == (None, None, None)
+    assert events[("classify_stage", "Current stage")]["stage"] == {
+        "current": "S3_PHISHING_DELIVERY",
+        "reached": ["S1_INITIAL_CONTACT"],
+    }
 
 
 def test_a_second_start_while_running_returns_the_same_run(

@@ -15,6 +15,7 @@ S3 (phishing delivery).
 import asyncio
 import ipaddress
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
 
 from app.agents.base import AgentContext
 from app.core.schemas import (
@@ -27,7 +28,15 @@ from app.core.schemas import (
     SignalFamily,
     StageHint,
 )
-from app.infra.threat_intel import SOURCE_LABELS, ThreatIntelService, TiResult
+from app.infra.threat_intel import (
+    DOMAIN_SOURCES,
+    SOURCE_LABELS,
+    URL_SOURCES,
+    ThreatIntelService,
+    TiResult,
+    unknown,
+)
+from app.infra.threat_intel.types import IndicatorType, SourceName
 from app.tools import url_intel
 
 HEURISTICS_VERSION = "kavach-port-1"
@@ -40,7 +49,10 @@ UNAVAILABLE = {
     "rate_limited": "rate limited",
     "circuit_open": "skipped after repeated failures",
     "error": "unavailable (error or timeout)",
+    "timeout": "timed out (the investigation's time budget for external checks ran out)",
 }
+# One lookup: source, indicator type, indicator.
+_Call = tuple[SourceName, IndicatorType, str]
 TI_OFF = (
     "Threat intelligence was off (disabled or offline mode); links were checked with local "
     "heuristics only."
@@ -58,14 +70,58 @@ class UrlAgent:
         self, evidence: EvidenceItem, urls: Sequence[str], ctx: AgentContext
     ) -> AgentFinding:
         """One finding for the URLs of one evidence item."""
+        return self.record(evidence, urls, await self.check(urls, ctx), ctx)
+
+    async def check(self, urls: Sequence[str], ctx: AgentContext) -> "LinkAnswers":
+        """Ask every source about every link at once (IP lookups follow, once the domains'
+        DNS answers are known), each within the enrichment budget. Writes nothing."""
+        ti: ThreatIntelService | None = ctx.tools.threat_intel if ctx.tools else None
+        checked = [f for f in _links(urls) if not f.trusted] if ti else []
+        if ti is None or not checked:
+            return LinkAnswers()
+        await ctx.progress(_checking(len(checked), ti, ctx))
+        answers = await self._lookups(ti, checked, ctx)
+        ips = list(dict.fromkeys(ip for f in checked for ip in _ips(f, answers[f.url])))
+        ip_calls: list[_Call] = [("abuseipdb", "ip", ip) for ip in ips]
+        ip_answers = dict(zip(ips, await _asked(ti, ip_calls, ctx), strict=True))
+        return LinkAnswers(answers, ip_answers)
+
+    def record(
+        self,
+        evidence: EvidenceItem,
+        urls: Sequence[str],
+        answers: "LinkAnswers",
+        ctx: AgentContext,
+    ) -> AgentFinding:
+        """Record the heuristics and the answers of `check`, link by link in `urls` order."""
         finding = _Collector(evidence)
-        for raw in dict.fromkeys(urls):
-            facts = url_intel.analyse(raw)
-            if facts is not None:
-                await self._one(facts, finding, ctx)
+        for facts in _links(urls):
+            self._one(facts, answers.urls.get(facts.url), answers.ips, finding, ctx)
         return finding.build(self.name)
 
-    async def _one(self, facts: url_intel.UrlFacts, found: "_Collector", ctx: AgentContext) -> None:
+    async def _lookups(
+        self, ti: ThreatIntelService, links: list[url_intel.UrlFacts], ctx: AgentContext
+    ) -> dict[str, list[TiResult]]:
+        """URL sources, then domain sources, per link; all asked at once."""
+        per_link: list[list[_Call]] = []
+        for f in links:
+            calls: list[_Call] = [(source, "url", f.url) for source in URL_SOURCES]
+            if f.domain and not f.ip_host:
+                calls += [(source, "domain", f.domain) for source in DOMAIN_SOURCES]
+            per_link.append(calls)
+        results = iter(await _asked(ti, [call for calls in per_link for call in calls], ctx))
+        return {
+            f.url: [next(results) for _ in calls] for f, calls in zip(links, per_link, strict=True)
+        }
+
+    def _one(
+        self,
+        facts: url_intel.UrlFacts,
+        results: list[TiResult] | None,
+        ip_answers: dict[str, TiResult],
+        found: "_Collector",
+        ctx: AgentContext,
+    ) -> None:
         run = ctx.prov.start(
             "url_heuristics",
             HEURISTICS_VERSION,
@@ -115,24 +171,16 @@ class UrlAgent:
         ctx.prov.finish(
             run, {"trusted": facts.trusted, "heuristics": [h.name for h in facts.heuristics]}
         )
-        ti: ThreatIntelService | None = ctx.tools.threat_intel if ctx.tools else None
-        if facts.trusted or ti is None:
-            if ti is None:
+        if results is None:  # a trusted link, or no threat intelligence at all
+            if ctx.tools is None or ctx.tools.threat_intel is None:
                 ctx.note(TI_OFF)
             return
-        ctx.session.commit()  # no open write transaction while sources answer
-        lookups = [ti.lookup_url(facts.url, allow_external=ctx.allow_external)]
-        if facts.domain and not facts.ip_host:
-            lookups.append(ti.lookup_domain(facts.domain, allow_external=ctx.allow_external))
-        results = [r for batch in await asyncio.gather(*lookups) for r in batch]
         cited = [(r, self._record(r, facts.url, found, ctx)) for r in results]
         ips = [(facts.ip_host, cite)] if facts.ip_host else _a_records(cited)
         for ip, source in ips[:MAX_IPS]:
             node = found.entity(Entity(type="IP", value=ip, raw=ip, artifact_id=source))
             found.relate(domain or url, "RESOLVES_TO" if domain else "HOSTED_ON", node, source)
-            ctx.session.commit()
-            result = await ti.lookup("abuseipdb", "ip", ip, allow_external=ctx.allow_external)
-            self._record(result, facts.url, found, ctx)
+            self._record(ip_answers[ip], facts.url, found, ctx)
 
     def _record(self, result: TiResult, url: str, found: "_Collector", ctx: AgentContext) -> str:
         """Record one source's answer about `url` (or its domain or IP) as a tool run and
@@ -189,6 +237,46 @@ def ti_verdicts(signals: Iterable[Signal]) -> dict[str, dict[str, str]]:
             if per_source.get(label) != "malicious":
                 per_source[label] = verdict_of[signal.severity]
     return verdicts
+
+
+@dataclass(frozen=True, slots=True)
+class LinkAnswers:
+    """What the sources said: per canonical URL (URL sources, then domain sources) and per IP."""
+
+    urls: dict[str, list[TiResult]] = field(default_factory=dict)
+    ips: dict[str, TiResult] = field(default_factory=dict)
+
+
+def _links(urls: Sequence[str]) -> list[url_intel.UrlFacts]:
+    return [f for f in (url_intel.analyse(raw) for raw in dict.fromkeys(urls)) if f]
+
+
+async def _asked(
+    ti: ThreatIntelService, calls: Sequence["_Call"], ctx: AgentContext
+) -> list[TiResult]:
+    """Every (source, kind, indicator) lookup at once, in order. A lookup still pending when the
+    enrichment budget runs out is cancelled and answers `timeout`."""
+
+    async def one(source: SourceName, kind: IndicatorType, value: str) -> TiResult:
+        call = ti.lookup(source, kind, value, allow_external=ctx.allow_external)
+        result = await ctx.enrichment.wait(call)
+        return result or unknown(source, kind, value, "timeout", "enrichment budget ran out")
+
+    return list(await asyncio.gather(*(one(*call) for call in calls)))
+
+
+def _ips(facts: url_intel.UrlFacts, results: list[TiResult]) -> list[str]:
+    """The IPs `_one` records for a link: its IP host, or VirusTotal's DNS answers."""
+    if facts.ip_host:
+        return [facts.ip_host]
+    return [ip for ip, _ in _a_records([(r, "") for r in results])][:MAX_IPS]
+
+
+def _checking(count: int, ti: ThreatIntelService, ctx: AgentContext) -> str:
+    """Progress message: how many links and which sources (never the links themselves)."""
+    sources = ti.answering(URL_SOURCES, allow_external=ctx.allow_external)
+    names = ", ".join(SOURCE_LABELS[s] for s in sources) or "local heuristics only"
+    return f"Checking {count} link{'s' if count != 1 else ''}: {names}"
 
 
 def _a_records(cited: Sequence[tuple[TiResult, str]]) -> list[tuple[str, str]]:

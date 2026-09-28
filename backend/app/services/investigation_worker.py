@@ -146,9 +146,14 @@ class InvestigationWorker:
             session.commit()
 
             async def emit(
-                node: str, status: EventStatus, message: str, *, duration_ms: int | None = None
+                node: str,
+                status: EventStatus,
+                message: str,
+                *,
+                duration_ms: int | None = None,
+                data: dict[str, Any] | None = None,
             ) -> None:
-                self._emit(run_id, node, status, message, duration_ms)
+                self._emit(run_id, node, status, message, duration_ms, data)
 
             await emit(RUN_NODE, "started", "Investigation started")
             started = time.monotonic()
@@ -234,6 +239,7 @@ class InvestigationWorker:
         status: EventStatus,
         message: str,
         duration_ms: int | None = None,
+        data: dict[str, Any] | None = None,
     ) -> None:
         """Persist the event in its own transaction, then hand it to live subscribers."""
         with Session(self._engine, expire_on_commit=False) as session:
@@ -242,7 +248,12 @@ class InvestigationWorker:
             if run is None:
                 return
             event = repo.add_event(
-                run, node=node, status=status, message=message, duration_ms=duration_ms
+                run,
+                node=node,
+                status=status,
+                message=message,
+                duration_ms=duration_ms,
+                data=data,
             )
             session.commit()
         for queue in self._subscribers.get(run_id, ()):

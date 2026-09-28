@@ -119,6 +119,15 @@ class ThreatIntelService:
         key = getattr(self.settings, SOURCES[source].key_setting)
         return bool(key.get_secret_value())
 
+    def answering(
+        self, sources: tuple[SourceName, ...], *, allow_external: bool = True
+    ) -> list[SourceName]:
+        """The sources among `sources` that can answer a new lookup now (on, and a key or
+        fixtures). Used for progress messages; `lookup` still decides per call."""
+        if not self.enabled or not allow_external:
+            return []
+        return [s for s in sources if self.settings.use_fixtures or self.configured(s)]
+
     async def lookup_url(self, url: str, *, allow_external: bool = True) -> list[TiResult]:
         """Every URL source, in parallel."""
         return list(

@@ -1,6 +1,6 @@
 # VAJRANEX AI: Architecture
 
-Status: Sprint 1 vertical slice. Pasted text runs through the whole pipeline to an explainable report, as a background job with live progress. Document, URL, voice and telecom agents, Neo4j and the graph, claims and provenance tabs come in later sprints.
+Status: Sprint 2. Pasted text, WhatsApp exports, PDFs, screenshots (local OCR), URL lists and simulated SIM swap events run through the whole pipeline to an explainable report, as a background job with live progress. Links are checked with local heuristics and, per source, threat intelligence (fixtures or live, cached and budgeted). The case workspace has Overview, Evidence, Claims (with corroboration chains and feedback), Timeline and Report tabs; Settings shows integrations, usage and the offline-mode switch. The voice agent, the IPQS phone agent, Neo4j, the Graph and Provenance tabs come later (see "Sprint 2" below).
 
 ## Golden pipeline
 Evidence ingestion -> specialist agents -> entity/relation extraction -> knowledge graph -> corroboration (claims) -> fraud stage -> next-stage prediction -> explainable report.
@@ -21,12 +21,13 @@ main (create_app)
 | `core/` | `Settings` (pydantic-settings, repo-root `.env`), structlog setup, domain errors (`AppError` and subclasses with stable `code`), `schemas.py` (`AgentFinding` and the shared contracts/literals), `hashing.py` (streaming SHA-256 of evidence bytes), `normalize.py` (E.164 phones with default region IN, lowercase emails, canonical URLs, registered domain from tldextract's bundled suffix list, fully offline) |
 | `api/` | Thin routers. `/health/*` (unversioned, outside OpenAPI) and `/api/v1/*`. Every error is RFC 9457 `application/problem+json` with `code` and `request_id` |
 | `services/` | Use cases. Depend on small protocols, wired in `api/deps.py` |
-| `repositories/` | SQLModel tables in `models.py`: tenancy and auth (`workspaces`, `users`, `refresh_tokens`) and provenance (`cases`, `evidence`, `tool_runs`, `artifacts`, `claims`, `claim_support`, `anomalies`, `audit_log`), investigation jobs (`investigation_runs`, `investigation_events`), the SQLite knowledge graph (`kg_nodes`, `kg_edges`) and the response cache (`llm_cache`), with one repository per table. Every workspace-owned row has `workspace_id` (foreign key to `workspaces`, cascade on delete); reads from another workspace behave like missing rows. Artifacts carry the SHA-256 of the evidence their tool run read; a claim must cite at least one artifact of its own case. Repositories flush, services commit. SQLite foreign keys are enabled per connection (disabled only while migrating) |
+| `repositories/` | SQLModel tables in `models.py`: tenancy and auth (`workspaces`, `users`, `refresh_tokens`) and provenance (`cases`, `evidence`, `tool_runs`, `artifacts`, `claims`, `claim_support`, `anomalies`, `audit_log`), investigation jobs (`investigation_runs`, `investigation_events`), the SQLite knowledge graph (`kg_nodes`, `kg_edges`), the response cache (`llm_cache`), threat-intelligence usage (`ti_usage`) and claim feedback (`claim_feedback`), with one repository per table. `workspaces.offline_mode` is the workspace's offline switch. Every workspace-owned row has `workspace_id` (foreign key to `workspaces`, cascade on delete); reads from another workspace behave like missing rows. Artifacts carry the SHA-256 of the evidence their tool run read; a claim must cite at least one artifact of its own case. Repositories flush, services commit. SQLite foreign keys are enabled per connection (disabled only while migrating) |
 | `tools/pii_mask.py` | Reversible masking before LLM prompts: `<PHONE_n>`, `<EMAIL_n>`, `<UPI_n>`, `<ACCOUNT_n>`, `<CARD_n>` (Luhn), `<AADHAAR_n>`; works on English, Hinglish and Hindi text; `unmask(mask(t)) == t`; `unmask_json` restores identifiers inside a whole JSON answer |
-| `infra/` | Adapters for external systems: database engine/probe, the in-memory sliding-window rate limiter, the response cache (`cache.py`), the OmniRoute client (`llm.py`, `llm_prompt.py`) and its readiness probe (`llm_probe.py`); Neo4j, threat intel and storage later |
+| `infra/` | Adapters for external systems: database engine/probe, the in-memory sliding-window rate limiter, the response cache (`cache.py`), the OmniRoute client (`llm.py`, `llm_prompt.py`) and its readiness probe (`llm_probe.py`), evidence file storage (`storage.py`), the child-process parser runner with a deadline (`isolated.py`) and the threat-intelligence clients (`threat_intel/`); Neo4j later |
 | `decide/` | Decision layer: typed Choice/Score/Noul answers with probabilities from the rules, Laya or LLM backend (see below) |
 | `tools/scam_patterns.py`, `tools/identifiers.py` | KAVACH-ported scam patterns (with attribution) plus Hinglish, Hindi, OTP, KYC and authority patterns; local identifier extraction (phones, emails, URLs and domains, UPI IDs, accounts, amounts), normalised with `core/normalize` |
-| `agents/` | `TextAgent` (text, chat) and `REGISTRY`. Each agent returns an `AgentFinding`; see "Investigation pipeline" |
+| `tools/url_intel.py`, `tools/telecom_sim.py` | KAVACH ports (attribution headers, see `docs/ATTRIBUTION.md`): local URL heuristics with a brand look-alike check and brand mentions; the SIM swap simulation. Also `filetype.py` (magic bytes), `whatsapp_parser.py`, `pdf_meta.py`, `ocr.py` |
+| `agents/` | `TextAgent` (text, chat), `DocumentAgent` (pdf), `UrlAgent` (url, and links found by other agents), `TelecomAgent` (telecom_event) and `REGISTRY`. Each agent returns an `AgentFinding`; see "Investigation pipeline" and "Sprint 2" |
 | `orchestrator/` | `pipeline.py` (nodes, runner, `ingest`), `nodes.py` (agents, kg_write, corroborate, stage nodes), `report_node.py`, `provenance.py` (tool runs and artifacts bound to the run), `build.py` (assembly), `contracts.py` (the worker's view). ADR 0003 |
 | `kg/` | `GraphStore` contract and `rows_for_finding` (`store.py`), `SqliteGraphStore` (default), Neo4j stub |
 | `corroboration/` | Claim templates as data (`templates.py`) and the noisy-OR engine (`engine.py`) |
@@ -131,6 +132,53 @@ Read side: `GET /cases/{id}/report` (latest succeeded run), `GET /cases/{id}/gra
 
 Golden case: `backend/tests/golden/fake_job_hinglish/` (message and expected result), tested offline in `tests/golden/test_fake_job_hinglish.py`. End-to-end: `frontend/e2e/golden-case.e2e.ts` (`just e2e`, Playwright on the installed Edge).
 
+## Sprint 2: evidence types, threat intelligence and claims
+
+### Evidence intake (never calls an external service)
+- `POST /cases/{id}/evidence/files`: one multipart file, typed by magic bytes against an allow-list (txt, pdf, png, jpg, webp, wav, mp3, ogg, opus, m4a), 20 MB per file and 100 MB per case, SHA-256 of the raw bytes first, duplicates return the existing item, stored as `<workspace>/<case>/<sha256>.<ext>` under `UPLOAD_DIR` (keep it short on Windows: the full path must stay under 260 characters). PDFs, images and audio are probed in a child process with a deadline. Downloads are always attachments. Storage errors are a 503 `storage_unavailable`.
+- A WhatsApp export becomes a `chat` item with one derived `message` item per message (sender, UTC time, text, own hash). A screenshot is read with local Tesseract OCR into a derived `text` item (origin `ocr`); without Tesseract the image keeps its hash and the report says so. A PDF is dated by its creation date.
+- `POST /cases/{id}/evidence/urls`: one `url` item per canonical URL (defanged forms accepted), never fetched.
+- `POST /cases/{id}/evidence/telecom-simulation` (admin and investigator): the four events of KAVACH's SIM swap simulation as `telecom_event` items. The text is the event record's JSON (hashed, verified at ingest); metadata, API (`simulated: true`) and UI mark them Simulated; each is audited.
+- `GET /cases/{id}/timeline`: evidence in the order it happened (message time, document date, event time, else when added), with stage hints.
+
+### Agents
+| Agent | Evidence | Tool runs, families and output |
+|---|---|---|
+| `TextAgent` | text, chat, OCR text | pattern rules (`lexical`, or `ocr` for OCR text), identifiers, decision layer (the answering backend's family), optional LLM extraction (`llm`); organisations from "Pvt Ltd" names and known brand names outside links (`company_mention`, `brand_mention`) |
+| `DocumentAgent` | pdf | text and metadata in a child process, metadata anomalies (`document`, CONTEXT template), embedded links, then the text agent on the extracted text |
+| `UrlAgent` | url, and every link other agents found (each once per run) | `url_heuristics` (`url_heuristic`), then one `threat_intel` tool run and `ti_verdict` artifact per source (`virustotal`, `safe_browsing`, `urlhaus`, `ipqs_url`, then `abuseipdb` for IPs). URL -HOSTED_ON-> Domain -RESOLVES_TO-> IP; IPs only from IP hosts or VirusTotal's recorded DNS answers (citing that verdict). S3 hints for malicious or look-alike links |
+| `TelecomAgent` | telecom_event | one `telecom_events` run per event (`telecom`), Phone -SIM_EVENT-> Device, S6 hint, a report note that the events are simulated |
+
+Signals carry an optional `subject` (the canonical URL for link signals). `AgentContext.note` adds each report limitation once. A source that cannot answer (not configured, over budget, rate limited, circuit open, error, offline) becomes a limitation.
+
+### Threat intelligence (`infra/threat_intel`)
+One adapter per source returns `{source, verdict, score, raw_ref}` plus detail. Answer order per (source, indicator): disabled (server off, or the workspace offline unless the answer is already cached), fixture (`USE_FIXTURES`), not configured, cached (24 h, SQLite), circuit open (3 failures skip 5 minutes), over budget (90% of the daily or monthly quota; IPQS URL and phone share one), rate limited, live (8 s timeout). Nothing raises. Keys travel in headers or form bodies, never URLs, and are never logged or returned by the API. Usage per source and period is in `ti_usage`.
+
+### Corroboration templates (engine version 2)
+| Template | Families | Stage, MITRE |
+|---|---|---|
+| Coordinated scam indicators | patterns, decision layer, LLM | T1566 |
+| Payment request | patterns, decision layer, LLM | S7, T1657 |
+| Credential, OTP or KYC request | patterns, decision layer, LLM | S4, T1598, T1111 |
+| Link is a known malicious or phishing URL (per link; needs a threat-intel verdict) | virustotal, safe_browsing, urlhaus, ipqs_url, url_heuristic | S3, T1566 |
+| Lookalike domain impersonates a brand (look-alike heuristic plus the evidence naming the same brand) | url_heuristic, lexical or llm | S5, T1583.001, T1656 |
+| Possible SIM swap on the victim's number | telecom | S6, T1451 |
+| Document metadata anomalies (CONTEXT) | document | |
+| Identifier reuse | kg_cross_case | |
+| Names an organisation (CONTEXT) | lexical or llm | |
+
+### Offline mode
+`PUT /api/v1/workspace/offline-mode` (admins, audited) sets `workspaces.offline_mode`. The ingest node turns it into `RunState.allow_external = False`: no threat-intelligence call (cached answers are still used), no LLM extraction, no LLM decision backend (rules answer; Laya is local), no LLM narrative, and a report limitation.
+
+### Claims and settings APIs
+- `GET /cases/{id}/claims`: the latest run's claims with their corroboration chain (family, weight, tool and source, verdict label, tool run time, artifact ID, evidence name and SHA-256, and an excerpt with the matched span's offsets).
+- `POST /claims/{id}/feedback` (admin and investigator): Confirm or Reject, stored in `claim_feedback` with user and time for evaluation, audited, never changing the claim.
+- `GET /workspace/integrations`: per source, key configured or not, mode, circuit, usage against budget and period, over budget, cache hits and failures; AI gateway and decision model readiness.
+- Report URL identifiers list the threat-intel sources that flagged them.
+
+### Golden cases
+`fake_job_hinglish` (one message, offline), `whatsapp_job_scam` (chat, PDF and screenshot), `phishing_link_case` (look-alike bank link and Google's Safe Browsing test page; with fixtures and with threat intelligence off). Each pins claims with exact confidences, reached stages and the top-2 prediction.
+
 ## Frontend (`frontend/src`)
 Feature-sliced, enforced by `eslint-plugin-boundaries` (`frontend/eslint.config.js`):
 
@@ -151,10 +199,15 @@ Feature-sliced, enforced by `eslint-plugin-boundaries` (`frontend/eslint.config.
 - Cases (`features/cases`, pages `cases`, `cases/new`, `cases/:caseId`):
   - The Cases list is a table with cursor paging.
   - New case creates the case, adds the pasted evidence and starts the run in one action.
-  - The case workspace has two tabs:
-    - Overview: fraud lifecycle track, top claims, predicted next stage with reasons, the live investigation checklist from `useInvestigationEvents` (SSE; closes on the final event and refreshes the queries), and identifiers.
+  - New case also takes files (typed and hashed in the browser, uploaded with progress, hash checked against the server's) and a URL list.
+  - The case workspace has five tabs:
+    - Overview: fraud lifecycle track, top claims, predicted next stage with reasons, the live investigation checklist from `useInvestigationEvents` (SSE; closes on the final event and refreshes the queries), and identifiers (links flagged by threat intelligence show a verdict badge).
+    - Evidence (`features/evidence`): every item with type, size, SHA-256, derived messages, OCR state and download; editors add files, text or URLs and can simulate SIM swap events; simulated items carry a Simulated badge.
+    - Claims: claims by status with a severity filter and MITRE chips; the detail panel shows the corroboration chain with the matched span highlighted (rendered as text), the evidence SHA-256, and Confirm or Reject for editors.
+    - Timeline: evidence grouped by day in the order it happened, with stage pills.
     - Report: narrative, claims with evidence excerpts rendered as text, actions and limitations.
   - The report is requested only after a run has succeeded, so the console stays free of 404s.
+- Settings (`features/settings`): Integrations (AI gateway with Test connection, decision model, each threat-intel source with key configured or not, status and usage, never a key), Offline mode (switch for admins, read-only for others) and Usage (calls against each budget, cache hits, failures).
 - System health (`features/system-status`): Settings lists every readiness check with a human label (Provenance database, LLM gateway (OmniRoute), Decision model), a status (Operational, Off, Unavailable, Failing) as text plus a dot, the backend's detail, and an Optional tag for checks that never block the app.
 - Shared data-display components (`shared/ui`, each with a Vitest test): `PageHeader` (title, description, meta line, actions, optional divider), `StatCard` (KPI with meaning-coloured delta, sparkline slot, loading skeleton), `SeverityDot`, `StatusChip` (Confirmed, Inferred, Context), `StagePill` ("S6 · Account takeover", optional probability), `ConfidenceBar` (meter role, two decimals, source tooltip), `MonoText`, `EntityChip`, plus `EmptyState`. Display vocabulary mirroring the backend enums is in `shared/config/fraud.ts`.
 

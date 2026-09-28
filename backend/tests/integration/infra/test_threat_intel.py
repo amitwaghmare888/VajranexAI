@@ -33,6 +33,7 @@ def _settings(tmp_path: Path, **overrides: Any) -> Settings:
         "jwt_secret": "x" * 40,
         "secret_key_file": tmp_path / "k",
         "threat_intel_enabled": True,
+        "use_fixtures": False,  # live paths, whatever the developer's environment says
         **overrides,
     }
     return Settings(**values)

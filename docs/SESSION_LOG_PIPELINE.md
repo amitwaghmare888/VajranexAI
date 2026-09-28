@@ -92,3 +92,60 @@ Route tests (`src/app/live-pipeline.test.tsx`, fake EventSource moved to `src/te
 3. A failed step: its message, the later steps still queued, the run's failure line, "No stage" and "No report" placeholders.
 4. A re-run: the previous claim dimmed (`aria-busy`) with "Updating…", replaced by the new report after the run's final event.
 5. New case lands on the live pipeline with the queued status even while the case and runs requests never answer.
+
+Commit: `2305514`.
+
+## 5. Verify
+
+### Full gates
+- `just lint` equivalents: ruff check, ruff format --check, mypy (app, 134 files), import-linter (3 contracts kept), eslint (0 warnings), tsc, prettier. All green.
+- Backend `pytest --cov=app` in a clean environment (the `.env` flags unset, as in the previous session): 475 passed, 2 skipped (real Laya, Tesseract), coverage 95%. The first full run had one failure, `test_dashboard_api::test_summary_counts_the_workspace_and_compares_with_the_period_start`; it fails on `main` too on this machine (checked in a throw-away worktree): the test freezes its clock, seeds three investigated cases with real timestamps (1.7 s here), then advances only 1 s, so the cases are "in the future". Fixed in the test only (advance one minute), commit `7e68e16`.
+- Frontend: 29 files, 128 tests passed; `pnpm build` passed. (One run with the backend suite in parallel timed out the first test of `cases-flow` at 5 s; alone and in the final full run it passes.)
+- The new migration applied cleanly on a fresh scratch database (`alembic upgrade head` through `4e8a1c2b7d30`).
+
+### Browser check (headless Edge, Playwright video)
+Scratch database `backend/var/pipe/live.db` (migrated, demo accounts seeded with a generated password kept in the session scratchpad, never printed), backend with `USE_FIXTURES=true` and threat intelligence on, and a local stand-in gateway in the scratchpad (answers extraction after 4 s and the narrative after 3 s) so the live states last long enough to see. Two new cases through the New case flow, one per theme, each with a unique letters-only suffix. (A numeric suffix did not work: identifiers are masked before the LLM cache key is computed, so every run was a cache hit and finished in 0.3 s.) Zero console errors or warnings.
+
+Files in `.playwright-mcp/pipeline/` (1440x900):
+- `live-pipeline-dark-then-light.webm`: the whole session, New case to narrative, dark then light.
+- `1-agents-running-{dark,light}.png`: step 1 done (16 ms), Specialist agents running with the pulsing ring, the flowing connector and "Waiting for LLM extraction", "Waiting for stage classification", "Appears with the report." placeholders, elapsed timer.
+- `2-stage-filled-{dark,light}.png`: all steps done with durations, S1 reached and S7 ringed (S2 to S6 "Not observed"), claims and prediction in, template narrative with "Writing the narrative…".
+- `3-report-shown-{dark,light}.png`: the LLM narrative replaced the template in place ("Narrative written by fake-gateway in 3.0 s").
+
+Found and fixed during the check: the elapsed timer showed "0 ms" (it formatted milliseconds); it now shows whole seconds ("12 s"), with a test.
+
+The re-run dimming is covered by the route test rather than the video: re-running the same evidence hits the LLM cache and completes in well under a second.
+
+All servers were stopped (uvicorn, the stand-in gateway, and Vite, whose child `node` process outlived its task and was stopped by PID after checking its command line). Playwright's ffmpeg build was downloaded into the user's Playwright cache to record video; no project dependency changed.
+
+### Live run: trial case 10
+The repository has no stored "trial case 10", so the run used the synthetic crypto message from step 2 ("Earn 3% daily profit with BitProfit India crypto trading … https://bitprofit-india.xyz/signup …", invented UPI ID and phone). Settings from `.env` (real OmniRoute gateway and threat-intelligence keys), `IPQS_API_KEY` emptied in the process environment only, rules decision backend (as in the diagnosed run), fresh scratch database `backend/var/pipe/live-run.db`, so no cache hits.
+
+| Node | Duration |
+|---|---|
+| ingest | 15 ms |
+| agents | 3 516 ms |
+| kg_write | 47 ms |
+| corroborate | 16 ms |
+| classify_stage | 31 ms |
+| predict_next | 0 ms |
+| build_report | 31 ms |
+| **run total** | **3.66 s** (before: 46.8 s on VX-2026-0006) |
+| narrative (follow-up, after the run) | 5.70 s, "unavailable or failed the fact check" |
+
+| Tool | Duration / latency | Result |
+|---|---|---|
+| scam_patterns, identifier_extractor, decision_layer (rules) | ≤ 10 ms | |
+| llm_extraction | 3.41 s | ok, `openai/gpt-oss-20b`, 1 attempt |
+| threat_intel virustotal url | 828 ms | not_found |
+| threat_intel safe_browsing url | 156 ms | clean |
+| threat_intel virustotal domain | 606 ms | clean |
+| threat_intel urlhaus url/domain, ipqs_url | 0 | not_configured |
+
+Progress events seen: "Scanning text" (0/1) at 0.01 s, "LLM extraction" and "Checking 1 link: VirusTotal, Google Safe Browsing" at 0.11 s, "Waiting for LLM extraction" at 0.97 s (threat intelligence done), agents done at 3.53 s when the LLM answered. Offline, the same message runs in 0.44 s. Both targets (under 15 s live, under 3 s offline) are met.
+
+## Next steps
+- The LLM narrative was rejected here and in the diagnosed run ("unavailable or failed the fact check"). The fact check logs only its reason; look at those log lines (`narrative_rejected`) with the live gateway to see whether it is the word limit or an identifier the model rephrases.
+- The decision layer's optional LLM backend is not under the enrichment budget (see decisions in step 2).
+- Under `just test` (which loads `.env`), the five environment-dependent tests listed in `SESSION_LOG_DASHBOARD.md` still fail on `main` and on this branch; they need to ignore the developer's environment.
+- Open a PR from `feat/pipeline-speed-live` to `main` with a merge commit.

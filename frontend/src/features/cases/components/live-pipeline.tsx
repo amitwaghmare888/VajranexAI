@@ -72,7 +72,7 @@ export function LivePipeline({ run, view }: { run: InvestigationRun; view: Pipel
         {elapsed !== undefined && (
           <p className="shrink-0 tabular-nums">
             <span className="sr-only">Elapsed </span>
-            {formatDuration(Math.floor(elapsed / 1000) * 1000)}
+            {elapsed < 60_000 ? `${Math.floor(elapsed / 1000)} s` : formatDuration(elapsed)}
           </p>
         )}
       </div>

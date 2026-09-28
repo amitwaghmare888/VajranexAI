@@ -152,6 +152,7 @@ function reduceMotion(reduce: boolean) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -160,6 +161,8 @@ describe('Live pipeline', () => {
   it('streams steps, progress, the stage, the report and the narrative', async () => {
     vi.stubGlobal('EventSource', FakeEventSource)
     const { state } = stubCase({ runs: [run('run-1', 'running')], report: null })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-09-28T10:00:13.400Z')) // 12.4 s after the run started
 
     renderCase()
 
@@ -168,6 +171,7 @@ describe('Live pipeline', () => {
     expect(screen.getByRole('heading', { name: CASE.title })).toBeInTheDocument()
     expect(screen.queryByLabelText('Loading case')).not.toBeInTheDocument()
     expect(screen.getByText('Waiting for stage classification')).toBeInTheDocument()
+    expect(screen.getByText('12 s')).toBeInTheDocument() // elapsed, whole seconds
     expect(screen.getAllByText('Appears with the report.')).toHaveLength(3)
 
     const source = lastEventSource()
@@ -221,6 +225,7 @@ describe('Live pipeline', () => {
     expect(screen.getByText('A payment was requested')).toBeInTheDocument()
     expect(screen.getByText('Template summary.')).toBeInTheDocument()
     expect(screen.getByText('Investigation complete in 1.9 s')).toBeInTheDocument()
+    expect(screen.queryByText('12 s')).not.toBeInTheDocument()
     expect(screen.getByText('Writing the narrative…')).toBeInTheDocument()
 
     state.report = report('run-1', 'Message requests a payment or fee', 'LLM summary.')

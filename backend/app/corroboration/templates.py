@@ -72,6 +72,14 @@ SIGNAL_TEMPLATES: tuple[SignalTemplate, ...] = (
         # "Known" needs a threat-intel verdict; heuristics alone only corroborate.
         anchor_prefixes=("ti_url:",),
     ),
+    SignalTemplate(
+        id="sim_swap",
+        statement="Possible SIM swap on the victim's number",
+        # Telecom events are one family (and simulated), so this is at most INFERRED.
+        signal_prefixes=("telecom:",),
+        stage="S6_ACCOUNT_TAKEOVER",
+        mitre_ids=("T1451",),  # SIM Card Swap (ATT&CK for Mobile)
+    ),
 )
 
 DOCUMENT_TEMPLATE = SignalTemplate(

@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { components } from '@/shared/api/schema'
-import { readyBody, sessionOf, stubApi } from '@/test/fake-api'
+import { demoAccount, readyBody, sessionOf, stubApi } from '@/test/fake-api'
 
 import { AppProviders } from './providers'
 import { createQueryClient } from './query-client'
@@ -43,6 +43,7 @@ function evidence(overrides: Partial<Schemas['EvidenceOut']>): Schemas['Evidence
     has_file: true,
     parent_evidence_id: null,
     meta: { origin: 'whatsapp' },
+    simulated: false,
     occurred_at: '2026-09-12T04:45:00Z',
     created_at: '2026-09-27T10:00:00Z',
     ...overrides,
@@ -156,7 +157,9 @@ describe('New case with files', () => {
 })
 
 describe('Case evidence and timeline tabs', () => {
-  const routesFor = (extra: Record<string, () => Response>) => ({
+  const routesFor = (
+    extra: Record<string, (request: Request) => Response | Promise<Response>>,
+  ) => ({
     ...shell,
     [`GET /api/v1/cases/${CASE.id}`]: () => Response.json(CASE),
     [`GET /api/v1/cases/${CASE.id}/investigations`]: () => Response.json([]),
@@ -196,6 +199,50 @@ describe('Case evidence and timeline tabs', () => {
     expect(screen.getByRole('heading', { name: 'Add evidence' })).toBeInTheDocument()
   })
 
+  it('simulates SIM swap events for an editor and labels them Simulated', async () => {
+    const telecom = evidence({
+      id: 't1',
+      kind: 'telecom_event',
+      source_name: 'Simulated: SIM serial changed',
+      has_file: false,
+      simulated: true,
+      meta: { simulated: true },
+    })
+    let added = false
+    let sent: unknown = null
+    stubApi(
+      routesFor({
+        [`GET /api/v1/cases/${CASE.id}/evidence`]: () => Response.json(added ? [telecom] : []),
+        [`POST /api/v1/cases/${CASE.id}/evidence/telecom-simulation`]: async (request) => {
+          sent = await request.json()
+          added = true
+          return Response.json([telecom], { status: 201 })
+        },
+      }),
+    )
+    renderAt(`/cases/${CASE.id}?tab=evidence`)
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText("Victim's phone number"), '+91 98123 45678')
+    await user.click(screen.getByRole('button', { name: 'Simulate SIM swap events' }))
+
+    const list = within(await screen.findByRole('list', { name: 'Evidence items' }))
+    expect(list.getByText('Simulated')).toBeInTheDocument()
+    expect(list.getByText('Telecom event')).toBeInTheDocument()
+    expect(sent).toEqual({ phone: '+91 98123 45678' })
+  })
+
+  it('does not offer the simulation to a viewer', async () => {
+    stubApi({
+      ...routesFor({ [`GET /api/v1/cases/${CASE.id}/evidence`]: () => Response.json([]) }),
+      'GET /api/v1/auth/session': sessionOf({ ...demoAccount, role: 'viewer' }),
+    })
+    renderAt(`/cases/${CASE.id}?tab=evidence`)
+
+    expect(await screen.findByText('No evidence yet')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Simulate SIM swap events' })).toBeNull()
+  })
+
   it('shows evidence in the order it happened with stage pills', async () => {
     const item = (overrides: Partial<Schemas['TimelineItemOut']>): Schemas['TimelineItemOut'] => ({
       evidence_id: 'm1',
@@ -208,6 +255,7 @@ describe('Case evidence and timeline tabs', () => {
       media: null,
       parent_evidence_id: 'ev-1',
       stage_hints: [],
+      simulated: false,
       ...overrides,
     })
     stubApi(

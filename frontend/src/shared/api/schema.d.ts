@@ -318,6 +318,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/cases/{case_id}/evidence/telecom-simulation': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Simulate Sim Swap
+     * @description Add simulated SIM swap events for a phone number (SIM change, device switch, location
+     *     jump, OTP flood; KAVACH's simulation). Each item is marked `simulated`; no carrier is
+     *     contacted.
+     */
+    post: operations['simulate_sim_swap_api_v1_cases__case_id__evidence_telecom_simulation_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/cases/{case_id}/evidence/{evidence_id}/file': {
     parameters: {
       query?: never
@@ -705,6 +727,11 @@ export interface components {
       meta?: {
         [key: string]: unknown
       }
+      /**
+       * Simulated
+       * @default false
+       */
+      simulated: boolean
       /** Occurred At */
       occurred_at?: string | null
       /**
@@ -740,6 +767,11 @@ export interface components {
       meta?: {
         [key: string]: unknown
       }
+      /**
+       * Simulated
+       * @default false
+       */
+      simulated: boolean
       /** Occurred At */
       occurred_at?: string | null
       /**
@@ -1075,6 +1107,14 @@ export interface components {
       /** Workspace Name */
       workspace_name: string
     }
+    /** TelecomSimulationIn */
+    TelecomSimulationIn: {
+      /**
+       * Phone
+       * @description The victim's phone number
+       */
+      phone: string
+    }
     /** TimelineHintOut */
     TimelineHintOut: {
       /**
@@ -1124,6 +1164,8 @@ export interface components {
       parent_evidence_id: string | null
       /** Stage Hints */
       stage_hints: components['schemas']['TimelineHintOut'][]
+      /** Simulated */
+      simulated: boolean
     }
     /** UrlListIn */
     UrlListIn: {
@@ -1631,6 +1673,41 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['EvidenceUploadOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  simulate_sim_swap_api_v1_cases__case_id__evidence_telecom_simulation_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TelecomSimulationIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EvidenceOut'][]
         }
       }
       /** @description Validation Error */

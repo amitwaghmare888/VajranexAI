@@ -45,6 +45,7 @@ class TimelineItem:
     media: str | None
     parent_evidence_id: str | None
     stage_hints: list[TimelineHint] = field(default_factory=list)
+    simulated: bool = False  # generated evidence (the SIM swap simulation)
 
 
 class TimelineService:
@@ -69,13 +70,18 @@ class TimelineService:
                 continue  # shown through its messages
             if row.meta_json.get("origin") == "ocr":
                 continue  # shown through its screenshot
+            if row.kind == "telecom_event":  # a JSON record: show its description, no patterns
+                items.append(self._item(row, "", [], excerpt=row.meta_json.get("description")))
+                continue
             text = row.content_text or " ".join(
                 c.content_text or "" for c in children.get(row.id, [])
             )
             items.append(self._item(row, text, matches.get(row.id, [])))
         return sorted(items, key=lambda item: item.occurred_at)
 
-    def _item(self, row: Evidence, text: str, run_matches: list[str]) -> TimelineItem:
+    def _item(
+        self, row: Evidence, text: str, run_matches: list[str], excerpt: str | None = None
+    ) -> TimelineItem:
         meta = row.meta_json
         own = row.occurred_at is not None
         source = {"message": "message", "pdf": "document", "telecom_event": "event"}.get(
@@ -88,10 +94,11 @@ class TimelineService:
             occurred_at=as_utc(row.occurred_at or row.created_at),
             time_source=source if own else "added",
             sender=meta.get("sender"),
-            excerpt=text[:EXCERPT_CHARS] or None,
+            excerpt=(excerpt or text)[:EXCERPT_CHARS] or None,
             media=meta.get("media"),
             parent_evidence_id=row.parent_evidence_id,
             stage_hints=_hints(text, run_matches, meta.get("stage_hint")),
+            simulated=meta.get("simulated") is True,
         )
 
     def _run_matches(self, workspace_id: str, case_id: str) -> dict[str, list[str]]:

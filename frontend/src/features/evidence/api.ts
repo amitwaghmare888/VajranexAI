@@ -81,6 +81,21 @@ export function useAddEvidence(caseId: string) {
   })
 }
 
+/** Add the simulated SIM swap events for `phone` (KAVACH simulation; labelled simulated). */
+export function useSimulateSimSwap(caseId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (phone: string) =>
+      expectData(
+        await apiClient.POST('/api/v1/cases/{case_id}/evidence/telecom-simulation', {
+          params: { path: { case_id: caseId } },
+          body: { phone },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cases'] }),
+  })
+}
+
 /** Split a URL box into lines (blank lines and surrounding spaces dropped). */
 export function urlLines(value: string): string[] {
   return value

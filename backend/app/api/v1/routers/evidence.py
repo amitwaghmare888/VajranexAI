@@ -10,9 +10,15 @@ from app.api.deps import (
     CurrentPrincipal,
     EvidenceServiceDep,
     SettingsDep,
+    TelecomSimulationServiceDep,
     require_role,
 )
-from app.api.v1.dto.cases import EvidenceOut, EvidenceUploadOut, UrlListIn
+from app.api.v1.dto.cases import (
+    EvidenceOut,
+    EvidenceUploadOut,
+    TelecomSimulationIn,
+    UrlListIn,
+)
 from app.core.errors import FileTooLarge
 from app.services.auth_service import Principal
 
@@ -75,6 +81,21 @@ def add_urls(
         )
         for r in results
     ]
+
+
+@router.post("/telecom-simulation", status_code=status.HTTP_201_CREATED)
+def simulate_sim_swap(
+    case_id: str,
+    body: TelecomSimulationIn,
+    principal: Editor,
+    simulation: TelecomSimulationServiceDep,
+    ip: ClientIpDep,
+) -> list[EvidenceOut]:
+    """Add simulated SIM swap events for a phone number (SIM change, device switch, location
+    jump, OTP flood; KAVACH's simulation). Each item is marked `simulated`; no carrier is
+    contacted."""
+    items = simulation.simulate_sim_swap(principal, case_id, body.phone, ip)
+    return [EvidenceOut.of(item) for item in items]
 
 
 @router.get(

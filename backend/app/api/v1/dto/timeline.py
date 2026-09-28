@@ -30,3 +30,4 @@ class TimelineItemOut(BaseModel):
     media: str | None
     parent_evidence_id: str | None
     stage_hints: list[TimelineHintOut]
+    simulated: bool

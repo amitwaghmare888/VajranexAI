@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { useCaseTimeline } from '../api'
 import type { TimelineItem } from '../types'
+import { SimulatedBadge } from './simulated-badge'
 
 const DAY = new Intl.DateTimeFormat('en-IN', {
   weekday: 'short',
@@ -93,6 +94,7 @@ function TimelineRow({ item }: { item: TimelineItem }) {
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-medium">{item.sender ?? item.source_name}</span>
+          {item.simulated && <SimulatedBadge />}
           {item.media && (
             <span className="rounded-md border bg-surface-2 px-1.5 py-px text-xs text-muted-foreground">
               {item.media}

@@ -30,6 +30,7 @@ from app.services.evidence_service import EvidenceService, UploadLimits
 from app.services.health_service import HealthService
 from app.services.investigation_service import InvestigationService
 from app.services.investigation_worker import InvestigationWorker
+from app.services.telecom_simulation_service import TelecomSimulationService
 from app.services.timeline_service import TimelineService
 from app.services.token_service import TokenPolicy, TokenService
 
@@ -227,3 +228,14 @@ def get_timeline_service(session: SessionDep) -> TimelineService:
 
 
 TimelineServiceDep = Annotated[TimelineService, Depends(get_timeline_service)]
+
+
+def get_telecom_simulation_service(
+    session: SessionDep, clock: ClockDep
+) -> TelecomSimulationService:
+    return TelecomSimulationService(session, clock)
+
+
+TelecomSimulationServiceDep = Annotated[
+    TelecomSimulationService, Depends(get_telecom_simulation_service)
+]

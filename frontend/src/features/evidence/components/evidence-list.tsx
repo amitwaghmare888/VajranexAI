@@ -15,6 +15,7 @@ import { defang } from '@/shared/lib/defang'
 import { MonoText } from '@/shared/ui/mono-text'
 
 import type { EvidenceItem } from '../types'
+import { SimulatedBadge } from './simulated-badge'
 
 const KIND: Record<string, { icon: LucideIcon; label: string }> = {
   text: { icon: FileText, label: 'Text' },
@@ -23,7 +24,7 @@ const KIND: Record<string, { icon: LucideIcon; label: string }> = {
   image: { icon: FileImage, label: 'Image' },
   audio: { icon: FileAudio, label: 'Audio' },
   url: { icon: Link2, label: 'URL' },
-  telecom_event: { icon: RadioTower, label: 'Telecom event (simulated)' },
+  telecom_event: { icon: RadioTower, label: 'Telecom event' },
 }
 
 const DATE = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
@@ -54,6 +55,7 @@ export function EvidenceList({ items }: { items: EvidenceItem[] }) {
               </p>
               <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                 <span className="rounded-md border bg-surface-2 px-1.5 py-px">{kind.label}</span>
+                {item.simulated && <SimulatedBadge />}
                 <span className="font-mono">{formatBytes(item.size_bytes)}</span>
                 <span>· {detail(item, children)}</span>
               </p>

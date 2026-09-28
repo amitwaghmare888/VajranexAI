@@ -7,7 +7,7 @@ export const demoAccount = {
   id: 'user-1',
   email: 'asha@example.com',
   name: 'Asha Rao',
-  role: 'investigator' as const,
+  role: 'investigator' as 'admin' | 'investigator' | 'viewer',
   workspace: { id: 'ws-1', name: 'Cyber Cell Navi Mumbai' },
 }
 

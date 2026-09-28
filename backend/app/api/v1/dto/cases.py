@@ -93,6 +93,10 @@ class UrlListIn(BaseModel):
     )
 
 
+class TelecomSimulationIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=32, description="The victim's phone number")
+
+
 class EvidenceOut(BaseModel):
     id: str
     case_id: str
@@ -105,6 +109,8 @@ class EvidenceOut(BaseModel):
     parent_evidence_id: str | None = None
     # Parser output (origin, sender, page count, document metadata, parse errors).
     meta: dict[str, Any] = Field(default_factory=dict)
+    # True for generated evidence (the SIM swap simulation); never real records.
+    simulated: bool = False
     occurred_at: UtcDatetime | None = None
     created_at: UtcDatetime
 
@@ -121,6 +127,7 @@ class EvidenceOut(BaseModel):
             has_file=evidence.storage_path is not None,
             parent_evidence_id=evidence.parent_evidence_id,
             meta=evidence.meta_json,
+            simulated=evidence.meta_json.get("simulated") is True,
             occurred_at=evidence.occurred_at,
             created_at=evidence.created_at,
         )

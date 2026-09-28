@@ -15,6 +15,7 @@ import { useUploadQueue } from '../hooks/use-upload-queue'
 import { DropZone } from './drop-zone'
 import { EvidenceInputTabs } from './evidence-input-tabs'
 import { EvidenceList } from './evidence-list'
+import { SimSwapCard } from './sim-swap-card'
 import { UploadQueueList } from './upload-queue-list'
 
 const CARD = 'rounded-xl border bg-card p-5'
@@ -56,7 +57,12 @@ export function EvidenceTab({ caseId, canEdit }: { caseId: string; canEdit: bool
           Files are hashed on upload. Originals are never modified.
         </p>
       </section>
-      {canEdit && <AddEvidence caseId={caseId} />}
+      {canEdit && (
+        <div className="space-y-4">
+          <AddEvidence caseId={caseId} />
+          <SimSwapCard caseId={caseId} />
+        </div>
+      )}
     </div>
   )
 }

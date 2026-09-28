@@ -54,10 +54,19 @@ class CaseService:
         return CaseSummary(case, counts.get(case.id, 0))
 
     def list(
-        self, workspace_id: str, *, limit: int = DEFAULT_PAGE_SIZE, cursor: str | None = None
+        self,
+        workspace_id: str,
+        *,
+        limit: int = DEFAULT_PAGE_SIZE,
+        cursor: str | None = None,
+        stage: str | None = None,
+        entity_key: str | None = None,
     ) -> Page[CaseSummary]:
-        """Newest cases first, with evidence counts. Raises `ValidationFailed` on a bad cursor."""
-        page = self._cases.list(workspace_id, limit=limit, cursor=cursor)
+        """Newest cases first, with evidence counts, optionally at one stage or mentioning one
+        entity. Raises `ValidationFailed` on a bad cursor."""
+        page = self._cases.list(
+            workspace_id, limit=limit, cursor=cursor, stage=stage, entity_key=entity_key
+        )
         counts = self._cases.evidence_counts(workspace_id, [case.id for case in page.items])
         items = [CaseSummary(case, counts.get(case.id, 0)) for case in page.items]
         return Page(items=items, next_cursor=page.next_cursor)

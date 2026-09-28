@@ -5,6 +5,7 @@ import type { components } from '@/shared/api/schema'
 type Schemas = components['schemas']
 
 export type CaseSummary = Schemas['CaseOut']
+export type StageId = NonNullable<CaseSummary['current_stage']>
 export type CasePage = Schemas['CasePageOut']
 export type EvidenceItem = Schemas['EvidenceOut']
 export type InvestigationRun = Schemas['InvestigationRunOut']

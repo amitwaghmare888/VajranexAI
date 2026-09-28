@@ -151,15 +151,13 @@ Every screen implements four states: loading (skeleton matching the final layout
 - Right: surface 1 panel, 400px form: title, one-line description, 40px inputs with sentence-case labels, password reveal, full-width primary button, hairline divider, link to the other page.
 - States: submit shows a spinner label; wrong credentials and rate limits show a form alert; unexpected failures show a toast with details. "Remember me" and "Forgot password" from the Stitch screen are not implemented (sessions last 7 days with rotation; password reset is out of scope for now).
 
-### 9.3 Dashboard (`investigator_dashboard`, `dashboard_sidebar_collapsed`) — layout built, data Sprint 4
+### 9.3 Dashboard (`investigator_dashboard`, `dashboard_sidebar_collapsed`) — built
 
-- Header: "Dashboard", description, date-range picker (later), primary "New case".
-- Row of four `StatCard`s: Open cases, High-risk cases, Confirmed claims, Cross-case links, each with a delta coloured by meaning ("+3 vs prev period" is bad for high-risk cases) and a sparkline.
-- "Cases by fraud stage": S1 to S8 bars, stage code in mono and short label below, the busiest stage in accent; caption naming it.
-- "Most reused identifiers": icon square, masked identifier in mono, "N cases" count, View link.
-- "Recent cases" table: title with mono case ID below, `SeverityDot`, `StagePill`, evidence count, last activity, owner avatar; header actions Filter and Export CSV.
-- "Live investigations": green dot title, one tile per running agent with target in mono, percentage and accent progress bar.
-- Now: KPI cards show "—", the stage chart is empty and the identifiers card explains when it fills.
+- Header: "Dashboard", description naming the period, date-range dropdown showing the real dates ("Aug 29, 2026 – Sep 28, 2026") with Last 7, 30 and 90 days (kept in `?range=`, drives every card), primary "New case".
+- Row of four `StatCard`s: Open cases, High-risk cases, Confirmed claims, Cross-case links. Each has a sparkline (inline SVG, smooth line, dot on the latest value) and a delta ("+6 vs prev period", "No change vs prev period") in one colour per card, as in Stitch: open cases and confirmed claims green, high-risk orange, cross-case links accent. The sign carries the direction, so colour is never the only signal.
+- "Cases by fraud stage" (cases active in the period): fixed plot with three faint grid lines, bars scaled to the busiest stage (2px stub for zero), counts in mono above the bars. The busiest stage (earliest on a tie) is accent with the soft `--chart-glow` and highlighted count, code and label; the others are surface 3 with a top edge. Bars grow on mount (200ms, off under reduced motion); hover or focus shows count and share; each bar links to `/cases?stage=<id>`. Caption names the busiest stage.
+- "Most reused identifiers" (Top 4): type icon square, masked or defanged identifier in mono, copy button (full value, toast "Copied"), "N cases" chip, View link to `/cases?entity=<key>` (no entity profile page yet).
+- "Recent cases" table and "Live investigations" as before. The notifications bell shows no badge until a notifications API exists.
 
 ### 9.4 Cases list (`cases`) — Sprint 1
 

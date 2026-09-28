@@ -154,6 +154,8 @@ export interface paths {
     /**
      * List Cases
      * @description Cases of the caller's workspace, newest first. Pass `next_cursor` to get the next page.
+     *     `stage` keeps cases at that current stage; `entity` (an entity key such as
+     *     "Phone:+919876543210") keeps cases whose evidence mentions it.
      */
     get: operations['list_cases_api_v1_cases_get']
     put?: never
@@ -305,8 +307,9 @@ export interface paths {
     }
     /**
      * Dashboard Summary
-     * @description KPIs with their value at the start of the last 30 days, cases per current stage, the
-     *     most reused identifiers, recent cases and running investigations (cached for 10 s).
+     * @description KPIs over the last 7, 30 or 90 days (value, change over the period, sparkline series),
+     *     cases per current stage and the most reused identifiers among cases active in the period,
+     *     recent cases and running investigations (cached for 10 s per range).
      */
     get: operations['dashboard_summary_api_v1_dashboard_summary_get']
     put?: never
@@ -813,6 +816,11 @@ export interface components {
     }
     /** DashboardSummaryOut */
     DashboardSummaryOut: {
+      /**
+       * Period
+       * @enum {string}
+       */
+      period: '7d' | '30d' | '90d'
       /** Period Days */
       period_days: number
       /**
@@ -1054,13 +1062,19 @@ export interface components {
     }
     /**
      * KpiOut
-     * @description `value` now and `previous` as of the start of the period.
+     * @description `value` now, `previous` at the start of the period (`delta` = value - previous) and
+     *     `series` for the sparkline: the value at the end of each day (every 3 days for 90d),
+     *     oldest first, at most 30 points; the last point is `value`.
      */
     KpiOut: {
       /** Value */
       value: number
       /** Previous */
       previous: number
+      /** Delta */
+      delta: number
+      /** Series */
+      series: number[]
     }
     /**
      * LoginRequest
@@ -1264,14 +1278,16 @@ export interface components {
     }
     /** ReusedIdentifierOut */
     ReusedIdentifierOut: {
+      /** Key */
+      key: string
       /** Type */
       type: string
       /** Safe Value */
       safe_value: string
+      /** Value */
+      value: string
       /** Case Count */
       case_count: number
-      /** Case Ids */
-      case_ids: string[]
     }
     /** RunningInvestigationOut */
     RunningInvestigationOut: {
@@ -1625,6 +1641,19 @@ export interface operations {
       query?: {
         limit?: number
         cursor?: string | null
+        stage?:
+          | (
+              | 'S1_INITIAL_CONTACT'
+              | 'S2_SOCIAL_ENGINEERING'
+              | 'S3_PHISHING_DELIVERY'
+              | 'S4_CREDENTIAL_HARVEST'
+              | 'S5_IMPERSONATION'
+              | 'S6_ACCOUNT_TAKEOVER'
+              | 'S7_FINANCIAL_EXPLOITATION'
+              | 'S8_MONEY_MOVEMENT'
+            )
+          | null
+        entity?: string | null
       }
       header?: never
       path?: never
@@ -1912,7 +1941,9 @@ export interface operations {
   }
   dashboard_summary_api_v1_dashboard_summary_get: {
     parameters: {
-      query?: never
+      query?: {
+        range?: '7d' | '30d' | '90d'
+      }
       header?: never
       path?: never
       cookie?: never
@@ -1926,6 +1957,15 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['DashboardSummaryOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
         }
       }
     }

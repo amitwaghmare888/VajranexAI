@@ -185,6 +185,28 @@ describe('Cases list', () => {
     expect(await screen.findByText('Cases could not be loaded.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
   })
+
+  it('filters by the stage and identifier in the URL, and clears them', async () => {
+    const { requests } = stubApi({
+      ...shell,
+      'GET /api/v1/cases': () => Response.json({ items: [], next_cursor: null }),
+    })
+
+    const router = renderAt('/cases?stage=S6_ACCOUNT_TAKEOVER&entity=Phone%3A%2B919876543210')
+
+    expect(await screen.findByRole('heading', { name: 'No matching cases' })).toBeInTheDocument()
+    const query = new URL(requests.find((r) => r.url.includes('/api/v1/cases'))?.url ?? '')
+      .searchParams
+    expect(query.get('stage')).toBe('S6_ACCOUNT_TAKEOVER')
+    expect(query.get('entity')).toBe('Phone:+919876543210')
+    const filters = screen.getByLabelText('Active filters')
+    expect(filters).toHaveTextContent('S6 Account takeover')
+    expect(filters).toHaveTextContent('Phone ••210')
+
+    await userEvent.click(within(filters).getByRole('button', { name: 'Clear filters' }))
+    expect(router.state.location.search).toBe('')
+    expect(await screen.findByRole('heading', { name: 'No cases yet' })).toBeInTheDocument()
+  })
 })
 
 describe('New case', () => {

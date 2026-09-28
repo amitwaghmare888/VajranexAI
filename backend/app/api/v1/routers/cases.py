@@ -20,9 +20,13 @@ from app.api.v1.dto.cases import (
     EvidenceOut,
 )
 from app.api.v1.dto.timeline import TimelineItemOut
+from app.core.schemas import StageId
 from app.services.auth_service import Principal
 
 router = APIRouter(prefix="/cases", tags=["cases"])
+
+# Longest entity key the graph stores (KgNode.key).
+ENTITY_KEY_MAX_LENGTH = 600
 
 # Viewers are read-only.
 Editor = Annotated[Principal, Depends(require_role("admin", "investigator"))]
@@ -34,9 +38,15 @@ def list_cases(
     cases: CaseServiceDep,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     cursor: str | None = None,
+    stage: StageId | None = None,
+    entity: Annotated[str | None, Query(max_length=ENTITY_KEY_MAX_LENGTH)] = None,
 ) -> CasePageOut:
-    """Cases of the caller's workspace, newest first. Pass `next_cursor` to get the next page."""
-    page = cases.list(principal.workspace_id, limit=limit, cursor=cursor)
+    """Cases of the caller's workspace, newest first. Pass `next_cursor` to get the next page.
+    `stage` keeps cases at that current stage; `entity` (an entity key such as
+    "Phone:+919876543210") keeps cases whose evidence mentions it."""
+    page = cases.list(
+        principal.workspace_id, limit=limit, cursor=cursor, stage=stage, entity_key=entity
+    )
     return CasePageOut(items=[CaseOut.of(s) for s in page.items], next_cursor=page.next_cursor)
 
 

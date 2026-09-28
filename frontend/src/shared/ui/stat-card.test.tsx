@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { StatCard } from './stat-card'
 
 describe('StatCard', () => {
-  it('shows label, value, a meaning-coloured delta and the sparkline slot', () => {
+  it('shows label, value, a coloured delta and the sparkline slot', () => {
     render(
       <StatCard
         label="High-risk cases"
         value={9}
-        delta={{ text: '+3 vs prev period', tone: 'bad' }}
+        delta={{ text: '+3 vs prev period', className: 'text-severity-high' }}
         sparkline={<svg data-testid="spark" />}
       />,
     )

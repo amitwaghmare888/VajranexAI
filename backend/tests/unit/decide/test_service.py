@@ -70,6 +70,17 @@ async def test_falls_back_to_rules_when_the_backend_raises() -> None:
     assert result.answers["requests_otp_or_password"].probability > 0.5
 
 
+async def test_offline_the_llm_backend_is_not_asked_but_a_local_one_is() -> None:
+    llm, laya = FakeBackend(), FakeBackend()
+    llm.name = "llm"
+
+    offline_llm = await _service(llm).decide(SCAM, allow_external=False)
+    offline_laya = await _service(laya).decide(SCAM, allow_external=False)
+
+    assert (offline_llm.backend, offline_llm.fallback_from, llm.calls) == ("rules", "llm", [])
+    assert (offline_laya.backend, len(laya.calls)) == ("laya", 1)  # runs locally
+
+
 async def test_falls_back_when_the_backend_skips_a_question() -> None:
     class Incomplete(FakeBackend):
         async def answer(

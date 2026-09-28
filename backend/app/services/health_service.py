@@ -6,6 +6,7 @@ from typing import Literal, Protocol
 
 from app.decide.service import DecisionStatus
 from app.infra.llm_probe import ProbeResult
+from app.tools.ocr import OcrEngine
 
 CheckStatus = Literal["ok", "fail", "disabled", "unavailable"]
 
@@ -60,10 +61,16 @@ class HealthService:
         database: DatabasePinger,
         llm_gateway: GatewayProber | None = None,
         decision: DecisionStatus | None = None,
+        ocr: OcrEngine | Literal["unchecked"] | None = "unchecked",
     ) -> None:
         self._database = database
         self._llm_gateway = llm_gateway
         self._decision = decision
+        self._ocr = ocr
+
+    @property
+    def decision_status(self) -> DecisionStatus | None:
+        return self._decision
 
     def is_alive(self) -> bool:
         """Liveness never touches dependencies: reaching this code means the process is up."""
@@ -83,7 +90,20 @@ class HealthService:
             checks["llm_gateway"] = ComponentCheck(gateway.status, gateway.detail, optional=True)
         if self._decision is not None:
             checks["decision_model"] = decision_check(self._decision, gateway)
+        if self._ocr != "unchecked":
+            checks["ocr"] = ocr_check(self._ocr)
         return ReadinessReport(checks=checks)
+
+
+def ocr_check(engine: OcrEngine | None) -> ComponentCheck:
+    """Local OCR: Tesseract with its languages, or unavailable (screenshots keep their hash,
+    their text is not read)."""
+    if engine is None:
+        return ComponentCheck(
+            "unavailable", "Tesseract not installed; screenshot text is not read", optional=True
+        )
+    missing = "" if "hin" in engine.languages else " (Hindi data not installed)"
+    return ComponentCheck("ok", f"Tesseract, languages {engine.lang}{missing}", optional=True)
 
 
 def decision_check(status: DecisionStatus, gateway: ProbeResult | None) -> ComponentCheck:

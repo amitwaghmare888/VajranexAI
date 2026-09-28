@@ -1,0 +1,41 @@
+# Threat-intelligence sources: free-tier limits and verdict thresholds (hand-set; the budgets
+# are the providers' published free quotas). A source stops at `budget_stop_share` of its
+# budget and answers "unknown" (over_budget) for the rest of the period.
+
+budget_stop_share: 0.9
+cache_ttl_hours: 24
+timeout_seconds: 8
+circuit_failures: 3        # consecutive failures before a source is skipped
+circuit_open_seconds: 300  # ...for this long
+
+sources:
+  virustotal:
+    per_minute: 4
+    budget: {count: 500, period: day}
+    # engines flagging the URL or domain as malicious -> verdict and score
+    malicious_min_engines: 2
+    scores: {one_engine: 0.6, two_engines: 0.8, three_or_more: 0.9, suspicious_only: 0.5}
+  safe_browsing:
+    per_minute: 60
+    budget: {count: 10000, period: day}
+    listed_score: 0.95
+  urlhaus:
+    per_minute: 30
+    budget: {count: 5000, period: day}
+    listed_score: 0.9
+  abuseipdb:
+    per_minute: 30
+    budget: {count: 1000, period: day}
+    malicious_min: 75   # abuseConfidenceScore
+    suspicious_min: 25
+  ipqs_url:
+    per_minute: 30
+    # IPQS URL and phone lookups share one account quota.
+    budget: {count: 1000, period: month, shared_with: ipqs}
+    malicious_min: 85   # risk_score, or phishing/malware flags
+    suspicious_min: 75
+  ipqs_phone:
+    per_minute: 30
+    budget: {count: 1000, period: month, shared_with: ipqs}
+    malicious_min: 85   # fraud_score, or recent abuse
+    suspicious_min: 75  # or VOIP / risky

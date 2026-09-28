@@ -1,12 +1,14 @@
 import { Bell, Moon, PanelLeft, Search, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useMatches } from 'react-router'
+import { Link, useMatches, useParams } from 'react-router'
 
+import { useCase } from '@/features/cases'
 import { useCommandPalette } from '@/features/command-palette'
 import { useTheme } from '@/shared/lib/theme'
 import {
   Breadcrumb,
   BreadcrumbItem,
+  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
@@ -24,12 +26,19 @@ import { Separator } from '@/shared/ui/separator'
 import { useSidebar } from '@/shared/ui/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
-import { isRouteHandle } from '../route-handle'
+import { isRouteHandle, type RouteHandle } from '../route-handle'
 
-function useCurrentTitle(): string | undefined {
+function useCurrentHandle(): RouteHandle | undefined {
   const matches = useMatches()
   const handle = [...matches].reverse().find((match) => isRouteHandle(match.handle))?.handle
-  return isRouteHandle(handle) ? handle.title : undefined
+  return isRouteHandle(handle) ? handle : undefined
+}
+
+/** A case page is titled by its reference (VX-2026-0001) once the case has loaded. */
+function PageTitle({ fallback }: { fallback: string }) {
+  const { caseId } = useParams()
+  const { data } = useCase(caseId && caseId !== 'new' ? caseId : '')
+  return <>{caseId && data ? data.reference : fallback}</>
 }
 
 /** Icon button with the tooltip DESIGN.md requires on every icon-only control. */
@@ -55,7 +64,7 @@ function IconAction({
 
 /** 48px translucent top bar: sidebar toggle, breadcrumb, search, notifications, theme. */
 export function TopBar() {
-  const title = useCurrentTitle()
+  const handle = useCurrentHandle()
   const { setOpen } = useCommandPalette()
   const { toggleSidebar } = useSidebar()
   const { theme, toggleTheme } = useTheme()
@@ -83,11 +92,23 @@ export function TopBar() {
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem className="hidden sm:block">Workspace</BreadcrumbItem>
-          {title ? (
+          {handle?.parent ? (
             <>
               <BreadcrumbSeparator className="hidden sm:block" />
               <BreadcrumbItem>
-                <BreadcrumbPage className="font-medium">{title}</BreadcrumbPage>
+                <BreadcrumbLink asChild>
+                  <Link to={handle.parent.to}>{handle.parent.title}</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+            </>
+          ) : null}
+          {handle ? (
+            <>
+              <BreadcrumbSeparator className="hidden sm:block" />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="font-medium">
+                  <PageTitle fallback={handle.title} />
+                </BreadcrumbPage>
               </BreadcrumbItem>
             </>
           ) : null}

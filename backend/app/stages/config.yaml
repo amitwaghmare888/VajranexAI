@@ -8,12 +8,18 @@ classification:
   # Agent stage hints are unconfirmed observations: weighted like an INFERRED claim.
   hint_weight: 0.6
   claim_weights: {CONFIRMED: 1.0, INFERRED: 0.6, CONTEXT: 0.2}
+  # Scores add up across hints and claims; the reported stage confidence is capped so an
+  # uncalibrated sum never reads as certainty.
+  max_confidence: 0.95
 
 prediction:
   # P = normalize(lambda * P0 + (1 - lambda) * P1). P1 (learned from labelled synthetic case
   # sequences, Laplace alpha 1) does not exist until Sprint 5, so P = P0 for now.
   lambda: 0.5
   top_k: 2
+  # A prediction is an assessment: no probability is shown above this, even when one candidate
+  # dominates the renormalised row. Stages already reached are not predicted as "next".
+  max_probability: 0.90
 
   # Prior P0[current][next], written from Indian cyber-fraud typologies (task and job scams,
   # KYC and customs impersonation, SIM swap). Each row sums to 1. Sources per row are in

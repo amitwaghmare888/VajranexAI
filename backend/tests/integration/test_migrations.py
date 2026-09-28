@@ -21,6 +21,7 @@ PROVENANCE_TABLES = {
     "investigation_runs",
     "investigation_events",
     "llm_cache",
+    "ti_usage",
     "workspaces",
     "users",
     "refresh_tokens",

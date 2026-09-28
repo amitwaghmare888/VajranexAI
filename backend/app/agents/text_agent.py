@@ -1,10 +1,12 @@
 """Text agent: pasted messages and chats (English, Hinglish, Hindi).
 
-Four tool runs per evidence item, each with its own signal family so corroboration can count
-them as independent sources:
-1. `scam_patterns` (family `pattern_rules`): KAVACH-ported and VAJRANEX regex patterns.
+Four tool runs per evidence item:
+1. `scam_patterns` (family `lexical`): KAVACH-ported and VAJRANEX regex patterns, and the
+   organisations the text names (a "Pvt Ltd" company, or a known brand outside any link).
 2. `identifier_extractor`: phones, emails, URLs, domains, UPI IDs, accounts, amounts (entities).
-3. `decision_layer` (family `decide`): typed indicator answers and a stage choice.
+3. `decision_layer`: typed indicator answers and a stage choice. Its family is the backend that
+   answered: the rules backend is keyword-based, so it is `lexical` like the patterns and never
+   corroborates them; Laya is `laya`; the LLM backend is `llm`.
 4. `llm_extraction` (family `llm`, optional): organisations, roles and indicators with spans.
 """
 
@@ -20,11 +22,12 @@ from app.core.schemas import (
     Relation,
     Severity,
     Signal,
+    SignalFamily,
     StageHint,
     StageId,
 )
 from app.decide.questions import BENIGN, FRAUD_RELATED_ID, OTHER, QUESTION_SET_VERSION, STAGE
-from app.tools import scam_patterns
+from app.tools import scam_patterns, url_intel
 from app.tools.identifiers import domain_of, extract_identifiers
 
 # Decision layer bands (jev-decision-layer skill): >= 0.75 is a signal, 0.45 to 0.75 context.
@@ -45,6 +48,8 @@ DECISION_SEVERITY: dict[str, Severity] = {
     "unrealistic_offer": "MEDIUM",
     "urgency": "LOW",
 }
+# Signal family of each decision backend (see the module docstring).
+DECISION_FAMILY: dict[str, SignalFamily] = {"rules": "lexical", "laya": "laya", "llm": "llm"}
 LLM_STAGE: dict[str, StageId] = {
     "payment_request": "S7_FINANCIAL_EXPLOITATION",
     "credential_request": "S4_CREDENTIAL_HARVEST",
@@ -71,6 +76,7 @@ class _Finding:
         self.signals: list[Signal] = []
         self.hints: dict[tuple[StageId, str], StageHint] = {}
         self.tool_run_ids: list[str] = []
+        self.lexical: SignalFamily = "lexical"
 
     def entity(self, entity: Entity) -> Entity:
         return self.entities.setdefault((entity.type, entity.value), entity)
@@ -116,6 +122,8 @@ class TextAgent:
     async def run(self, evidence: EvidenceItem, ctx: AgentContext) -> AgentFinding:
         text = evidence.text or ""
         found = _Finding(evidence)
+        # Text read from a screenshot is a separate source (the image), family "ocr".
+        found.lexical = "ocr" if evidence.origin == "ocr" else "lexical"
         score = self._patterns(text, ctx, found)
         n_identifiers = self._identifiers(text, ctx, found)
         ctx.session.commit()  # no open write transaction while awaiting slow calls
@@ -123,7 +131,7 @@ class TextAgent:
         ctx.session.commit()
         llm_outcome = await self._llm(text, ctx, found)
         summary = (
-            f"{len([s for s in found.signals if s.family == 'pattern_rules'])} pattern hits "
+            f"{len([s for s in found.signals if s.name.startswith('pattern:')])} pattern hits "
             f"(score {score}, {scam_patterns.verdict(score)}), {n_identifiers} identifiers, "
             f"fraud likelihood {fraud:.2f}, LLM {llm_outcome}"
         )
@@ -147,23 +155,23 @@ class TextAgent:
             found.signals.append(
                 Signal(
                     name=f"pattern:{pattern.id}",
-                    family="pattern_rules",
+                    family=found.lexical,
                     severity=pattern.severity,
                     confidence=confidence,
                     detail=pattern.reason,
                     artifact_id=artifact.id,
                 )
             )
-            if pattern.stage:
-                found.hint(pattern.stage, confidence, pattern.reason, artifact.id, "pattern_rules")
+            for stage in scam_patterns.stages_of(pattern):
+                found.hint(stage, confidence, pattern.reason, artifact.id, found.lexical)
         company = scam_patterns.company_mention(text)
-        if company:
-            name = company[0]
-            artifact = ctx.prov.artifact(run, "company_mention", {"name": name}, span=name)
+        named = [(company[0], company[0].casefold(), "company_mention")] if company else []
+        for brand, phrase in url_intel.brands_in(text):
+            named.append((phrase, brand, "brand_mention"))
+        for raw, value, kind in named:
+            artifact = ctx.prov.artifact(run, kind, {"name": raw, "key": value}, span=raw)
             org = found.entity(
-                Entity(
-                    type="Organization", value=name.casefold(), raw=name, artifact_id=artifact.id
-                )
+                Entity(type="Organization", value=value, raw=raw, artifact_id=artifact.id)
             )
             found.relations.append(
                 Relation(src=found.message, rel="CLAIMS_TO_BE", dst=org, artifact_id=artifact.id)
@@ -197,7 +205,10 @@ class TextAgent:
         run = ctx.prov.start("decision_layer", QUESTION_SET_VERSION, evidence_id=found.evidence.id)
         found.tool_run_ids.append(run.id)
         ctx.session.commit()
-        result = await ctx.decisions.decide(text, types)
+        result = await ctx.decisions.decide(text, types, allow_external=ctx.allow_external)
+        family = DECISION_FAMILY[result.backend]
+        if family == "lexical":
+            family = found.lexical
         for qid, answer in result.answers.items():
             if answer.kind != "noul" or answer.probability < CONTEXT_THRESHOLD:
                 continue
@@ -209,7 +220,7 @@ class TextAgent:
             found.signals.append(
                 Signal(
                     name=f"decide:{qid}",
-                    family="decide",
+                    family=family,
                     severity=DECISION_SEVERITY.get(qid, "MEDIUM") if strong else "LOW",
                     confidence=round(p, 2),
                     detail=f"Decision layer ({result.backend}): {qid} = {p:.2f}",
@@ -230,7 +241,7 @@ class TextAgent:
                 stage.probability,
                 f"Decision layer stage choice ({result.backend})",
                 artifact.id,
-                "decide",
+                family,
             )
         meta = result.model_dump(exclude={"answers"})
         ctx.prov.finish(run, meta)
@@ -241,7 +252,9 @@ class TextAgent:
         run = ctx.prov.start("llm_extraction", "1", evidence_id=found.evidence.id)
         found.tool_run_ids.append(run.id)
         ctx.session.commit()
-        result = await ctx.llm.structured(TASK, text, TextExtraction)
+        result = await ctx.llm.structured(
+            TASK, text, TextExtraction, allow_external=ctx.allow_external
+        )
         meta: dict[str, Any] = {
             "llm_used": result.value is not None,
             **dataclasses.asdict(result.meta),

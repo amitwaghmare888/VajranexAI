@@ -10,7 +10,7 @@ from sqlalchemy import Engine
 from sqlmodel import Session, SQLModel
 
 from app.infra.database import create_db_engine
-from app.orchestrator.contracts import Emit, RunRequest
+from app.orchestrator.contracts import Emit, FollowUp, RunRequest
 from app.orchestrator.pipeline import InvestigationPipeline, NodeSpec, RunState
 from app.orchestrator.provenance import Provenance
 from app.repositories.cases import CaseRepository
@@ -43,6 +43,9 @@ def _queued_run(engine: Engine, status: str = "queued") -> str:
 class SlowPipeline:
     def __init__(self, seconds: float) -> None:
         self.seconds = seconds
+
+    def follow_up(self, report: dict[str, Any]) -> FollowUp | None:
+        return None
 
     async def run(self, session: Session, request: RunRequest, emit: Emit) -> dict[str, Any]:
         await emit("agents", "started", "Analysing")
@@ -106,9 +109,11 @@ async def test_a_node_past_its_deadline_fails_with_a_timeout_event(engine: Engin
         [NodeSpec("agents", "Analysing", slow)], node_timeout_seconds=0.05
     )
     events: list[tuple[str, str, str]] = []
+    durations: list[int | None] = []
 
-    async def emit(node: str, status: str, message: str) -> None:
+    async def emit(node: str, status: str, message: str, *, duration_ms: int | None = None) -> None:
         events.append((node, status, message))
+        durations.append(duration_ms)
 
     with Session(engine) as session, pytest.raises(TimeoutError):
         await pipeline.run(session, RunRequest("ws", "case", "run"), emit)  # type: ignore[arg-type]
@@ -117,3 +122,94 @@ async def test_a_node_past_its_deadline_fails_with_a_timeout_event(engine: Engin
         ("agents", "started", "Analysing"),
         ("agents", "failed", "Timed out after 0 s"),
     ]
+    assert durations[0] is None
+    assert durations[1] is not None
+    assert 40 <= durations[1] < 5000
+
+
+class NarratingPipeline:
+    """Succeeds at once and hands back a narrative follow-up (or a failing one)."""
+
+    def __init__(self, *, fail: bool = False) -> None:
+        self.fail = fail
+
+    def follow_up(self, report: dict[str, Any]) -> FollowUp | None:
+        async def narrate(session: Session, request: RunRequest) -> tuple[dict[str, Any], str]:
+            await asyncio.sleep(0.01)
+            if self.fail:
+                raise RuntimeError("gateway down")
+            return {
+                **report,
+                "narrative": "LLM text",
+                "narrative_pending": False,
+            }, "Narrative written"
+
+        return narrate if report.get("narrative_pending") else None
+
+    async def run(self, session: Session, request: RunRequest, emit: Emit) -> dict[str, Any]:
+        return {"narrative": "Template", "narrative_pending": True}
+
+
+def _run_row(engine: Engine, run_id: str) -> tuple[str | None, dict[str, Any]]:
+    with Session(engine) as session:
+        run = InvestigationRepository(session).get_any(run_id)
+        assert run is not None
+        return run.narrative_status, run.report_json
+
+
+async def test_the_narrative_follows_the_succeeded_run_on_the_same_stream(engine: Engine) -> None:
+    worker = InvestigationWorker(engine, NarratingPipeline(), concurrency=1, run_timeout_seconds=5)
+    run_id = _queued_run(engine)
+    worker.start()
+    worker.enqueue(run_id)
+    await worker.join()
+    await worker.stop()
+
+    events = [(e.node, e.status) for e in worker.events_after(run_id, 0)]
+    assert events == [
+        ("run", "started"),
+        ("narrative", "started"),  # before the run's final event, so streams wait for it
+        ("run", "succeeded"),
+        ("narrative", "succeeded"),
+    ]
+    assert worker.events_after(run_id, 0)[-1].duration_ms is not None
+    assert _run_row(engine, run_id) == (
+        "done",
+        {"narrative": "LLM text", "narrative_pending": False},
+    )
+
+
+async def test_a_failed_narrative_keeps_the_template_and_clears_pending(engine: Engine) -> None:
+    worker = InvestigationWorker(
+        engine, NarratingPipeline(fail=True), concurrency=1, run_timeout_seconds=5
+    )
+    run_id = _queued_run(engine)
+    worker.start()
+    worker.enqueue(run_id)
+    await worker.join()
+    await worker.stop()
+
+    assert _status(engine, run_id) == ("succeeded", None)
+    assert worker.events_after(run_id, 0)[-1].node == "narrative"
+    assert worker.events_after(run_id, 0)[-1].status == "failed"
+    assert _run_row(engine, run_id) == (
+        "failed",
+        {"narrative": "Template", "narrative_pending": False},
+    )
+
+
+async def test_a_narrative_interrupted_by_a_restart_is_marked_failed(engine: Engine) -> None:
+    run_id = _queued_run(engine)
+    with Session(engine) as session:
+        repo = InvestigationRepository(session)
+        run = repo.get_any(run_id)
+        assert run is not None
+        repo.set_status(run, "succeeded", report={"narrative_pending": True})
+        run.narrative_status = "pending"
+        session.commit()
+
+    InvestigationWorker(
+        engine, NarratingPipeline(), concurrency=1, run_timeout_seconds=5
+    ).recover_orphans()
+
+    assert _run_row(engine, run_id) == ("failed", {"narrative_pending": False})

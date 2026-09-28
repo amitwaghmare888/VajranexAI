@@ -166,6 +166,27 @@ PATTERNS: tuple[ScamPattern, ...] = (
         "payment_request",
         "S7_FINANCIAL_EXPLOITATION",
     ),
+    # --- VAJRANEX additions: English pressure and channel moves ---
+    _p(
+        "english_urgency",
+        r"\b(?:within\s+\d+\s*(?:hours?|hrs?|minutes?|mins?)|urgent(?:ly)?|immediately|"
+        r"today\s+only|before\s+(?:today|tonight|midnight)|last\s+date)\b",
+        "Pressure to act within a deadline.",
+        "MEDIUM",
+        10,
+        "urgency",
+        "S2_SOCIAL_ENGINEERING",
+    ),
+    _p(
+        "english_off_platform",
+        r"\b(?:contact|message|call|ping|text|reach|join)\s+(?:\w+\s+){0,3}?on\s+"
+        r"(?:whats\s?app|telegram)\b",
+        "Moves the conversation to WhatsApp or Telegram.",
+        "MEDIUM",
+        10,
+        "off_platform",
+        "S2_SOCIAL_ENGINEERING",
+    ),
     _p(
         "hinglish_off_platform",
         r"(?:whats\s?app|telegram)\s*(?:pe|par)?\s*"
@@ -264,6 +285,18 @@ PATTERNS: tuple[ScamPattern, ...] = (
         "S5_IMPERSONATION",
     ),
 )
+
+# A fee or payment demand is also a social-engineering step (fraud-stage-prediction skill: S2
+# typical evidence is "urgency words, off-platform move, fee request"), so those patterns hint
+# both S2 and their own stage.
+EXTRA_STAGES: dict[str, tuple[StageId, ...]] = {"payment_request": ("S2_SOCIAL_ENGINEERING",)}
+
+
+def stages_of(pattern: ScamPattern) -> tuple[StageId, ...]:
+    """Every stage a match of `pattern` is evidence for (primary stage first)."""
+    primary: tuple[StageId, ...] = (pattern.stage,) if pattern.stage else ()
+    return primary + EXTRA_STAGES.get(pattern.indicator, ())
+
 
 _COMPANY_RE = re.compile(
     r"(?:at|for|with|company[:\s]+)\s*([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)*\s+"

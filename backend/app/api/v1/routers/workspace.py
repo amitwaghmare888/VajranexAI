@@ -4,8 +4,21 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import AuditServiceDep, require_role
-from app.api.v1.dto.workspace import AuditEntryOut
+from app.api.deps import (
+    AuditServiceDep,
+    ClientIpDep,
+    CurrentPrincipal,
+    IntegrationsServiceDep,
+    require_role,
+)
+from app.api.v1.dto.workspace import (
+    AuditEntryOut,
+    ComponentOut,
+    IntegrationsOut,
+    OfflineModeIn,
+    OfflineModeOut,
+    ThreatIntelSourceOut,
+)
 from app.services.auth_service import Principal
 
 router = APIRouter(prefix="/workspace", tags=["workspace"])
@@ -22,3 +35,49 @@ def audit_log(
     """Most recent audit entries of the workspace, newest first. Admins only."""
     entries = audit.recent(principal.workspace_id, limit=limit)
     return [AuditEntryOut.model_validate(entry, from_attributes=True) for entry in entries]
+
+
+@router.get("/integrations")
+async def integrations(
+    principal: CurrentPrincipal, service: IntegrationsServiceDep
+) -> IntegrationsOut:
+    """Threat-intelligence sources (configured or not, never a key; mode; circuit; usage
+    against the budget; cache hits; failures), the AI gateway, the decision model and the
+    workspace's offline mode."""
+    view = await service.overview(principal)
+    return IntegrationsOut(
+        offline_mode=view.offline_mode,
+        threat_intel=[
+            ThreatIntelSourceOut(
+                source=s.status.source,
+                label=s.label,
+                configured=s.status.configured,
+                mode=s.mode,
+                circuit="open" if s.status.circuit_open else "closed",
+                used=s.status.used,
+                budget=s.status.budget,
+                budget_period=s.status.budget_period,
+                over_budget=s.status.over_budget,
+                cache_hits=s.status.cache_hits,
+                failures=s.status.failures,
+            )
+            for s in view.sources
+        ],
+        ai_gateway=ComponentOut(status=view.gateway.status, detail=view.gateway.detail),
+        ai_gateway_endpoint=view.gateway_endpoint,
+        decision_model=ComponentOut(status=view.decision.status, detail=view.decision.detail),
+        decision_backend_configured=view.decision_configured,
+        decision_backend_active=view.decision_active,
+    )
+
+
+@router.put("/offline-mode")
+def set_offline_mode(
+    body: OfflineModeIn,
+    principal: AdminPrincipal,
+    service: IntegrationsServiceDep,
+    ip: ClientIpDep,
+) -> OfflineModeOut:
+    """Turn offline mode on or off for the workspace: every later run makes no external
+    calls (threat intelligence, LLM). Admins only; audited."""
+    return OfflineModeOut(offline_mode=service.set_offline_mode(principal, body.enabled, ip))

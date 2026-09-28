@@ -2,7 +2,14 @@
 
 import pytest
 
-from app.core.normalize import canonical_url, normalize_email, normalize_phone, registered_domain
+from app.core.normalize import (
+    canonical_url,
+    defang,
+    mask_phone,
+    normalize_email,
+    normalize_phone,
+    registered_domain,
+)
 
 MOBILE_E164 = "+919876543210"
 MUMBAI_LANDLINE_E164 = "+912223456789"
@@ -92,3 +99,17 @@ def test_registered_domain(raw: str, expected: str) -> None:
 @pytest.mark.parametrize("raw", ["http://192.168.1.10/", "localhost", "http://[::1]/"])
 def test_registered_domain_is_none_for_ips_and_bare_hosts(raw: str) -> None:
     assert registered_domain(raw) is None
+
+
+def test_display_forms_for_overviews() -> None:
+    assert defang("http://technova-careers.in/apply") == "hxxp://technova-careers[.]in/apply"
+    assert defang("technova-careers.in") == "technova-careers[.]in"
+    assert mask_phone("+91 98765 43210") == "+91 98••• ••210"
+    assert mask_phone("+919876543210") == "+91 98••• ••210"
+
+
+def test_hosts_with_spaces_or_without_a_dot_are_not_urls() -> None:
+    assert canonical_url("not a url") is None
+    assert canonical_url("http://a b.com") is None
+    assert canonical_url("localhost") is None
+    assert canonical_url("1.2.3.4/x") == "http://1.2.3.4/x"

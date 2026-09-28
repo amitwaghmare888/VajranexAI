@@ -255,3 +255,14 @@ async def test_concurrency_is_capped(limit: int) -> None:
 
     assert peak == limit
     await client.aclose()
+
+
+async def test_workspace_offline_mode_makes_no_call() -> None:
+    recorder = Recorder()
+    client = recorder.client()
+
+    result = await client.structured("Summarise the message.", SCAM, Contact, allow_external=False)
+
+    assert (result.value, result.meta.outcome) == (None, "disabled")
+    assert recorder.bodies == []
+    await client.aclose()

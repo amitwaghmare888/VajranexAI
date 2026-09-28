@@ -13,6 +13,7 @@ import { routes } from './routes'
 
 const CASE: CaseSummary = {
   id: 'case-0142-abcd',
+  reference: 'VX-2026-0142',
   title: 'Fake job offer via WhatsApp',
   description: null,
   status: 'open',
@@ -37,6 +38,7 @@ const REPORT: CaseReport = {
     name: 'Social engineering',
     confidence: 0.93,
     artifact_ids: [],
+    reached: true,
   },
   reached_stages: ['S1_INITIAL_CONTACT', 'S2_SOCIAL_ENGINEERING'],
   predicted_next: [
@@ -60,7 +62,7 @@ const REPORT: CaseReport = {
         {
           artifact_id: 'a1',
           tool: 'scam_patterns',
-          family: 'pattern_rules',
+          family: 'lexical',
           excerpt: 'interview waived',
         },
       ],
@@ -80,6 +82,7 @@ const REPORT: CaseReport = {
   narrative: 'Overall risk is high.',
   narrative_source: 'template',
   narrative_model: null,
+  narrative_pending: false,
 }
 
 const RUN = {
@@ -111,8 +114,15 @@ class FakeEventSource {
   close() {
     this.closed = true
   }
-  emit(seq: number, node: string, status: string, message = '') {
-    const data = JSON.stringify({ seq, node, status, message, created_at: '2026-09-27T10:00:01Z' })
+  emit(seq: number, node: string, status: string, message = '', duration_ms?: number) {
+    const data = JSON.stringify({
+      seq,
+      node,
+      status,
+      message,
+      duration_ms,
+      created_at: '2026-09-27T10:00:01Z',
+    })
     for (const listener of this.listeners) listener(new MessageEvent('progress', { data }))
   }
 }
@@ -151,6 +161,7 @@ describe('Cases list', () => {
     expect(cells.getByText('High')).toBeInTheDocument()
     expect(cells.getByText('Social eng.')).toBeInTheDocument()
     expect(cells.getByText('0.47')).toBeInTheDocument()
+    expect(cells.getByText('VX-2026-0142')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled()
   })
 
@@ -213,9 +224,11 @@ describe('New case', () => {
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: 'Run investigation' }))
-
     expect(await screen.findByText('Give the case a title')).toBeInTheDocument()
-    expect(screen.getByText('Paste the suspicious message or chat')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Case title'), 'Fake job offer')
+    await user.click(screen.getByRole('button', { name: 'Run investigation' }))
+    expect(await screen.findByText('Add at least one file, message or URL')).toBeInTheDocument()
   })
 })
 
@@ -241,6 +254,11 @@ describe('Case workspace', () => {
       screen.getByText('A payment identifier (UPI ID, account or amount) is present'),
     ).toBeInTheDocument()
     expect(screen.getByText('hr.technova@okaxis')).toBeInTheDocument()
+    // Reference in the header and the breadcrumb ("Cases / VX-2026-0142").
+    const crumbs = screen.getByRole('navigation', { name: 'breadcrumb' })
+    expect(within(crumbs).getByRole('link', { name: 'Cases' })).toHaveAttribute('href', '/cases')
+    expect(within(crumbs).getByText('VX-2026-0142')).toBeInTheDocument()
+    expect(screen.getAllByText('VX-2026-0142')).toHaveLength(2)
 
     const source = FakeEventSource.last
     if (!source) throw new Error('no event source')
@@ -253,6 +271,34 @@ describe('Case workspace', () => {
     expect(await screen.findByText('Verified 1 evidence item(s)')).toBeInTheDocument()
     expect(screen.getByText('Investigation complete')).toBeInTheDocument()
     expect(source.closed).toBe(true)
+  })
+
+  it('keeps listening after the run for the LLM narrative, then refetches the report', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource)
+    const { requests } = stubApi(caseRoutes)
+
+    renderAt(`/cases/${CASE.id}`)
+    await screen.findByText('Message shows coordinated scam indicators')
+    const source = FakeEventSource.last
+    if (!source) throw new Error('no event source')
+    const reportFetches = () =>
+      requests.filter((r) => new URL(r.url).pathname.endsWith('/report')).length
+
+    source.emit(1, 'run', 'started', 'Investigation started')
+    source.emit(2, 'narrative', 'started', 'Writing the narrative')
+    source.emit(3, 'run', 'succeeded', 'Investigation complete', 850)
+    expect(await screen.findByText('Writing the narrative…')).toBeInTheDocument()
+    expect(screen.getByText('Investigation complete in 850 ms')).toBeInTheDocument()
+    expect(source.closed).toBe(false)
+    const before = reportFetches()
+
+    source.emit(4, 'narrative', 'succeeded', 'Narrative written by gpt-oss-20b', 1200)
+
+    expect(await screen.findByText('Narrative written by gpt-oss-20b in 1.2 s')).toBeInTheDocument()
+    expect(source.closed).toBe(true)
+    await waitFor(() => {
+      expect(reportFetches()).toBeGreaterThan(before)
+    })
   })
 
   it('renders the report tab with evidence excerpts as text', async () => {

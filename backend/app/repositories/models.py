@@ -77,6 +77,8 @@ class Workspace(SQLModel, table=True):
 
     id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
     name: str = Field(max_length=NAME_MAX_LENGTH)
+    # Offline mode: runs make no external calls (threat intelligence, LLM); cached answers only.
+    offline_mode: bool = False
     created_at: datetime = _timestamp()
 
 
@@ -120,14 +122,20 @@ CASE_TITLE_MAX_LENGTH = 200
 CASE_DESCRIPTION_MAX_LENGTH = 2000
 
 
+CASE_REFERENCE_MAX_LENGTH = 16
+
+
 class Case(SQLModel, table=True):
     """A case. The summary columns (risk to linked cases) are copied from the latest succeeded
     investigation run so the Cases list needs no joins; they are null before the first run."""
 
     __tablename__ = "cases"
+    __table_args__ = (UniqueConstraint("workspace_id", "reference"),)
 
     id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
     workspace_id: str = _workspace_id()
+    # Human reference "VX-<year>-<NNNN>", numbered per workspace and year.
+    reference: str = Field(max_length=CASE_REFERENCE_MAX_LENGTH)
     title: str = Field(max_length=CASE_TITLE_MAX_LENGTH)
     description: str | None = Field(default=None, sa_type=Text)
     status: str = Field(default="open", max_length=16)
@@ -153,10 +161,24 @@ class Evidence(SQLModel, table=True):
     source_name: str = Field(max_length=255)
     sha256: str = Field(max_length=SHA256_HEX_LENGTH, index=True)
     storage_path: str | None = Field(default=None, max_length=512)
-    # Pasted text evidence is kept in the row; `sha256` is of its UTF-8 bytes. Files use
-    # `storage_path` instead (Sprint 2).
+    # Text is kept in the row: pasted text (`sha256` of its UTF-8 bytes), decoded text files and
+    # derived text (chat messages, OCR). Uploaded files also have `storage_path`, and their
+    # `sha256` is of the raw file bytes.
     content_text: str | None = Field(default=None, sa_type=Text)
     size_bytes: int = Field(default=0)
+    mime_type: str | None = Field(default=None, max_length=64)
+    # Derived evidence (a chat message, OCR text) points at the file it came from.
+    parent_evidence_id: str | None = Field(
+        default=None,
+        max_length=ID_LENGTH,
+        foreign_key="evidence.id",
+        ondelete="CASCADE",
+        index=True,
+    )
+    # Parser output: origin ("whatsapp", "ocr"), sender, page count, document metadata, errors.
+    meta_json: dict[str, Any] = _json(dict)
+    # When the evidence itself happened (message time, document date); null when unknown.
+    occurred_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     created_at: datetime = _timestamp()
 
 
@@ -182,6 +204,8 @@ class InvestigationRun(SQLModel, table=True):
     error: str | None = Field(default=None, max_length=ERROR_MAX_LENGTH)
     # The CaseReport built by the run's last node (empty until it succeeds).
     report_json: dict[str, Any] = _json(dict)
+    # The LLM narrative follow-up: null (none), "pending", "done" or "failed".
+    narrative_status: str | None = Field(default=None, max_length=16)
     created_at: datetime = _timestamp(index=True)
     started_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     finished_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
@@ -200,6 +224,9 @@ class InvestigationEvent(SQLModel, table=True):
     node: str = Field(max_length=32)
     status: str = Field(max_length=16)
     message: str = Field(max_length=500)
+    # How long the node (or the whole run) took, on its final event only. Measured with a
+    # monotonic clock; the UI never derives durations from timestamps.
+    duration_ms: int | None = None
     created_at: datetime = _timestamp()
 
 
@@ -293,6 +320,22 @@ class ClaimSupport(SQLModel, table=True):
     weight: float
 
 
+class ClaimFeedback(SQLModel, table=True):
+    """An investigator's Confirm or Reject on a claim, kept for evaluation (every one, not
+    only the latest)."""
+
+    __tablename__ = "claim_feedback"
+
+    id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
+    workspace_id: str = _workspace_id()
+    claim_id: str = Field(
+        max_length=ID_LENGTH, foreign_key="claims.id", ondelete="CASCADE", index=True
+    )
+    user_id: str = Field(max_length=ID_LENGTH, foreign_key="users.id", ondelete="CASCADE")
+    verdict: str = Field(max_length=16)  # "confirmed" or "rejected"
+    created_at: datetime = _timestamp()
+
+
 class Anomaly(SQLModel, table=True):
     __tablename__ = "anomalies"
 
@@ -346,6 +389,22 @@ class LlmCacheEntry(SQLModel, table=True):
     namespace: str = Field(max_length=CACHE_NAMESPACE_MAX_LENGTH, index=True)
     value: dict[str, Any] = _json(dict)
     created_at: datetime = _timestamp()
+
+
+class TiUsage(SQLModel, table=True):
+    """Threat-intelligence calls per source and budget period ("2026-09-28" for daily budgets,
+    "2026-09" for monthly ones), with cache hits and failures. Global: the API keys are."""
+
+    __tablename__ = "ti_usage"
+    __table_args__ = (UniqueConstraint("source", "period"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    source: str = Field(max_length=32)
+    period: str = Field(max_length=10)
+    calls: int = Field(default=0)
+    cache_hits: int = Field(default=0)
+    failures: int = Field(default=0)
+    updated_at: datetime = _timestamp()
 
 
 KG_KEY_MAX_LENGTH = 600

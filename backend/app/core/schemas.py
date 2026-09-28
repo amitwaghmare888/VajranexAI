@@ -9,7 +9,11 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-EvidenceKind = Literal["text", "chat", "pdf", "url", "audio", "telecom_event", "transaction"]
+# `message` is one message split from a chat export (derived, linked to its parent file);
+# `image` is a screenshot or photo.
+EvidenceKind = Literal[
+    "text", "chat", "message", "pdf", "image", "url", "audio", "telecom_event", "transaction"
+]
 EntityType = Literal[
     "Person",
     "Phone",
@@ -35,6 +39,28 @@ StageId = Literal[
     "S8_MONEY_MOVEMENT",
 ]
 Severity = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+# Independent evidence sources for corroboration (provenance-claims skill). Two signals of one
+# family never corroborate each other. Keyword methods share "lexical": the pattern rules and
+# the decision layer's rules backend are one family. Each external threat-intelligence source
+# is its own family.
+SignalFamily = Literal[
+    "lexical",
+    "llm",
+    "laya",
+    "url_heuristic",
+    "virustotal",
+    "safe_browsing",
+    "urlhaus",
+    "ipqs_url",
+    "abuseipdb",
+    "ipqs_phone",
+    "document",
+    "ocr",
+    "audio_spectral",
+    "telecom",
+    "kg_cross_case",
+    "watchlist",
+]
 ClaimStatus = Literal["CONFIRMED", "INFERRED", "CONTEXT"]
 
 
@@ -54,6 +80,9 @@ class EvidenceItem(_Contract):
     source_name: str
     storage_path: str | None = None
     text: str | None = None
+    parent_id: str | None = None
+    # How derived evidence was made ("whatsapp", "ocr"), from the evidence metadata.
+    origin: str | None = None
 
 
 class Entity(_Contract):
@@ -79,11 +108,13 @@ class Signal(_Contract):
     """A single observation from one tool. `family` groups tools for corroboration independence."""
 
     name: str
-    family: str
+    family: SignalFamily
     severity: Severity
     confidence: float = Field(ge=0.0, le=1.0)
     detail: str
     artifact_id: str
+    # The indicator the signal is about (a canonical URL), for claims made per link.
+    subject: str | None = None
 
 
 class StageHint(_Contract):
@@ -117,6 +148,8 @@ class StageAssessment(_Contract):
     reached: list[StageId]
     scores: dict[str, float]
     evidence_per_stage: dict[str, list[str]]
+    # Human-readable contributions per stage (hint reasons and claim statements).
+    reasons: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class StagePrediction(_Contract):
@@ -150,6 +183,9 @@ class ReportStage(_Contract):
     name: str
     confidence: float
     artifact_ids: list[str]
+    reached: bool = True
+    # What contributed to this stage (hint reasons, claim statements), for the UI tooltip.
+    reasons: list[str] = Field(default_factory=list)
 
 
 class ReportPrediction(_Contract):
@@ -164,6 +200,9 @@ class ReportIdentifier(_Contract):
     value: str
     label: str
     other_case_ids: list[str] = Field(default_factory=list)
+    # Links only: threat-intelligence source -> "malicious" or "suspicious" (sources that
+    # flagged it; clean and unknown answers are left out).
+    threat_intel: dict[str, str] = Field(default_factory=dict)
 
 
 class CaseReport(_Contract):
@@ -177,6 +216,8 @@ class CaseReport(_Contract):
     risk_rationale: list[str]
     current_stage: ReportStage | None
     reached_stages: list[StageId] = Field(default_factory=list)
+    # Every stage with any evidence, in lifecycle order (reached or not), with its reasons.
+    stages: list[ReportStage] = Field(default_factory=list)
     predicted_next: list[ReportPrediction]
     claims: list[ReportClaim]
     identifiers: list[ReportIdentifier]
@@ -186,3 +227,5 @@ class CaseReport(_Contract):
     narrative: str
     narrative_source: Literal["llm", "template"]
     narrative_model: str | None = None
+    # True while the LLM narrative is being written after the run (the template shows meanwhile).
+    narrative_pending: bool = False

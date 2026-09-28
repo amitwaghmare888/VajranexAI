@@ -10,8 +10,9 @@ from sqlmodel import Session, SQLModel, select
 from app.core.errors import ValidationFailed
 from app.core.hashing import sha256_bytes
 from app.infra.database import create_db_engine
+from app.infra.storage import EvidenceStore
 from app.orchestrator.contracts import RunRequest
-from app.orchestrator.pipeline import InvestigationPipeline, NodeSpec, ingest
+from app.orchestrator.pipeline import InvestigationPipeline, NodeSpec, ingest_node
 from app.repositories.cases import CaseRepository
 from app.repositories.evidence import EvidenceRepository
 from app.repositories.investigations import InvestigationRepository
@@ -48,13 +49,18 @@ def _request(session: Session, sha256: str) -> RunRequest:
     return RunRequest(workspace.id, case.id, run.id)
 
 
-async def _noop_emit(node: str, status: str, message: str) -> None:
+async def _noop_emit(
+    node: str, status: str, message: str, *, duration_ms: int | None = None
+) -> None:
     return None
 
 
-async def test_ingest_verifies_and_records_a_tool_run_per_evidence(engine: Engine) -> None:
+async def test_ingest_verifies_and_records_a_tool_run_per_evidence(
+    engine: Engine, tmp_path: Path
+) -> None:
     pipeline = InvestigationPipeline(
-        [NodeSpec("ingest", "Verifying", ingest)], node_timeout_seconds=5
+        [NodeSpec("ingest", "Verifying", ingest_node(EvidenceStore(tmp_path)))],
+        node_timeout_seconds=5,
     )
 
     with Session(engine) as session:
@@ -72,13 +78,14 @@ async def test_ingest_verifies_and_records_a_tool_run_per_evidence(engine: Engin
     assert artifact.evidence_sha256 == sha256_bytes(TEXT.encode())
 
 
-async def test_tampered_evidence_fails_the_node(engine: Engine) -> None:
+async def test_tampered_evidence_fails_the_node(engine: Engine, tmp_path: Path) -> None:
     pipeline = InvestigationPipeline(
-        [NodeSpec("ingest", "Verifying", ingest)], node_timeout_seconds=5
+        [NodeSpec("ingest", "Verifying", ingest_node(EvidenceStore(tmp_path)))],
+        node_timeout_seconds=5,
     )
     events: list[tuple[str, str, str]] = []
 
-    async def emit(node: str, status: str, message: str) -> None:
+    async def emit(node: str, status: str, message: str, *, duration_ms: int | None = None) -> None:
         events.append((node, status, message))
 
     with Session(engine) as session:

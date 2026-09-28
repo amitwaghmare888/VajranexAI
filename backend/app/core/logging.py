@@ -57,3 +57,7 @@ def configure_logging(settings: Settings) -> None:
         logging.getLogger(name).handlers = []
         logging.getLogger(name).propagate = True
     logging.getLogger("uvicorn.access").disabled = True
+    # HTTP client libraries log every request URL at INFO. Some threat-intelligence APIs take
+    # keys or indicators in the URL, so their request logs stay off (warnings still show).
+    for name in ("httpx2", "httpx", "httpcore"):
+        logging.getLogger(name).setLevel(max(logging.WARNING, root.level))

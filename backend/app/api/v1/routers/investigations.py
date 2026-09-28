@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 from app.api.deps import CurrentPrincipal, InvestigationServiceDep, WorkerDep, require_role
 from app.api.v1.dto.investigations import InvestigationEventOut, InvestigationRunOut
 from app.core.schemas import CaseReport
+from app.orchestrator.contracts import FOLLOW_UP_NODE
 from app.services.auth_service import Principal
 from app.services.investigation_worker import RUN_NODE
 
@@ -19,6 +20,7 @@ Editor = Annotated[Principal, Depends(require_role("admin", "investigator"))]
 
 KEEPALIVE_SECONDS = 15.0
 _TERMINAL = ("succeeded", "failed")
+_NARRATIVE_TERMINAL = ("succeeded", "failed", "skipped")
 
 
 def _out(run: object) -> InvestigationRunOut:
@@ -75,15 +77,19 @@ async def stream_events(
     the run's final event.
     """
     run = investigations.get(principal.workspace_id, run_id)
-    already_finished = run.status in _TERMINAL
+    already_finished = run.status in _TERMINAL and run.narrative_status != "pending"
+    final = _FinalEvent()
 
     async def events() -> AsyncIterator[str]:
         last = last_event_id or 0
         async with worker.subscribe(run_id) as live:
-            for event in worker.events_after(run_id, last):
+            for event in worker.events_after(run_id, 0):
+                done = final.seen(event.node, event.status)
+                if event.seq <= last:
+                    continue  # replayed only to know whether a narrative is pending
                 last = event.seq
                 yield _sse(event)
-                if _is_final(event.node, event.status):
+                if done:
                     return
             if already_finished:
                 return
@@ -96,8 +102,9 @@ async def stream_events(
                 if event.seq <= last:
                     continue
                 last = event.seq
+                done = final.seen(event.node, event.status)
                 yield _sse(event)
-                if _is_final(event.node, event.status):
+                if done:
                     return
 
     return StreamingResponse(
@@ -107,8 +114,18 @@ async def stream_events(
     )
 
 
-def _is_final(node: str, event_status: str) -> bool:
-    return node == RUN_NODE and event_status in _TERMINAL
+class _FinalEvent:
+    """The stream ends on the run's final event, or, when a narrative follow-up started, on the
+    narrative's final event (it starts before the run's final event)."""
+
+    def __init__(self) -> None:
+        self._narrative = False
+
+    def seen(self, node: str, event_status: str) -> bool:
+        if node == FOLLOW_UP_NODE:
+            self._narrative = event_status == "started"
+            return event_status in _NARRATIVE_TERMINAL
+        return node == RUN_NODE and event_status in _TERMINAL and not self._narrative
 
 
 def _sse(event: object) -> str:

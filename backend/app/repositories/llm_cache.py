@@ -4,7 +4,7 @@ from typing import Any
 
 from sqlmodel import Session
 
-from app.repositories.models import LlmCacheEntry
+from app.repositories.models import LlmCacheEntry, utcnow
 
 
 class LlmCacheRepository:
@@ -23,6 +23,7 @@ class LlmCacheRepository:
         else:
             entry.namespace = namespace
             entry.value = value
+            entry.created_at = utcnow()  # a refreshed answer starts a new time-to-live
         self._session.add(entry)
         self._session.flush()
         return entry

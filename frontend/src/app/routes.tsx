@@ -30,15 +30,18 @@ const route = (
   title: string,
   element: ReactNode,
   fallback: ReactNode,
+  parent?: RouteHandle['parent'],
 ): RouteObject => ({
   path,
   element: <Suspense fallback={fallback}>{element}</Suspense>,
   errorElement: <RouteErrorBoundary />,
-  handle: { title } satisfies RouteHandle,
+  handle: { title, parent } satisfies RouteHandle,
 })
 
-const page = (path: string, title: string, element: ReactNode) =>
-  route(path, title, element, <PageSkeleton />)
+const page = (path: string, title: string, element: ReactNode, parent?: RouteHandle['parent']) =>
+  route(path, title, element, <PageSkeleton />, parent)
+
+const CASES = { title: 'Cases', to: '/cases' }
 
 /**
  * Route table (React Router library mode). Every page, the app shell and the auth pages are
@@ -64,8 +67,8 @@ export const routes: RouteObject[] = [
           { index: true, element: <Navigate to="/dashboard" replace /> },
           page('dashboard', 'Dashboard', <DashboardPage />),
           page('cases', 'Cases', <CasesPage />),
-          page('cases/new', 'New case', <NewCasePage />),
-          page('cases/:caseId', 'Case', <CasePage />),
+          page('cases/new', 'New case', <NewCasePage />, CASES),
+          page('cases/:caseId', 'Case', <CasePage />, CASES),
           page('quick-check', 'Quick Check', <QuickCheckPage />),
           page('watchlist', 'Watchlist', <WatchlistPage />),
           page('campaigns', 'Campaigns', <CampaignsPage />),

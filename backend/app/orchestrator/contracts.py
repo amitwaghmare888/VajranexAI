@@ -7,8 +7,16 @@ from typing import Any, Literal, Protocol
 from sqlmodel import Session
 
 EventStatus = Literal["started", "succeeded", "failed", "skipped", "info"]
-# node, status, one-line message (shown in the live timeline; never evidence text).
-Emit = Callable[[str, EventStatus, str], Awaitable[None]]
+
+
+class Emit(Protocol):
+    """Report progress: node, status, a one-line message for the live timeline (never evidence
+    text) and, on a node's final event, how long it took in milliseconds (measured with a
+    monotonic clock, so the UI never subtracts timestamps)."""
+
+    def __call__(
+        self, node: str, status: EventStatus, message: str, *, duration_ms: int | None = None
+    ) -> Awaitable[None]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,7 +26,17 @@ class RunRequest:
     run_id: str
 
 
+# A slow step that runs after the run has succeeded (the LLM narrative): it returns the
+# updated report and a one-line message for the timeline.
+FollowUp = Callable[[Session, RunRequest], Awaitable[tuple[dict[str, Any], str]]]
+FOLLOW_UP_NODE = "narrative"
+
+
 class Pipeline(Protocol):
+    def follow_up(self, report: dict[str, Any]) -> FollowUp | None:
+        """The follow-up job for this report, or None when nothing is pending."""
+        ...
+
     async def run(self, session: Session, request: RunRequest, emit: Emit) -> dict[str, Any]:
         """Investigate the case and return the report (stored on the run).
 

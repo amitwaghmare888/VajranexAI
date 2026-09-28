@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/shared/api/client'
 import { ApiError, expectData } from '@/shared/api/problem'
 
+import { addTextEvidence, addUrlEvidence } from '@/features/evidence'
+
 import type { CaseReport } from './types'
 
 export const caseKeys = {
@@ -11,6 +13,7 @@ export const caseKeys = {
   detail: (id: string) => ['cases', 'detail', id] as const,
   runs: (id: string) => ['cases', 'runs', id] as const,
   report: (id: string) => ['cases', 'report', id] as const,
+  claims: (id: string) => ['cases', 'claims', id] as const,
 }
 
 /** One page of cases, newest first; `cursor` is the previous page's `next_cursor`. */
@@ -27,9 +30,11 @@ export function useCases(cursor: string | null, limit = 20) {
   })
 }
 
+/** One case; idle while `caseId` is empty. */
 export function useCase(caseId: string) {
   return useQuery({
     queryKey: caseKeys.detail(caseId),
+    enabled: caseId !== '',
     queryFn: async ({ signal }) =>
       expectData(
         await apiClient.GET('/api/v1/cases/{case_id}', {
@@ -83,25 +88,33 @@ interface NewCaseInput {
   description?: string | undefined
   text: string
   kind: 'text' | 'chat'
+  urls: string[]
+  /** Uploads the queued files to the new case; resolves with how many were stored. */
+  uploadFiles?: ((caseId: string) => Promise<number>) | undefined
 }
 
-/** Create a case, add the pasted evidence, then queue an investigation. Returns the case id. */
+/**
+ * Create a case, add its evidence (files with progress, pasted text, URL list), then queue an
+ * investigation. Returns the case id. Fails when no evidence item could be added; the case
+ * then stays, without a run, for the investigator to add evidence.
+ */
 export function useCreateInvestigatedCase() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ title, description, text, kind }: NewCaseInput): Promise<string> => {
+    mutationFn: async (input: NewCaseInput): Promise<string> => {
       const created = expectData(
         await apiClient.POST('/api/v1/cases', {
-          body: { title, description: description ?? null },
+          body: { title: input.title, description: input.description ?? null },
         }),
       )
+      let added = input.uploadFiles ? await input.uploadFiles(created.id) : 0
+      if (input.text.trim()) {
+        await addTextEvidence(created.id, input.text, input.kind)
+        added++
+      }
+      if (input.urls.length) added += (await addUrlEvidence(created.id, input.urls)).length
+      if (added === 0) throw new Error('None of the evidence could be added to the case.')
       const path = { case_id: created.id }
-      expectData(
-        await apiClient.POST('/api/v1/cases/{case_id}/evidence', {
-          params: { path },
-          body: { text, kind, source_name: 'Pasted text' },
-        }),
-      )
       expectData(
         await apiClient.POST('/api/v1/cases/{case_id}/investigations', { params: { path } }),
       )
@@ -121,5 +134,34 @@ export function useStartInvestigation(caseId: string) {
         }),
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: caseKeys.runs(caseId) }),
+  })
+}
+
+/** Claims of the latest run with their corroboration chains and newest feedback. */
+export function useCaseClaims(caseId: string) {
+  return useQuery({
+    queryKey: caseKeys.claims(caseId),
+    queryFn: async ({ signal }) =>
+      expectData(
+        await apiClient.GET('/api/v1/cases/{case_id}/claims', {
+          params: { path: { case_id: caseId } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/** Confirm or reject a claim (stored for evaluation; never changes the claim). */
+export function useClaimFeedback(caseId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { claimId: string; verdict: 'confirmed' | 'rejected' }) =>
+      expectData(
+        await apiClient.POST('/api/v1/claims/{claim_id}/feedback', {
+          params: { path: { claim_id: input.claimId } },
+          body: { verdict: input.verdict },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: caseKeys.claims(caseId) }),
   })
 }

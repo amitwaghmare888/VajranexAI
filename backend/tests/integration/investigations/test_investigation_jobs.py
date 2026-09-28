@@ -11,7 +11,7 @@ from sqlmodel import Session
 
 from app.core.config import Settings
 from app.main import create_app
-from app.orchestrator.contracts import Emit, RunRequest
+from app.orchestrator.contracts import Emit, FollowUp, RunRequest
 from tests.conftest import FakeClock
 from tests.integration.conftest import ApiClient, UserFactory
 
@@ -20,7 +20,15 @@ class FakePipeline:
     def __init__(self) -> None:
         self.fail = False
         self.delay = 0.0
+        self.narrate = False
         self.requests: list[RunRequest] = []
+
+    def follow_up(self, report: dict[str, Any]) -> FollowUp | None:
+        async def narrate(session: Session, request: RunRequest) -> tuple[dict[str, Any], str]:
+            await asyncio.sleep(0.2)
+            return {**report, "narrative_pending": False}, "Narrative written"
+
+        return narrate if self.narrate else None
 
     async def run(self, session: Session, request: RunRequest, emit: Emit) -> dict[str, Any]:
         self.requests.append(request)
@@ -28,7 +36,7 @@ class FakePipeline:
         await asyncio.sleep(self.delay)
         if self.fail:
             raise RuntimeError("boom")
-        await emit("ingest", "succeeded", "Verified 1 evidence item")
+        await emit("ingest", "succeeded", "Verified 1 evidence item", duration_ms=1234)
         return {"risk_level": "HIGH"}
 
 
@@ -90,6 +98,10 @@ def test_run_is_queued_executed_and_its_events_replayed(
         ("run", "succeeded"),
     ]
     assert [e["seq"] for e in events] == [1, 2, 3, 4]
+    # Durations are explicit milliseconds on final events; timestamps always carry UTC.
+    assert [e["duration_ms"] for e in events[:3]] == [None, None, 1234]
+    assert isinstance(events[3]["duration_ms"], int)
+    assert all(e["created_at"].endswith(("Z", "+00:00")) for e in events)
     assert [e["seq"] for e in _sse(api, run_id, last_id=2)] == [3, 4]
     assert [r["id"] for r in api.get(f"/api/v1/cases/{case_id}/investigations").json()] == [run_id]
 
@@ -139,3 +151,21 @@ def test_start_needs_evidence_a_writer_and_the_callers_workspace(
     api.login("other@example.com")
     assert api.post(f"/api/v1/cases/{empty}/investigations").status_code == 404
     assert api.get("/api/v1/investigations/unknown").status_code == 404
+
+
+def test_the_stream_stays_open_until_the_narrative_arrives(
+    api: ApiClient, make_user: UserFactory, pipeline: FakePipeline
+) -> None:
+    pipeline.narrate = True
+    case_id = _case_with_evidence(api, make_user)
+    run_id = api.post(f"/api/v1/cases/{case_id}/investigations").json()["id"]
+
+    events = _sse(api, run_id)  # connects while the run or its narrative is still going
+
+    assert [(e["node"], e["status"]) for e in events][-3:] == [
+        ("narrative", "started"),
+        ("run", "succeeded"),
+        ("narrative", "succeeded"),
+    ]
+    # A reconnect after the run's final event still waits for (and ends at) the narrative.
+    assert [e["node"] for e in _sse(api, run_id, last_id=5)] == ["narrative"]

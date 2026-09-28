@@ -211,4 +211,4 @@ Every screen implements four states: loading (skeleton matching the final layout
 
 - Left sub-navigation 200px: Profile, Workspace, Integrations, Offline mode, Usage, System health, Security; `?section=` deep-links.
 - Integrations: AI gateway card (OmniRoute status, endpoint in mono, Test connection), Decision model card (Laya status, "Runs locally", Calibrated chip), Threat intelligence list (name, masked key in mono, status dot, usage "42 of 500 today", Add key), note "API keys are stored on the server only and are never shown in full." Offline mode card with a switch.
-- Now: System health (live readiness) is the default section, Profile shows the signed-in account, other sections show an empty state.
+- Now: System health (live readiness) is the default section; Profile shows the signed-in account; Integrations, Offline mode and Usage are built (Sprint 2). Keys are never shown, not even masked: a source says only whether a key is configured, and keys are set in `.env` on the server. Workspace and Security show an empty state.

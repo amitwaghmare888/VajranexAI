@@ -40,6 +40,30 @@ class ValidationFailed(AppError):  # noqa: N818
     title = "Validation failed"
 
 
+class UnsupportedFileType(AppError):  # noqa: N818
+    """An upload's content is not on the evidence allow-list."""
+
+    code = "unsupported_file_type"
+    status = 415
+    title = "Unsupported file type"
+
+
+class FileTooLarge(AppError):  # noqa: N818
+    """An upload exceeds the per-file or per-case size limit."""
+
+    code = "file_too_large"
+    status = 413
+    title = "File too large"
+
+
+class StorageUnavailable(AppError):  # noqa: N818
+    """Evidence storage could not write a file (disk full, path too long, permissions)."""
+
+    code = "storage_unavailable"
+    status = 503
+    title = "Storage unavailable"
+
+
 class ExternalServiceUnavailable(AppError):  # noqa: N818
     """A dependency (LLM, threat intel, graph store) could not be reached."""
 

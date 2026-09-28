@@ -1,26 +1,17 @@
 import { CircleAlert, CircleCheck, CircleDashed, LoaderCircle } from 'lucide-react'
 
+import { formatDuration } from '@/shared/lib/format-duration'
 import { cn } from '@/shared/lib/utils'
 
+import { PIPELINE_NODES } from '../lib/pipeline'
 import type { InvestigationEvent, InvestigationRun } from '../types'
-
-/** Pipeline nodes in order (backend app/orchestrator/build.py) with timeline labels. */
-const PIPELINE_NODES: { id: string; label: string }[] = [
-  { id: 'ingest', label: 'Evidence verified' },
-  { id: 'agents', label: 'Specialist agents' },
-  { id: 'kg_write', label: 'Knowledge graph' },
-  { id: 'corroborate', label: 'Corroboration' },
-  { id: 'classify_stage', label: 'Stage classified' },
-  { id: 'predict_next', label: 'Next stage predicted' },
-  { id: 'build_report', label: 'Report ready' },
-]
 
 type NodeState = 'pending' | 'running' | 'done' | 'failed'
 
 interface NodeView {
   state: NodeState
   message: string | undefined
-  seconds: number | undefined
+  durationMs: number | undefined
 }
 
 function viewOf(events: InvestigationEvent[], node: string): NodeView {
@@ -34,11 +25,10 @@ function viewOf(events: InvestigationEvent[], node: string): NodeView {
       : last.status === 'failed'
         ? 'failed'
         : 'running'
-  const seconds =
-    started && last && last !== started
-      ? (Date.parse(last.created_at) - Date.parse(started.created_at)) / 1000
-      : undefined
-  return { state, message: last && last !== started ? last.message : undefined, seconds }
+  // The backend measures each node (duration_ms on its final event); timestamps are never
+  // subtracted here.
+  const durationMs = last && last !== started ? (last.duration_ms ?? undefined) : undefined
+  return { state, message: last && last !== started ? last.message : undefined, durationMs }
 }
 
 const ICON: Record<NodeState, typeof CircleCheck> = {
@@ -57,6 +47,7 @@ export function InvestigationTimeline({
   events: InvestigationEvent[]
 }) {
   const final = events.find((event) => event.node === 'run' && event.status !== 'started')
+  const narrative = events.filter((event) => event.node === 'narrative').at(-1)
   return (
     <div>
       <ol
@@ -82,9 +73,9 @@ export function InvestigationTimeline({
               <div className="min-w-0 flex-1">
                 <p className="flex justify-between gap-2">
                   <span>{node.label}</span>
-                  {view.seconds !== undefined && (
+                  {view.durationMs !== undefined && (
                     <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                      {view.seconds.toFixed(1)}s
+                      {formatDuration(view.durationMs)}
                     </span>
                   )}
                 </p>
@@ -101,11 +92,25 @@ export function InvestigationTimeline({
       </ol>
       <p className="mt-3 font-mono text-xs text-muted-foreground">
         {final
-          ? final.message
+          ? final.duration_ms != null
+            ? `${final.message} in ${formatDuration(final.duration_ms)}`
+            : final.message
           : run.status === 'queued'
             ? 'Queued, waiting for a free worker'
             : 'Running…'}
       </p>
+      {narrative && (
+        <p className="mt-1 flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+          {narrative.status === 'started' && (
+            <LoaderCircle className="size-3 animate-spin text-primary" aria-hidden />
+          )}
+          {narrative.status === 'started'
+            ? 'Writing the narrative…'
+            : narrative.duration_ms != null
+              ? `${narrative.message} in ${formatDuration(narrative.duration_ms)}`
+              : narrative.message}
+        </p>
+      )}
     </div>
   )
 }

@@ -127,8 +127,12 @@ export function Identifiers({ identifiers }: { identifiers: ReportIdentifier[] }
           item.type === 'URL' || item.type === 'Domain' ? defang(item.value) : item.label
         const others = item.other_case_ids?.length ?? 0
         return (
-          <li key={`${item.type}:${item.value}`} className="flex items-center gap-1.5">
-            <EntityChip type={toEntityKind(item.type, item.value)} value={shown} />
+          <li key={`${item.type}:${item.value}`} className="flex min-w-0 items-center gap-1.5">
+            <EntityChip
+              type={toEntityKind(item.type, item.value)}
+              value={shown}
+              threatIntel={item.threat_intel}
+            />
             {others > 0 && (
               <span className="text-xs text-muted-foreground">also in {others} other case(s)</span>
             )}

@@ -1,0 +1,72 @@
+{
+  "http://testsafebrowsing.appspot.com/s/phishing.html": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "unsafe": true,
+      "risk_score": 100,
+      "phishing": true,
+      "malware": false,
+      "suspicious": true,
+      "domain_age": {
+        "human": "15 years ago"
+      }
+    }
+  },
+  "http://technova-careers.in/verify": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "unsafe": true,
+      "risk_score": 88,
+      "phishing": true,
+      "malware": false,
+      "suspicious": true,
+      "domain_age": {
+        "human": "6 days ago"
+      }
+    }
+  },
+  "http://technova-careers.in/apply": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "unsafe": true,
+      "risk_score": 88,
+      "phishing": true,
+      "malware": false,
+      "suspicious": true,
+      "domain_age": {
+        "human": "6 days ago"
+      }
+    }
+  },
+  "http://sbi-kyc-update.in/login": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "unsafe": true,
+      "risk_score": 95,
+      "phishing": true,
+      "malware": false,
+      "suspicious": true,
+      "domain_age": {
+        "human": "3 days ago"
+      }
+    }
+  },
+  "https://www.india.gov.in/": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "unsafe": false,
+      "risk_score": 0,
+      "phishing": false,
+      "malware": false,
+      "suspicious": false,
+      "domain_age": {
+        "human": "20 years ago"
+      }
+    }
+  }
+}

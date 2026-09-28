@@ -3,9 +3,14 @@
 An asyncio queue feeds a fixed pool of tasks started in the FastAPI lifespan. Run state and
 every progress event are persisted, so the SSE endpoint can replay them after a page refresh,
 and runs left queued or running by a crash are marked failed at the next startup.
+
+A pipeline may hand back a follow-up job (the LLM narrative). It runs after the run has
+succeeded, outside the worker pool, and reports on the same event stream as node `narrative`:
+"started" is emitted before the run's final event, so a stream knows to wait for it.
 """
 
 import asyncio
+import time
 from collections import defaultdict
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -16,7 +21,13 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
-from app.orchestrator.contracts import EventStatus, Pipeline, RunRequest
+from app.orchestrator.contracts import (
+    FOLLOW_UP_NODE,
+    EventStatus,
+    FollowUp,
+    Pipeline,
+    RunRequest,
+)
 from app.repositories.investigations import InvestigationRepository
 from app.repositories.models import InvestigationEvent
 
@@ -50,6 +61,7 @@ class InvestigationWorker:
         self._run_timeout = run_timeout_seconds
         self._queue: asyncio.Queue[str] = asyncio.Queue()
         self._tasks: list[asyncio.Task[None]] = []
+        self._follow_ups: set[asyncio.Task[None]] = set()
         self._subscribers: dict[str, set[asyncio.Queue[InvestigationEvent]]] = defaultdict(set)
 
     def recover_orphans(self) -> int:
@@ -65,6 +77,9 @@ class InvestigationWorker:
                 for run in orphans:
                     repo.set_status(run, "failed", error=RESTART_ERROR)
                     repo.add_event(run, node=RUN_NODE, status="failed", message=RESTART_ERROR)
+                for run in repo.pending_narratives():
+                    repo.finish_narrative(run, None)
+                    repo.add_event(run, node=FOLLOW_UP_NODE, status="failed", message=RESTART_ERROR)
                 session.commit()
         except SQLAlchemyError as exc:
             logger.warning("investigation_recovery_skipped", error=type(exc).__name__)
@@ -77,17 +92,20 @@ class InvestigationWorker:
         self._tasks = [asyncio.create_task(self._loop()) for _ in range(self._concurrency)]
 
     async def stop(self) -> None:
-        for task in self._tasks:
+        tasks = [*self._tasks, *self._follow_ups]
+        for task in tasks:
             task.cancel()
-        await asyncio.gather(*self._tasks, return_exceptions=True)
+        await asyncio.gather(*tasks, return_exceptions=True)
         self._tasks = []
 
     def enqueue(self, run_id: str) -> None:
         self._queue.put_nowait(run_id)
 
     async def join(self) -> None:
-        """Wait until every queued run has finished (tests, scripts)."""
+        """Wait until every queued run and its follow-up have finished (tests, scripts)."""
         await self._queue.join()
+        while self._follow_ups:
+            await asyncio.gather(*self._follow_ups, return_exceptions=True)
 
     @asynccontextmanager
     async def subscribe(self, run_id: str) -> AsyncIterator[asyncio.Queue[InvestigationEvent]]:
@@ -127,22 +145,64 @@ class InvestigationWorker:
             repo.set_status(run, "running")
             session.commit()
 
-            async def emit(node: str, status: EventStatus, message: str) -> None:
-                self._emit(run_id, node, status, message)
+            async def emit(
+                node: str, status: EventStatus, message: str, *, duration_ms: int | None = None
+            ) -> None:
+                self._emit(run_id, node, status, message, duration_ms)
 
             await emit(RUN_NODE, "started", "Investigation started")
+            started = time.monotonic()
             try:
                 async with asyncio.timeout(self._run_timeout):
                     report = await self._pipeline.run(session, request, emit)
             except TimeoutError:
                 session.rollback()
-                self._finish(run_id, "failed", f"Timed out after {self._run_timeout:.0f} s", None)
+                message = f"Timed out after {self._run_timeout:.0f} s"
+                self._finish(run_id, "failed", message, None, started)
             except Exception as exc:
                 session.rollback()
                 logger.exception("investigation_failed", run_id=run_id)
-                self._finish(run_id, "failed", f"Failed ({type(exc).__name__})", None)
+                self._finish(run_id, "failed", f"Failed ({type(exc).__name__})", None, started)
             else:
-                self._finish(run_id, "succeeded", "Investigation complete", report)
+                follow_up = self._pipeline.follow_up(report)
+                if follow_up is not None:
+                    self._emit(run_id, FOLLOW_UP_NODE, "started", "Writing the narrative")
+                self._finish(
+                    run_id,
+                    "succeeded",
+                    "Investigation complete",
+                    report,
+                    started,
+                    narrative_pending=follow_up is not None,
+                )
+                if follow_up is not None:
+                    task = asyncio.create_task(self._run_follow_up(request, follow_up))
+                    self._follow_ups.add(task)
+                    task.add_done_callback(self._follow_ups.discard)
+
+    async def _run_follow_up(self, request: RunRequest, follow_up: FollowUp) -> None:
+        """Run the follow-up with the run deadline; store its report, or keep the template."""
+        started = time.monotonic()
+        report: dict[str, Any] | None = None
+        status: EventStatus = "failed"
+        message = "The narrative could not be written; the template narrative stays"
+        try:
+            async with asyncio.timeout(self._run_timeout):
+                with Session(self._engine, expire_on_commit=False) as session:
+                    report, message = await follow_up(session, request)
+                    session.commit()
+            status = "succeeded"
+        except Exception:
+            logger.exception("narrative_follow_up_failed", run_id=request.run_id)
+        with Session(self._engine) as session:
+            repo = InvestigationRepository(session)
+            run = repo.get_any(request.run_id)
+            if run is None:
+                return
+            repo.finish_narrative(run, report)
+            session.commit()
+        duration_ms = round((time.monotonic() - started) * 1000)
+        self._emit(request.run_id, FOLLOW_UP_NODE, status, message, duration_ms)
 
     def _finish(
         self,
@@ -150,6 +210,9 @@ class InvestigationWorker:
         status: Literal["succeeded", "failed"],
         message: str,
         report: dict[str, Any] | None,
+        started: float,
+        *,
+        narrative_pending: bool = False,
     ) -> None:
         with Session(self._engine) as session:
             repo = InvestigationRepository(session)
@@ -158,17 +221,29 @@ class InvestigationWorker:
                 return
             error = None if status == "succeeded" else message
             repo.set_status(run, status, error=error, report=report)
+            if narrative_pending:
+                run.narrative_status = "pending"
             session.commit()
-        self._emit(run_id, RUN_NODE, status, message)
+        duration_ms = round((time.monotonic() - started) * 1000)
+        self._emit(run_id, RUN_NODE, status, message, duration_ms)
 
-    def _emit(self, run_id: str, node: str, status: EventStatus, message: str) -> None:
+    def _emit(
+        self,
+        run_id: str,
+        node: str,
+        status: EventStatus,
+        message: str,
+        duration_ms: int | None = None,
+    ) -> None:
         """Persist the event in its own transaction, then hand it to live subscribers."""
         with Session(self._engine, expire_on_commit=False) as session:
             repo = InvestigationRepository(session)
             run = repo.get_any(run_id)
             if run is None:
                 return
-            event = repo.add_event(run, node=node, status=status, message=message)
+            event = repo.add_event(
+                run, node=node, status=status, message=message, duration_ms=duration_ms
+            )
             session.commit()
         for queue in self._subscribers.get(run_id, ()):
             queue.put_nowait(event)

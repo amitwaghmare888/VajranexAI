@@ -4,7 +4,7 @@ import { MonoText } from '@/shared/ui/mono-text'
 import { SeverityDot } from '@/shared/ui/severity-dot'
 import { StagePill } from '@/shared/ui/stage-pill'
 
-import { caseRef, formatDate, toSeverity } from '../lib/display'
+import { formatDate, toSeverity } from '../lib/display'
 import type { CaseSummary } from '../types'
 
 const HEAD = 'h-8 px-3 text-left text-xs font-medium text-muted-foreground'
@@ -46,7 +46,7 @@ function CaseRow({ item }: { item: CaseSummary }) {
         >
           {item.title}
         </Link>
-        <MonoText className="text-xs text-muted-foreground">{caseRef(item.id)}</MonoText>
+        <MonoText className="text-xs text-muted-foreground">{item.reference}</MonoText>
       </td>
       <td className="px-3">
         {item.risk_level ? (

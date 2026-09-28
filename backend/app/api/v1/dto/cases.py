@@ -1,12 +1,12 @@
 """Request and response bodies for `/api/v1/cases` and case evidence."""
 
-from datetime import datetime
-from typing import Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.api.v1.dto.common import UtcDatetime
 from app.core.schemas import Severity, StageId
-from app.repositories.models import CASE_DESCRIPTION_MAX_LENGTH, CASE_TITLE_MAX_LENGTH
+from app.repositories.models import CASE_DESCRIPTION_MAX_LENGTH, CASE_TITLE_MAX_LENGTH, Evidence
 from app.services.case_service import CaseSummary
 
 # Pasted text evidence limit (about 100 KB): a long WhatsApp thread fits, a dump does not.
@@ -38,11 +38,12 @@ class PredictedStageOut(BaseModel):
 
 class CaseOut(BaseModel):
     id: str
+    reference: str
     title: str
     description: str | None
     status: str
-    created_at: datetime
-    updated_at: datetime
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
     risk_level: Severity | None
     current_stage: StageId | None
     current_stage_confidence: float | None
@@ -55,6 +56,7 @@ class CaseOut(BaseModel):
         case = summary.case
         return cls(
             id=case.id,
+            reference=case.reference,
             title=case.title,
             description=case.description,
             status=case.status,
@@ -80,6 +82,21 @@ class EvidenceCreateIn(BaseModel):
     source_name: str = Field(default="Pasted text", min_length=1, max_length=255)
 
 
+# A URL list holds at most this many lines, each at most this long.
+MAX_URLS = 100
+MAX_URL_LENGTH = 2048
+
+
+class UrlListIn(BaseModel):
+    urls: list[Annotated[str, Field(min_length=1, max_length=MAX_URL_LENGTH)]] = Field(
+        min_length=1, max_length=MAX_URLS
+    )
+
+
+class TelecomSimulationIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=32, description="The victim's phone number")
+
+
 class EvidenceOut(BaseModel):
     id: str
     case_id: str
@@ -87,7 +104,39 @@ class EvidenceOut(BaseModel):
     source_name: str
     sha256: str
     size_bytes: int
-    created_at: datetime
+    mime_type: str | None = None
+    has_file: bool = False
+    parent_evidence_id: str | None = None
+    # Parser output (origin, sender, page count, document metadata, parse errors).
+    meta: dict[str, Any] = Field(default_factory=dict)
+    # True for generated evidence (the SIM swap simulation); never real records.
+    simulated: bool = False
+    occurred_at: UtcDatetime | None = None
+    created_at: UtcDatetime
+
+    @classmethod
+    def of(cls, evidence: Evidence) -> "EvidenceOut":
+        return cls(
+            id=evidence.id,
+            case_id=evidence.case_id,
+            kind=evidence.kind,
+            source_name=evidence.source_name,
+            sha256=evidence.sha256,
+            size_bytes=evidence.size_bytes,
+            mime_type=evidence.mime_type,
+            has_file=evidence.storage_path is not None,
+            parent_evidence_id=evidence.parent_evidence_id,
+            meta=evidence.meta_json,
+            simulated=evidence.meta_json.get("simulated") is True,
+            occurred_at=evidence.occurred_at,
+            created_at=evidence.created_at,
+        )
+
+
+class EvidenceUploadOut(EvidenceOut):
+    duplicate: bool
+    # Items derived from the file (chat messages, OCR text).
+    derived_count: int
 
 
 class GraphNodeData(BaseModel):

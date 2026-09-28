@@ -2,6 +2,7 @@ import { FileSearch, LoaderCircle, Play, RotateCw } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 
 import { useMe } from '@/features/auth'
+import { EvidenceTab, TimelineTab } from '@/features/evidence'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -13,8 +14,9 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 import { useCase, useCaseReport, useCaseRuns, useStartInvestigation } from '../api'
 import { useInvestigationEvents } from '../hooks/use-investigation-events'
-import { caseRef, formatDate, toSeverity } from '../lib/display'
+import { formatDate, toSeverity } from '../lib/display'
 import type { CaseReport, InvestigationRun } from '../types'
+import { ClaimsTab } from './claims-tab'
 import { InvestigationTimeline } from './investigation-timeline'
 import { LifecycleTrack } from './lifecycle-track'
 import { Card, Identifiers, PredictedNext, TopClaims } from './overview-cards'
@@ -22,13 +24,17 @@ import { ReportView } from './report-view'
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'evidence', label: 'Evidence' },
+  { id: 'claims', label: 'Claims' },
+  { id: 'timeline', label: 'Timeline' },
   { id: 'report', label: 'Report' },
 ] as const
+type TabId = (typeof TABS)[number]['id']
 
 /** Case workspace (Stitch `case_workspace`): header, tabs, Overview and Report. */
 export function CaseWorkspace({ caseId }: { caseId: string }) {
   const [params] = useSearchParams()
-  const tab = params.get('tab') === 'report' ? 'report' : 'overview'
+  const tab: TabId = TABS.find((t) => t.id === params.get('tab'))?.id ?? 'overview'
   const caseQuery = useCase(caseId)
   const runs = useCaseRuns(caseId)
   const latest = runs.data?.[0]
@@ -85,7 +91,7 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
         }
         meta={
           <span className="flex flex-wrap gap-x-2 text-[13px] text-muted-foreground">
-            <MonoText>{caseRef(item.id)}</MonoText>
+            <MonoText>{item.reference}</MonoText>
             <span>· Created {formatDate(item.created_at)}</span>
             <span>· {item.evidence_count} evidence item(s)</span>
           </span>
@@ -106,10 +112,24 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
             )}
           >
             {label}
+            {id === 'evidence' && (
+              <span className="ml-1.5 font-mono text-xs text-muted-foreground">
+                {item.evidence_count}
+              </span>
+            )}
+            {id === 'claims' && reportData && (
+              <span className="ml-1.5 font-mono text-xs text-muted-foreground">
+                {reportData.claims.length}
+              </span>
+            )}
           </Link>
         ))}
       </nav>
-      {runs.isError || report.isError ? (
+      {tab === 'evidence' ? (
+        <EvidenceTab caseId={caseId} canEdit={canRun} />
+      ) : tab === 'timeline' ? (
+        <TimelineTab caseId={caseId} />
+      ) : runs.isError || report.isError ? (
         <div role="alert" className="rounded-xl border bg-card px-5 py-4 text-sm">
           <p className="font-medium">The investigation data could not be loaded.</p>
           <Button
@@ -130,6 +150,8 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
           description="Run an investigation to extract identifiers, corroborate claims and place the case on the fraud lifecycle."
           actions={runButton}
         />
+      ) : tab === 'claims' ? (
+        <ClaimsTab caseId={caseId} canGiveFeedback={canRun} />
       ) : tab === 'report' ? (
         reportData ? (
           <ReportView report={reportData} />
@@ -162,6 +184,7 @@ function Overview({
             <LifecycleTrack
               current={report.current_stage?.id}
               reached={report.reached_stages ?? []}
+              stages={report.stages ?? []}
             />
             <p className="mt-4 border-t pt-3 text-[13px] text-muted-foreground">
               {report.current_stage ? (
@@ -186,7 +209,7 @@ function Overview({
         className="lg:col-span-2"
         aside={
           report && (
-            <Link to="?tab=report" className="text-xs text-primary hover:underline">
+            <Link to="?tab=claims" className="text-xs text-primary hover:underline">
               All {report.claims.length} claims
             </Link>
           )

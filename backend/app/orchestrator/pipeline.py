@@ -8,6 +8,7 @@ slow external call, because SQLite allows one writer at a time and two runs shar
 """
 
 import asyncio
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -18,13 +19,19 @@ from sqlmodel import Session
 from app.core.errors import ValidationFailed
 from app.core.hashing import sha256_bytes
 from app.core.schemas import AgentFinding, EvidenceItem
-from app.orchestrator.contracts import Emit, RunRequest
+from app.infra.storage import EvidenceStore
+from app.orchestrator.contracts import Emit, FollowUp, RunRequest
 from app.orchestrator.provenance import Provenance
 from app.repositories.evidence import EvidenceRepository
+from app.repositories.workspaces import WorkspaceRepository
 
 logger = structlog.get_logger(__name__)
 
 INGEST_TOOL_VERSION = "1"
+OFFLINE_LIMITATION = (
+    "Offline mode was on for this workspace: no threat-intelligence lookups or LLM calls were "
+    "made; only local analysis and threat-intelligence answers already cached were used."
+)
 
 
 @dataclass
@@ -36,6 +43,8 @@ class RunState:
     findings: list[AgentFinding] = field(default_factory=list)
     limitations: list[str] = field(default_factory=list)
     extras: dict[str, Any] = field(default_factory=dict)  # node outputs added by later steps
+    # False when the workspace is in offline mode (set by ingest): no external calls this run.
+    allow_external: bool = True
 
 
 Node = Callable[[Session, RunState, Provenance], Awaitable[str]]
@@ -51,9 +60,22 @@ class NodeSpec:
 class InvestigationPipeline:
     """Runs `nodes` in order with a per-node deadline. A failing node fails the run."""
 
-    def __init__(self, nodes: list[NodeSpec], *, node_timeout_seconds: float) -> None:
+    def __init__(
+        self,
+        nodes: list[NodeSpec],
+        *,
+        node_timeout_seconds: float,
+        follow_up: Callable[[dict[str, Any]], FollowUp] | None = None,
+    ) -> None:
         self._nodes = nodes
         self._node_timeout = node_timeout_seconds
+        self._follow_up = follow_up
+
+    def follow_up(self, report: dict[str, Any]) -> FollowUp | None:
+        """The narrative job when the report says its LLM narrative is pending."""
+        if self._follow_up is None or not report.get("narrative_pending"):
+            return None
+        return self._follow_up(report)
 
     @property
     def node_names(self) -> list[str]:
@@ -64,22 +86,35 @@ class InvestigationPipeline:
         provenance = Provenance(session, request)
         for node in self._nodes:
             await emit(node.name, "started", node.label)
+            started = time.monotonic()
             try:
                 async with asyncio.timeout(self._node_timeout):
                     message = await node.run(session, state, provenance)
                 session.commit()
             except TimeoutError:
                 session.rollback()
-                await emit(node.name, "failed", f"Timed out after {self._node_timeout:.0f} s")
+                await emit(
+                    node.name,
+                    "failed",
+                    f"Timed out after {self._node_timeout:.0f} s",
+                    duration_ms=elapsed_ms(started),
+                )
                 raise
             except Exception as exc:
                 session.rollback()
                 logger.exception("pipeline_node_failed", node=node.name, run_id=request.run_id)
-                await emit(node.name, "failed", _failure_message(exc))
+                await emit(
+                    node.name, "failed", _failure_message(exc), duration_ms=elapsed_ms(started)
+                )
                 raise
-            await emit(node.name, "succeeded", message)
+            await emit(node.name, "succeeded", message, duration_ms=elapsed_ms(started))
         report: dict[str, Any] = state.extras.get("report", {})
         return report
+
+
+def elapsed_ms(started: float) -> int:
+    """Milliseconds since `started` (a `time.monotonic()` reading)."""
+    return round((time.monotonic() - started) * 1000)
 
 
 def _failure_message(exc: Exception) -> str:
@@ -89,32 +124,47 @@ def _failure_message(exc: Exception) -> str:
     return f"Failed ({type(exc).__name__})"
 
 
-async def ingest(session: Session, state: RunState, prov: Provenance) -> str:
-    """Load the case's evidence and verify each item still matches its stored SHA-256."""
-    rows = EvidenceRepository(session).list_for_case(
-        state.request.workspace_id, state.request.case_id
-    )
-    for row in rows:
-        text = row.content_text or ""
-        run = prov.start("ingest", INGEST_TOOL_VERSION, evidence_id=row.id)
-        actual = sha256_bytes(text.encode("utf-8"))
-        if actual != row.sha256:
-            prov.fail(run, "SHA-256 mismatch")
-            raise ValidationFailed(f"Evidence {row.id} does not match its SHA-256")
-        payload = {"sha256": actual, "size_bytes": row.size_bytes, "kind": row.kind}
-        prov.artifact(run, "evidence_verified", payload)
-        prov.finish(run)
-        state.evidence.append(
-            EvidenceItem(
-                id=row.id,
-                case_id=row.case_id,
-                kind=row.kind,  # type: ignore[arg-type]  # validated on intake
-                sha256=row.sha256,
-                source_name=row.source_name,
-                storage_path=row.storage_path,
-                text=text,
-            )
+def ingest_node(store: EvidenceStore) -> Node:
+    """Load the case's evidence and verify each item still matches its stored SHA-256: the raw
+    bytes of an uploaded file, or the UTF-8 bytes of pasted and derived text."""
+
+    async def ingest(session: Session, state: RunState, prov: Provenance) -> str:
+        workspace = WorkspaceRepository(session).get(state.request.workspace_id)
+        if workspace is not None and workspace.offline_mode:
+            state.allow_external = False
+            state.limitations.append(OFFLINE_LIMITATION)
+        rows = EvidenceRepository(session).list_for_case(
+            state.request.workspace_id, state.request.case_id
         )
-    if not state.evidence:
-        raise ValidationFailed("The case has no evidence")
-    return f"Verified {len(state.evidence)} evidence item(s) against their SHA-256"
+        for row in rows:
+            run = prov.start("ingest", INGEST_TOOL_VERSION, evidence_id=row.id)
+            raw = (
+                store.read(row.storage_path)
+                if row.storage_path
+                else (row.content_text or "").encode("utf-8")
+            )
+            actual = sha256_bytes(raw)
+            if actual != row.sha256:
+                prov.fail(run, "SHA-256 mismatch")
+                raise ValidationFailed(f"Evidence {row.id} does not match its SHA-256")
+            payload = {"sha256": actual, "size_bytes": row.size_bytes, "kind": row.kind}
+            prov.artifact(run, "evidence_verified", payload)
+            prov.finish(run)
+            state.evidence.append(
+                EvidenceItem(
+                    id=row.id,
+                    case_id=row.case_id,
+                    kind=row.kind,  # type: ignore[arg-type]  # validated on intake
+                    sha256=row.sha256,
+                    source_name=row.source_name,
+                    storage_path=row.storage_path,
+                    text=row.content_text,
+                    parent_id=row.parent_evidence_id,
+                    origin=row.meta_json.get("origin"),
+                )
+            )
+        if not state.evidence:
+            raise ValidationFailed("The case has no evidence")
+        return f"Verified {len(state.evidence)} evidence item(s) against their SHA-256"
+
+    return ingest

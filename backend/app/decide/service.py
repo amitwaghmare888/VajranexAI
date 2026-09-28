@@ -5,7 +5,8 @@ lookup -> split into chunks the backend can read -> backend -> merge chunks -> c
 cache and log. Any backend failure falls back to the rules backend, so the pipeline never
 stops because a model is missing or the gateway is down.
 
-The decision layer is one signal family (`family="decide"`); its answers never confirm a claim
+The decision layer is one signal family (the answering backend's: rules is "lexical", like the
+pattern rules; Laya is "laya"; the LLM backend is "llm"); its answers never confirm a claim
 on their own, and the evidence text it reads is treated as adversarial.
 """
 
@@ -96,8 +97,11 @@ class DecisionService:
         text: str,
         entity_types: Sequence[str] = (),
         questions: Sequence[Question] = QUESTION_SET,
+        *,
+        allow_external: bool = True,
     ) -> DecisionResult:
-        """Answer `questions` about `text`. Never raises for backend failures.
+        """Answer `questions` about `text`. Never raises for backend failures. Offline
+        (`allow_external=False`) the LLM backend is not asked: the rules backend answers.
 
         Args:
             text: Raw evidence text; it is PII-masked here before any backend sees it.
@@ -108,6 +112,8 @@ class DecisionService:
         started = time.perf_counter()
         state = build_state(text, entity_types)
         try:
+            if not allow_external and self._backend.name == "llm":
+                raise DecisionBackendError("offline mode: the LLM backend is external")
             result = await self._decide_with(self._backend, state, questions)
         except Exception as exc:  # any backend failure: rules answer instead
             logger.warning(

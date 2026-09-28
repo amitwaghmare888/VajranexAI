@@ -9,7 +9,7 @@ from app.core.errors import ValidationFailed
 from app.core.schemas import ClaimStatus, Severity, StageId
 from app.repositories.artifacts import ArtifactRepository
 from app.repositories.base import get_scoped, require_scoped
-from app.repositories.models import Case, Claim, ClaimSupport
+from app.repositories.models import Case, Claim, ClaimFeedback, ClaimSupport, User
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +108,40 @@ class ClaimRepository:
             .order_by(col(ClaimSupport.artifact_id))
         )
         return list(self._session.exec(query))
+
+    def add_feedback(
+        self, workspace_id: str, claim_id: str, user_id: str, verdict: str
+    ) -> ClaimFeedback:
+        """Record an investigator's verdict on a claim (flushed, not committed).
+
+        Raises:
+            NotFound: the claim is not in this workspace.
+        """
+        require_scoped(self._session, Claim, workspace_id, claim_id, "Claim")
+        feedback = ClaimFeedback(
+            workspace_id=workspace_id, claim_id=claim_id, user_id=user_id, verdict=verdict
+        )
+        self._session.add(feedback)
+        self._session.flush()
+        return feedback
+
+    def latest_feedback(
+        self, workspace_id: str, claim_ids: Sequence[str]
+    ) -> dict[str, tuple[ClaimFeedback, str]]:
+        """The newest feedback per claim, with the name of the user who gave it."""
+        rows = self._session.exec(
+            select(ClaimFeedback, User.name)
+            .join(User, col(User.id) == col(ClaimFeedback.user_id))
+            .where(
+                ClaimFeedback.workspace_id == workspace_id,
+                col(ClaimFeedback.claim_id).in_(claim_ids),
+            )
+            .order_by(col(ClaimFeedback.created_at).desc(), col(ClaimFeedback.id).desc())
+        )
+        latest: dict[str, tuple[ClaimFeedback, str]] = {}
+        for feedback, name in rows:
+            latest.setdefault(feedback.claim_id, (feedback, name))
+        return latest
 
     def _validate(
         self,

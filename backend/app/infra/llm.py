@@ -139,9 +139,16 @@ class LlmClient:
         await self._http.aclose()
 
     async def structured(
-        self, task: str, text: str, schema: type[T], combo: str | None = None
+        self,
+        task: str,
+        text: str,
+        schema: type[T],
+        combo: str | None = None,
+        *,
+        allow_external: bool = True,
     ) -> LlmResult[T]:
         """Ask the gateway to answer `task` about `text` as an instance of `schema`.
+        `allow_external=False` (workspace offline mode) disables the call like LLM_ENABLED off.
 
         `text` is masked with `app.tools.pii_mask` before it leaves the process and truncated to
         the skill's limit; identifiers in the answer are restored from the mask mapping.
@@ -151,7 +158,7 @@ class LlmClient:
             times out, or the reply is still invalid after one retry. Never raises.
         """
         combo = combo or self._config.extract_combo
-        if not self._config.enabled:
+        if not self._config.enabled or not allow_external:
             return LlmResult(None, LlmCallMeta(combo=combo, outcome="disabled"))
         started = time.perf_counter()
         masked = mask(text)

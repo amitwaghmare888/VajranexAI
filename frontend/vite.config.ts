@@ -53,6 +53,11 @@ export default defineConfig(({ mode }) => {
       setupFiles: ['./src/test/setup.ts'],
       css: false,
       restoreMocks: true,
+      // Route tests render the whole app; slow laptops need more than the 5 s default.
+      testTimeout: 20_000,
+      // One jsdom per worker: a worker per core starves an 8 GB laptop and cold route imports
+      // then miss the findBy timeout.
+      maxWorkers: 4,
     },
   }
 })

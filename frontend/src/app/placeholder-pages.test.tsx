@@ -21,17 +21,6 @@ function renderSignedIn(path: string) {
 }
 
 describe('placeholder pages', () => {
-  it('dashboard shows empty KPI cards and the eight-stage chart without invented numbers', async () => {
-    renderSignedIn('/dashboard')
-
-    for (const label of ['Open cases', 'High-risk cases', 'Confirmed claims', 'Cross-case links']) {
-      expect(await screen.findByRole('region', { name: label })).toHaveTextContent('—')
-    }
-    const stages = within(screen.getByRole('list', { name: 'Fraud lifecycle stages' }))
-    expect(stages.getAllByRole('listitem')).toHaveLength(8)
-    expect(stages.getByText('Takeover')).toBeInTheDocument()
-  })
-
   it('settings opens on system health and deep-links to a section', async () => {
     renderSignedIn('/settings')
 
@@ -52,10 +41,10 @@ describe('placeholder pages', () => {
   })
 
   it('settings sections that are not built yet say so', async () => {
-    renderSignedIn('/settings?section=usage')
+    renderSignedIn('/settings?section=security')
 
     expect(
-      await screen.findByRole('heading', { name: 'No usage recorded yet' }),
+      await screen.findByRole('heading', { name: 'Security settings are not available yet' }),
     ).toBeInTheDocument()
   })
 })

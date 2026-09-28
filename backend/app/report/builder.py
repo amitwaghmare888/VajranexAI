@@ -97,10 +97,22 @@ def build_report(inputs: ReportInputs, generated_at: datetime) -> CaseReport:
             name=stage_name(current),
             confidence=inputs.stage.confidence,
             artifact_ids=inputs.stage.evidence_per_stage.get(current, []),
+            reasons=inputs.stage.reasons.get(current, []),
         )
         if current
         else None,
         reached_stages=list(inputs.stage.reached),
+        stages=[
+            ReportStage(
+                id=stage_id,  # type: ignore[arg-type]  # score keys are StageIds
+                name=stage_name(stage_id),
+                confidence=score,
+                artifact_ids=inputs.stage.evidence_per_stage.get(stage_id, []),
+                reached=stage_id in inputs.stage.reached,
+                reasons=inputs.stage.reasons.get(stage_id, []),
+            )
+            for stage_id, score in inputs.stage.scores.items()
+        ],
         predicted_next=[
             ReportPrediction(
                 id=p.stage, name=stage_name(p.stage), probability=p.probability, because=p.because

@@ -2,34 +2,53 @@ import { Check } from 'lucide-react'
 
 import { STAGES } from '@/shared/config/fraud'
 import { cn } from '@/shared/lib/utils'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
-type StepState = 'reached' | 'current' | 'skipped' | 'future'
+type StepState = 'reached' | 'current' | 'not-observed' | 'future'
+
+/** What the report says about one stage (CaseReport `stages`). */
+export interface StageEvidence {
+  id: string
+  confidence: number
+  reached: boolean
+  reasons?: string[]
+}
 
 interface LifecycleTrackProps {
   current: string | null | undefined
   reached: string[]
+  /** Per-stage score and contributing hints, for the tooltips. */
+  stages?: StageEvidence[]
 }
 
 /**
- * Fraud lifecycle track S1 to S8 (DESIGN.md signature component). Reached steps are filled
- * with a check and joined by a solid accent line, steps before the current one that were not
- * reached are dashed and captioned "Skipped", the current step has an accent ring, later steps
- * are hollow. State is also given as text for screen readers.
+ * Fraud lifecycle track S1 to S8 (DESIGN.md signature component). Every reached stage is filled
+ * with a check, and consecutive reached stages are joined by a solid accent line. Stages before
+ * the current one without supporting evidence are dashed and captioned "Not observed" (nothing
+ * says they did not happen, only that the evidence does not show them). The current stage has
+ * an accent ring; later stages are hollow. Each step has a tooltip with its score and the hints
+ * that contributed, and its state as text for screen readers.
  */
-export function LifecycleTrack({ current, reached }: LifecycleTrackProps) {
+export function LifecycleTrack({ current, reached, stages = [] }: LifecycleTrackProps) {
   const currentIndex = STAGES.findIndex((stage) => stage.id === current)
+  const evidence = new Map(stages.map((stage) => [stage.id, stage]))
 
   function stateOf(index: number, id: string): StepState {
     if (id === current) return 'current'
     if (reached.includes(id)) return 'reached'
-    return currentIndex >= 0 && index < currentIndex ? 'skipped' : 'future'
+    return currentIndex >= 0 && index < currentIndex ? 'not-observed' : 'future'
   }
 
   return (
     <ol className="grid grid-cols-8" aria-label="Fraud lifecycle">
       {STAGES.map((stage, index) => {
         const state = stateOf(index, stage.id)
-        const solid = currentIndex >= 0 && index < currentIndex
+        const previous = STAGES[index - 1]
+        const joined =
+          previous !== undefined &&
+          (reached.includes(previous.id) || previous.id === current) &&
+          (state === 'reached' || state === 'current')
+        const detail = evidence.get(stage.id)
         return (
           <li key={stage.id} className="relative flex flex-col items-center text-center">
             {index > 0 && (
@@ -37,48 +56,60 @@ export function LifecycleTrack({ current, reached }: LifecycleTrackProps) {
                 aria-hidden
                 className={cn(
                   'absolute top-3 right-1/2 left-[-50%] h-px',
-                  solid || state === 'current' ? 'bg-primary' : 'border-t border-dashed',
+                  joined ? 'bg-primary' : 'border-t border-dashed',
                 )}
               />
             )}
-            <span
-              className={cn(
-                'relative z-10 flex size-6 items-center justify-center rounded-full border-2 bg-card',
-                state === 'reached' && 'border-primary bg-primary text-primary-foreground',
-                state === 'current' && 'border-primary ring-4 ring-primary/25',
-                state === 'skipped' && 'border-dashed border-muted-foreground/50',
-                state === 'future' && 'border-border-strong',
-              )}
-            >
-              {state === 'reached' && <Check className="size-3.5" aria-hidden />}
-              {state === 'current' && (
-                <span className="size-2 rounded-full bg-primary" aria-hidden />
-              )}
-            </span>
-            <span
-              className={cn(
-                'mt-2 font-mono text-xs',
-                state === 'current' || state === 'reached'
-                  ? 'text-primary'
-                  : 'text-muted-foreground',
-              )}
-            >
-              S{stage.number}
-            </span>
-            <span
-              className={cn(
-                'text-xs',
-                state === 'current' ? 'font-medium text-foreground' : 'text-muted-foreground',
-              )}
-            >
-              {stage.shortLabel}
-            </span>
-            {state === 'skipped' && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="relative z-10 flex flex-col items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <span
+                    className={cn(
+                      'flex size-6 items-center justify-center rounded-full border-2 bg-card',
+                      state === 'reached' && 'border-primary bg-primary text-primary-foreground',
+                      state === 'current' && 'border-primary ring-4 ring-primary/25',
+                      state === 'not-observed' && 'border-dashed border-muted-foreground/50',
+                      state === 'future' && 'border-border-strong',
+                    )}
+                  >
+                    {state === 'reached' && <Check className="size-3.5" aria-hidden />}
+                    {state === 'current' && (
+                      <span className="size-2 rounded-full bg-primary" aria-hidden />
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      'mt-2 font-mono text-xs',
+                      state === 'current' || state === 'reached'
+                        ? 'text-primary'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    S{stage.number}
+                  </span>
+                  <span
+                    className={cn(
+                      'text-xs',
+                      state === 'current' ? 'font-medium text-foreground' : 'text-muted-foreground',
+                    )}
+                  >
+                    {stage.shortLabel}
+                  </span>
+                  <span className="sr-only">{STATE_LABEL[state]}</span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="max-w-72 text-left">
+                <StageTooltip label={stage.label} state={state} detail={detail} />
+              </TooltipContent>
+            </Tooltip>
+            {state === 'not-observed' && (
               <span className="text-[10px] tracking-[0.04em] text-muted-foreground uppercase">
-                Skipped
+                Not observed
               </span>
             )}
-            <span className="sr-only">{STATE_LABEL[state]}</span>
           </li>
         )
       })}
@@ -86,9 +117,41 @@ export function LifecycleTrack({ current, reached }: LifecycleTrackProps) {
   )
 }
 
+function StageTooltip({
+  label,
+  state,
+  detail,
+}: {
+  label: string
+  state: StepState
+  detail: StageEvidence | undefined
+}) {
+  return (
+    <div className="space-y-1">
+      <p className="font-medium">
+        {label} · {STATE_LABEL[state]}
+      </p>
+      {detail ? (
+        <>
+          <p className="font-mono text-[11px]">
+            score {detail.confidence.toFixed(2)} (reached at 0.50, capped at 0.95)
+          </p>
+          <ul className="list-disc space-y-0.5 pl-4">
+            {(detail.reasons ?? []).map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p>No evidence in this case points to this stage.</p>
+      )}
+    </div>
+  )
+}
+
 const STATE_LABEL: Record<StepState, string> = {
   reached: 'reached',
   current: 'current stage',
-  skipped: 'skipped',
-  future: 'not reached',
+  'not-observed': 'not observed',
+  future: 'not observed',
 }

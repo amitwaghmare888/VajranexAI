@@ -1,0 +1,5 @@
+UPI payment request
+Pay to: hr.technova@okaxis
+Amount: Rs 1999
+Note: registration fee, TechNova joining
+Pay now

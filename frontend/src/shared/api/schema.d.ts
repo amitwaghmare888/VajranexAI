@@ -232,6 +232,178 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/cases/{case_id}/timeline': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Case Timeline
+     * @description Evidence in the order it happened (message time, document date, else upload time), each
+     *     with the fraud stages its text points at.
+     */
+    get: operations['case_timeline_api_v1_cases__case_id__timeline_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cases/{case_id}/claims': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Claims
+     * @description Claims of the latest succeeded run, highest confidence first, each with its
+     *     corroboration chain (source, verdict, run time, artifact, evidence SHA-256 and excerpt)
+     *     and the newest investigator feedback.
+     */
+    get: operations['list_claims_api_v1_cases__case_id__claims_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/claims/{claim_id}/feedback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Give Feedback
+     * @description Confirm or reject a claim. Stored with the user and time for evaluation; audited. It
+     *     never changes the claim's status or confidence.
+     */
+    post: operations['give_feedback_api_v1_claims__claim_id__feedback_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/dashboard/summary': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Dashboard Summary
+     * @description KPIs with their value at the start of the last 30 days, cases per current stage, the
+     *     most reused identifiers, recent cases and running investigations (cached for 10 s).
+     */
+    get: operations['dashboard_summary_api_v1_dashboard_summary_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cases/{case_id}/evidence/files': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Upload File
+     * @description Upload one file. Its type comes from its content (txt, pdf, png, jpg, webp, wav, mp3,
+     *     ogg, opus, m4a); the SHA-256 is of the raw bytes. A file the case already holds returns the
+     *     existing item with 200 and `duplicate: true`.
+     */
+    post: operations['upload_file_api_v1_cases__case_id__evidence_files_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cases/{case_id}/evidence/urls': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Add Urls
+     * @description Add a URL list: one item per distinct canonical URL (defanged forms are accepted).
+     *     URLs are only stored here; they are checked through threat-intelligence APIs during an
+     *     investigation and never fetched by the server.
+     */
+    post: operations['add_urls_api_v1_cases__case_id__evidence_urls_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cases/{case_id}/evidence/telecom-simulation': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Simulate Sim Swap
+     * @description Add simulated SIM swap events for a phone number (SIM change, device switch, location
+     *     jump, OTP flood; KAVACH's simulation). Each item is marked `simulated`; no carrier is
+     *     contacted.
+     */
+    post: operations['simulate_sim_swap_api_v1_cases__case_id__evidence_telecom_simulation_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cases/{case_id}/evidence/{evidence_id}/file': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Download File
+     * @description The original file, always as an attachment with a generic content type (never rendered
+     *     inline, whatever it contains).
+     */
+    get: operations['download_file_api_v1_cases__case_id__evidence__evidence_id__file_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/cases/{case_id}/investigations': {
     parameters: {
       query?: never
@@ -336,6 +508,49 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/workspace/integrations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Integrations
+     * @description Threat-intelligence sources (configured or not, never a key; mode; circuit; usage
+     *     against the budget; cache hits; failures), the AI gateway, the decision model and the
+     *     workspace's offline mode.
+     */
+    get: operations['integrations_api_v1_workspace_integrations_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/workspace/offline-mode': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Set Offline Mode
+     * @description Turn offline mode on or off for the workspace: every later run makes no external
+     *     calls (threat intelligence, LLM). Admins only; audited.
+     */
+    put: operations['set_offline_mode_api_v1_workspace_offline_mode_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -381,6 +596,14 @@ export interface components {
        */
       created_at: string
     }
+    /** Body_upload_file_api_v1_cases__case_id__evidence_files_post */
+    Body_upload_file_api_v1_cases__case_id__evidence_files_post: {
+      /**
+       * File
+       * @description One evidence file (20 MB at most)
+       */
+      file: string
+    }
     /** CaseCreateIn */
     CaseCreateIn: {
       /** Title */
@@ -399,6 +622,8 @@ export interface components {
     CaseOut: {
       /** Id */
       id: string
+      /** Reference */
+      reference: string
       /** Title */
       title: string
       /** Description */
@@ -480,6 +705,8 @@ export interface components {
         | 'S7_FINANCIAL_EXPLOITATION'
         | 'S8_MONEY_MOVEMENT'
       )[]
+      /** Stages */
+      stages?: components['schemas']['ReportStage'][]
       /** Predicted Next */
       predicted_next: components['schemas']['ReportPrediction'][]
       /** Claims */
@@ -503,6 +730,78 @@ export interface components {
       narrative_source: 'llm' | 'template'
       /** Narrative Model */
       narrative_model?: string | null
+      /**
+       * Narrative Pending
+       * @default false
+       */
+      narrative_pending: boolean
+    }
+    /** ChainLinkOut */
+    ChainLinkOut: {
+      /** Artifact Id */
+      artifact_id: string
+      /** Family */
+      family: string
+      /** Weight */
+      weight: number
+      /** Tool */
+      tool: string
+      /** Source */
+      source: string
+      /** Verdict */
+      verdict: string
+      /**
+       * Ran At
+       * Format: date-time
+       */
+      ran_at: string
+      /** Evidence Id */
+      evidence_id: string | null
+      /** Evidence Name */
+      evidence_name: string | null
+      /** Evidence Sha256 */
+      evidence_sha256: string | null
+      excerpt: components['schemas']['ExcerptOut'] | null
+    }
+    /** ClaimOut */
+    ClaimOut: {
+      /** Id */
+      id: string
+      /** Template Id */
+      template_id: string | null
+      /** Statement */
+      statement: string
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'CONFIRMED' | 'INFERRED' | 'CONTEXT'
+      /**
+       * Severity
+       * @enum {string}
+       */
+      severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+      /** Confidence */
+      confidence: number
+      /** Stage */
+      stage: string | null
+      /** Mitre Ids */
+      mitre_ids: string[]
+      /** Families */
+      families: number
+      /** Chain */
+      chain: components['schemas']['ChainLinkOut'][]
+      feedback: components['schemas']['FeedbackOut'] | null
+    }
+    /** ComponentOut */
+    ComponentOut: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'ok' | 'fail' | 'disabled' | 'unavailable'
+      /** Detail */
+      detail: string | null
     }
     /**
      * CsrfTokenOut
@@ -511,6 +810,32 @@ export interface components {
     CsrfTokenOut: {
       /** Csrf Token */
       csrf_token: string
+    }
+    /** DashboardSummaryOut */
+    DashboardSummaryOut: {
+      /** Period Days */
+      period_days: number
+      /**
+       * Generated At
+       * Format: date-time
+       */
+      generated_at: string
+      open_cases: components['schemas']['KpiOut']
+      high_risk_cases: components['schemas']['KpiOut']
+      confirmed_claims: components['schemas']['KpiOut']
+      cross_case_links: components['schemas']['KpiOut']
+      /** Total Cases */
+      total_cases: number
+      /** Cases Per Stage */
+      cases_per_stage: {
+        [key: string]: number
+      }
+      /** Reused Identifiers */
+      reused_identifiers: components['schemas']['ReusedIdentifierOut'][]
+      /** Recent Cases */
+      recent_cases: components['schemas']['RecentCaseOut'][]
+      /** Running */
+      running: components['schemas']['RunningInvestigationOut'][]
     }
     /** EvidenceCreateIn */
     EvidenceCreateIn: {
@@ -542,6 +867,106 @@ export interface components {
       sha256: string
       /** Size Bytes */
       size_bytes: number
+      /** Mime Type */
+      mime_type?: string | null
+      /**
+       * Has File
+       * @default false
+       */
+      has_file: boolean
+      /** Parent Evidence Id */
+      parent_evidence_id?: string | null
+      /** Meta */
+      meta?: {
+        [key: string]: unknown
+      }
+      /**
+       * Simulated
+       * @default false
+       */
+      simulated: boolean
+      /** Occurred At */
+      occurred_at?: string | null
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+    }
+    /** EvidenceUploadOut */
+    EvidenceUploadOut: {
+      /** Id */
+      id: string
+      /** Case Id */
+      case_id: string
+      /** Kind */
+      kind: string
+      /** Source Name */
+      source_name: string
+      /** Sha256 */
+      sha256: string
+      /** Size Bytes */
+      size_bytes: number
+      /** Mime Type */
+      mime_type?: string | null
+      /**
+       * Has File
+       * @default false
+       */
+      has_file: boolean
+      /** Parent Evidence Id */
+      parent_evidence_id?: string | null
+      /** Meta */
+      meta?: {
+        [key: string]: unknown
+      }
+      /**
+       * Simulated
+       * @default false
+       */
+      simulated: boolean
+      /** Occurred At */
+      occurred_at?: string | null
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /** Duplicate */
+      duplicate: boolean
+      /** Derived Count */
+      derived_count: number
+    }
+    /**
+     * ExcerptOut
+     * @description Evidence text around the matched span. Render it as text; highlight
+     *     `text[highlight_start:highlight_end]`.
+     */
+    ExcerptOut: {
+      /** Text */
+      text: string
+      /** Highlight Start */
+      highlight_start: number
+      /** Highlight End */
+      highlight_end: number
+    }
+    /** FeedbackIn */
+    FeedbackIn: {
+      /**
+       * Verdict
+       * @enum {string}
+       */
+      verdict: 'confirmed' | 'rejected'
+    }
+    /** FeedbackOut */
+    FeedbackOut: {
+      /**
+       * Verdict
+       * @enum {string}
+       */
+      verdict: 'confirmed' | 'rejected'
+      /** User Name */
+      user_name: string
       /**
        * Created At
        * Format: date-time
@@ -587,6 +1012,21 @@ export interface components {
       /** Detail */
       detail?: components['schemas']['ValidationError'][]
     }
+    /** IntegrationsOut */
+    IntegrationsOut: {
+      /** Offline Mode */
+      offline_mode: boolean
+      /** Threat Intel */
+      threat_intel: components['schemas']['ThreatIntelSourceOut'][]
+      ai_gateway: components['schemas']['ComponentOut']
+      /** Ai Gateway Endpoint */
+      ai_gateway_endpoint: string
+      decision_model: components['schemas']['ComponentOut']
+      /** Decision Backend Configured */
+      decision_backend_configured: string
+      /** Decision Backend Active */
+      decision_backend_active: string
+    }
     /** InvestigationRunOut */
     InvestigationRunOut: {
       /** Id */
@@ -613,6 +1053,16 @@ export interface components {
       finished_at: string | null
     }
     /**
+     * KpiOut
+     * @description `value` now and `previous` as of the start of the period.
+     */
+    KpiOut: {
+      /** Value */
+      value: number
+      /** Previous */
+      previous: number
+    }
+    /**
      * LoginRequest
      * @description Credentials. The upper bound stops oversized inputs reaching the password hasher.
      */
@@ -624,6 +1074,16 @@ export interface components {
       email: string
       /** Password */
       password: string
+    }
+    /** OfflineModeIn */
+    OfflineModeIn: {
+      /** Enabled */
+      enabled: boolean
+    }
+    /** OfflineModeOut */
+    OfflineModeOut: {
+      /** Offline Mode */
+      offline_mode: boolean
     }
     /** PredictedStageOut */
     PredictedStageOut: {
@@ -642,6 +1102,37 @@ export interface components {
         | 'S8_MONEY_MOVEMENT'
       /** Probability */
       probability: number
+    }
+    /** RecentCaseOut */
+    RecentCaseOut: {
+      /** Id */
+      id: string
+      /** Reference */
+      reference: string
+      /** Title */
+      title: string
+      /** Risk Level */
+      risk_level: ('LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL') | null
+      /** Current Stage */
+      current_stage:
+        | (
+            | 'S1_INITIAL_CONTACT'
+            | 'S2_SOCIAL_ENGINEERING'
+            | 'S3_PHISHING_DELIVERY'
+            | 'S4_CREDENTIAL_HARVEST'
+            | 'S5_IMPERSONATION'
+            | 'S6_ACCOUNT_TAKEOVER'
+            | 'S7_FINANCIAL_EXPLOITATION'
+            | 'S8_MONEY_MOVEMENT'
+          )
+        | null
+      /** Evidence Count */
+      evidence_count: number
+      /**
+       * Last Activity
+       * Format: date-time
+       */
+      last_activity: string
     }
     /** ReportClaim */
     ReportClaim: {
@@ -704,6 +1195,10 @@ export interface components {
       label: string
       /** Other Case Ids */
       other_case_ids?: string[]
+      /** Threat Intel */
+      threat_intel?: {
+        [key: string]: string
+      }
     }
     /** ReportPrediction */
     ReportPrediction: {
@@ -748,6 +1243,13 @@ export interface components {
       confidence: number
       /** Artifact Ids */
       artifact_ids: string[]
+      /**
+       * Reached
+       * @default true
+       */
+      reached: boolean
+      /** Reasons */
+      reasons?: string[]
     }
     /** ReportSupport */
     ReportSupport: {
@@ -759,6 +1261,34 @@ export interface components {
       family: string
       /** Excerpt */
       excerpt: string | null
+    }
+    /** ReusedIdentifierOut */
+    ReusedIdentifierOut: {
+      /** Type */
+      type: string
+      /** Safe Value */
+      safe_value: string
+      /** Case Count */
+      case_count: number
+      /** Case Ids */
+      case_ids: string[]
+    }
+    /** RunningInvestigationOut */
+    RunningInvestigationOut: {
+      /** Run Id */
+      run_id: string
+      /** Case Id */
+      case_id: string
+      /** Reference */
+      reference: string
+      /** Title */
+      title: string
+      /** Status */
+      status: string
+      /** Current Node */
+      current_node: string | null
+      /** Started At */
+      started_at: string | null
     }
     /**
      * SessionOut
@@ -794,6 +1324,108 @@ export interface components {
       password: string
       /** Workspace Name */
       workspace_name: string
+    }
+    /** TelecomSimulationIn */
+    TelecomSimulationIn: {
+      /**
+       * Phone
+       * @description The victim's phone number
+       */
+      phone: string
+    }
+    /**
+     * ThreatIntelSourceOut
+     * @description One source. Whether a key is configured, never the key.
+     */
+    ThreatIntelSourceOut: {
+      /** Source */
+      source: string
+      /** Label */
+      label: string
+      /** Configured */
+      configured: boolean
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: 'live' | 'fixtures' | 'disabled'
+      /**
+       * Circuit
+       * @enum {string}
+       */
+      circuit: 'closed' | 'open'
+      /** Used */
+      used: number
+      /** Budget */
+      budget: number
+      /**
+       * Budget Period
+       * @enum {string}
+       */
+      budget_period: 'day' | 'month'
+      /** Over Budget */
+      over_budget: boolean
+      /** Cache Hits */
+      cache_hits: number
+      /** Failures */
+      failures: number
+    }
+    /** TimelineHintOut */
+    TimelineHintOut: {
+      /**
+       * Stage
+       * @enum {string}
+       */
+      stage:
+        | 'S1_INITIAL_CONTACT'
+        | 'S2_SOCIAL_ENGINEERING'
+        | 'S3_PHISHING_DELIVERY'
+        | 'S4_CREDENTIAL_HARVEST'
+        | 'S5_IMPERSONATION'
+        | 'S6_ACCOUNT_TAKEOVER'
+        | 'S7_FINANCIAL_EXPLOITATION'
+        | 'S8_MONEY_MOVEMENT'
+      /** Reason */
+      reason: string
+    }
+    /**
+     * TimelineItemOut
+     * @description One evidence item placed in time. `excerpt` is evidence text: render it as text.
+     */
+    TimelineItemOut: {
+      /** Evidence Id */
+      evidence_id: string
+      /** Kind */
+      kind: string
+      /** Source Name */
+      source_name: string
+      /**
+       * Occurred At
+       * Format: date-time
+       */
+      occurred_at: string
+      /**
+       * Time Source
+       * @enum {string}
+       */
+      time_source: 'message' | 'document' | 'event' | 'added'
+      /** Sender */
+      sender: string | null
+      /** Excerpt */
+      excerpt: string | null
+      /** Media */
+      media: string | null
+      /** Parent Evidence Id */
+      parent_evidence_id: string | null
+      /** Stage Hints */
+      stage_hints: components['schemas']['TimelineHintOut'][]
+      /** Simulated */
+      simulated: boolean
+    }
+    /** UrlListIn */
+    UrlListIn: {
+      /** Urls */
+      urls: string[]
     }
     /** ValidationError */
     ValidationError: {
@@ -1181,6 +1813,267 @@ export interface operations {
       }
     }
   }
+  case_timeline_api_v1_cases__case_id__timeline_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TimelineItemOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_claims_api_v1_cases__case_id__claims_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ClaimOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  give_feedback_api_v1_claims__claim_id__feedback_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        claim_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FeedbackIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FeedbackOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  dashboard_summary_api_v1_dashboard_summary_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DashboardSummaryOut']
+        }
+      }
+    }
+  }
+  upload_file_api_v1_cases__case_id__evidence_files_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['Body_upload_file_api_v1_cases__case_id__evidence_files_post']
+      }
+    }
+    responses: {
+      /** @description Duplicate: the case already holds this file */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EvidenceUploadOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  add_urls_api_v1_cases__case_id__evidence_urls_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UrlListIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EvidenceUploadOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  simulate_sim_swap_api_v1_cases__case_id__evidence_telecom_simulation_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TelecomSimulationIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EvidenceOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  download_file_api_v1_cases__case_id__evidence__evidence_id__file_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        case_id: string
+        evidence_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/octet-stream': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   list_investigations_api_v1_cases__case_id__investigations_get: {
     parameters: {
       query?: never
@@ -1356,6 +2249,59 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['AuditEntryOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  integrations_api_v1_workspace_integrations_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IntegrationsOut']
+        }
+      }
+    }
+  }
+  set_offline_mode_api_v1_workspace_offline_mode_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OfflineModeIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['OfflineModeOut']
         }
       }
       /** @description Validation Error */

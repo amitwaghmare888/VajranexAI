@@ -1,5 +1,6 @@
 """Dependency providers. This is the only place where services are wired to infra adapters."""
 
+import functools
 from collections.abc import Callable, Iterator
 from datetime import timedelta
 from typing import Annotated
@@ -15,16 +16,24 @@ from app.core.errors import PermissionDenied
 from app.core.security import CsrfTokens, PasswordHasher, TokenCodec
 from app.decide.service import DecisionService
 from app.infra.database import DatabaseProbe
+from app.infra.isolated import run_parser
 from app.infra.llm import LlmClient
 from app.infra.llm_probe import LlmGatewayProbe
 from app.infra.rate_limit import SlidingWindowRateLimiter
+from app.infra.storage import EvidenceStore
 from app.repositories.models import Role
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService, Principal
 from app.services.case_service import CaseService
+from app.services.claims_service import ClaimsService
+from app.services.dashboard_service import DashboardService, SummaryCache
+from app.services.evidence_service import EvidenceService, UploadLimits
 from app.services.health_service import HealthService
+from app.services.integrations_service import IntegrationsService
 from app.services.investigation_service import InvestigationService
 from app.services.investigation_worker import InvestigationWorker
+from app.services.telecom_simulation_service import TelecomSimulationService
+from app.services.timeline_service import TimelineService
 from app.services.token_service import TokenPolicy, TokenService
 
 
@@ -82,7 +91,10 @@ def get_health_service(
     probe: LlmGatewayProbe = request.app.state.llm_probe
     decisions: DecisionService = request.app.state.decision_service
     return HealthService(
-        database=DatabaseProbe(engine), llm_gateway=probe, decision=decisions.status
+        database=DatabaseProbe(engine),
+        llm_gateway=probe,
+        decision=decisions.status,
+        ocr=request.app.state.ocr_engine,
     )
 
 
@@ -185,3 +197,66 @@ def get_investigation_service(session: SessionDep, worker: WorkerDep) -> Investi
 
 
 InvestigationServiceDep = Annotated[InvestigationService, Depends(get_investigation_service)]
+
+
+def get_dashboard_service(
+    request: Request, session: SessionDep, clock: ClockDep
+) -> DashboardService:
+    cache: SummaryCache = request.app.state.dashboard_cache
+    return DashboardService(session, clock, cache)
+
+
+DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]
+
+
+def get_evidence_service(
+    request: Request, session: SessionDep, settings: SettingsDep
+) -> EvidenceService:
+    store: EvidenceStore = request.app.state.evidence_store
+    limits = UploadLimits(
+        max_file_bytes=settings.max_upload_mb * 1024 * 1024,
+        max_case_bytes=settings.max_case_upload_mb * 1024 * 1024,
+        chat_utc_offset_minutes=settings.chat_utc_offset_minutes,
+    )
+    parse = functools.partial(run_parser, timeout=settings.parser_timeout_seconds)
+    return EvidenceService(session, store, limits, parse, ocr=request.app.state.ocr_engine)
+
+
+EvidenceServiceDep = Annotated[EvidenceService, Depends(get_evidence_service)]
+
+
+def get_timeline_service(session: SessionDep) -> TimelineService:
+    return TimelineService(session)
+
+
+TimelineServiceDep = Annotated[TimelineService, Depends(get_timeline_service)]
+
+
+def get_telecom_simulation_service(
+    session: SessionDep, clock: ClockDep
+) -> TelecomSimulationService:
+    return TelecomSimulationService(session, clock)
+
+
+def get_claims_service(session: SessionDep) -> ClaimsService:
+    return ClaimsService(session)
+
+
+ClaimsServiceDep = Annotated[ClaimsService, Depends(get_claims_service)]
+
+
+def get_integrations_service(
+    request: Request,
+    session: SessionDep,
+    settings: SettingsDep,
+    health: Annotated[HealthService, Depends(get_health_service)],
+) -> IntegrationsService:
+    return IntegrationsService(session, settings, request.app.state.threat_intel, health)
+
+
+IntegrationsServiceDep = Annotated[IntegrationsService, Depends(get_integrations_service)]
+
+
+TelecomSimulationServiceDep = Annotated[
+    TelecomSimulationService, Depends(get_telecom_simulation_service)
+]

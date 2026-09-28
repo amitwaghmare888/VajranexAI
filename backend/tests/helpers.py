@@ -83,5 +83,7 @@ def rules_decisions() -> DecisionService:
     return DecisionService(rules, fallback=rules)
 
 
-async def noop_emit(node: str, status: str, message: str) -> None:
+async def noop_emit(
+    node: str, status: str, message: str, *, duration_ms: int | None = None
+) -> None:
     return None

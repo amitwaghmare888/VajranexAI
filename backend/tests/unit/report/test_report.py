@@ -28,9 +28,7 @@ def claim(statement: str, status: str, severity: str, confidence: float) -> Repo
         stage=None,
         mitre_ids=[],
         support=[
-            ReportSupport(
-                artifact_id="a", tool="scam_patterns", family="pattern_rules", excerpt="fee"
-            )
+            ReportSupport(artifact_id="a", tool="scam_patterns", family="lexical", excerpt="fee")
         ],
     )
 

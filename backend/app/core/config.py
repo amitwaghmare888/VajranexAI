@@ -100,6 +100,28 @@ class Settings(BaseSettings):
     investigation_timeout_seconds: float = Field(default=300.0, gt=0)
     investigation_node_timeout_seconds: float = Field(default=120.0, gt=0)
 
+    # Threat intelligence (kavach-port skill). Every source is optional: a missing key reports
+    # "not configured"; USE_FIXTURES answers from recorded responses (tests, offline demos).
+    threat_intel_enabled: bool = False
+    use_fixtures: bool = False
+    ti_fixtures_dir: Path = BACKEND_ROOT / "tests" / "fixtures" / "threat_intel"
+    virustotal_api_key: SecretStr = SecretStr("")
+    google_safe_browsing_api_key: SecretStr = SecretStr("")
+    urlhaus_auth_key: SecretStr = SecretStr("")
+    abuseipdb_api_key: SecretStr = SecretStr("")
+    ipqs_api_key: SecretStr = SecretStr("")
+
+    # Evidence uploads (security-hardening skill): stored outside the web root, content-typed by
+    # magic bytes, parsed in a child process with a deadline.
+    upload_dir: Path = BACKEND_ROOT / "var" / "uploads"
+    max_upload_mb: int = Field(default=20, ge=1, le=200)
+    max_case_upload_mb: int = Field(default=100, ge=1, le=2000)
+    parser_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
+    # Tesseract binary for local OCR; empty means look on PATH and in the default install folder.
+    tesseract_cmd: str | None = None
+    # WhatsApp exports carry local times without a zone; read them at this UTC offset (IST).
+    chat_utc_offset_minutes: int = Field(default=330, ge=-720, le=840)
+
     @property
     def cookie_secure(self) -> bool:
         """Auth cookies carry the `Secure` flag in production (HTTPS only)."""
@@ -117,6 +139,12 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET must be set in production")
         self.jwt_secret = SecretStr(load_or_create_secret(self.secret_key_file))
         return self
+
+    @field_validator("upload_dir", mode="before")
+    @classmethod
+    def _default_upload_dir(cls, value: object) -> object:
+        """An empty UPLOAD_DIR (as in `.env.example`) means the default directory."""
+        return BACKEND_ROOT / "var" / "uploads" if value in ("", None) else value
 
     @field_validator("cors_origins", mode="before")
     @classmethod

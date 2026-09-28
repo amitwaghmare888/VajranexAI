@@ -59,7 +59,10 @@ def canonical_url(raw: str) -> str | None:
         parts = urlsplit(value)
         host = parts.hostname
         port = parts.port
-        if not host:
+        # A usable host has no whitespace and a dot, unless it is an IP address.
+        if not host or any(ch.isspace() for ch in host):
+            return None
+        if "." not in host and not _is_ip(host):
             return None
         host = _encode_host(host)
     except (ValueError, UnicodeError):
@@ -107,3 +110,26 @@ def _is_ip(host: str) -> bool:
 def _suffix_extractor() -> tldextract.TLDExtract:
     """Offline extractor: bundled suffix snapshot only, no network and no cache writes."""
     return tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
+
+
+_LAST_DOT_RE = re.compile(r"\.(?=[^./]+(?:[/:?#]|$))")
+
+
+def defang(value: str) -> str:
+    """Make a URL or domain non-clickable for display: `hxxp://technova-careers[.]in/apply`.
+
+    Only the dot before the top-level label is bracketed, as threat reports usually do.
+    """
+    value = re.sub(r"^http", "hxxp", value, flags=re.IGNORECASE)
+    return _LAST_DOT_RE.sub("[.]", value, count=1)
+
+
+def mask_phone(value: str) -> str:
+    """Mask a phone for overviews: "+91 98765 43210" or "+919876543210" -> "+91 98••• ••210"."""
+    digits = re.sub(r"\D", "", value)
+    if len(digits) < 8:
+        return value
+    indian = digits.startswith("91") and len(digits) == 12
+    national = digits[2:] if indian else digits
+    prefix = "+91 " if indian else ("+" if value.lstrip().startswith("+") else "")
+    return f"{prefix}{national[:2]}••• ••{national[-3:]}"

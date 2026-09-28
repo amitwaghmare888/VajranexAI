@@ -5,13 +5,16 @@ from collections import Counter
 import structlog
 from sqlmodel import Session
 
-from app.agents import REGISTRY
-from app.agents.base import AgentContext
+from app.agents import REGISTRY, URL_AGENT
+from app.agents.base import AgentContext, AgentTools
 from app.core.config import Settings
-from app.core.schemas import StageAssessment
+from app.core.schemas import Signal, SignalFamily, StageAssessment
 from app.corroboration.engine import (
+    BrandMention,
+    LookalikeFact,
     OrganizationFact,
     ReuseFact,
+    claims_from_lookalikes,
     claims_from_organizations,
     claims_from_reuse,
     claims_from_signals,
@@ -26,25 +29,50 @@ from app.repositories.artifacts import ArtifactRepository
 from app.repositories.claims import ClaimRepository, SupportInput
 from app.stages.classifier import StagedClaim, classify, predict_next
 from app.stages.taxonomy import stage_name
+from app.tools import url_intel
 
-ENGINE_VERSION = "1"
+ENGINE_VERSION = "2"  # 2: per-link claims, brand look-alike claims
+LOOKALIKE_SIGNAL = "url:brand_lookalike"
 # Only real identifiers raise an "identifier reused" claim; a shared organisation name or amount
 # is common and says little about a shared operator.
 REUSE_IDENTIFIER_TYPES = frozenset({"Phone", "Email", "URL", "Domain", "Account", "IP"})
 STAGES_VERSION = "1"
+RULES_DECISION_LIMITATION = (
+    "The decision layer ran on its rules backend, which is keyword-based like the pattern "
+    "rules. Both count as one lexical source and never corroborate each other; a claim is "
+    "confirmed only with an independent source (a screenshot, a document, threat "
+    "intelligence or the graph)."
+)
 
 logger = structlog.get_logger(__name__)
 
 
-def agents_node(llm: LlmClient, decisions: DecisionService) -> Node:
+def agents_node(llm: LlmClient, decisions: DecisionService, tools: AgentTools) -> Node:
     """Run the matching specialist agent on every evidence item.
 
-    A failing agent never fails the run: the failure becomes a report limitation.
+    A failing agent never fails the run: the failure becomes a report limitation, as do the
+    notes agents leave (an unavailable source, an unreadable file).
     """
 
     async def run(session: Session, state: RunState, prov: Provenance) -> str:
-        ctx = AgentContext(session=session, prov=prov, llm=llm, decisions=decisions)
+        ctx = AgentContext(
+            session=session,
+            prov=prov,
+            llm=llm,
+            decisions=decisions,
+            tools=tools,
+            allow_external=state.allow_external,
+        )
         for evidence in state.evidence:
+            if evidence.kind == "message":
+                continue  # its chat export is analysed as one text, with full context
+            if evidence.kind == "image":
+                if not any(item.parent_id == evidence.id for item in state.evidence):
+                    state.limitations.append(
+                        f"No text was read from {evidence.source_name} (OCR unavailable or "
+                        "no text found); the image is kept with its SHA-256."
+                    )
+                continue  # its OCR text is a derived text item, analysed on its own
             agent = next((a for a in REGISTRY if evidence.kind in a.handles), None)
             if agent is None:
                 state.limitations.append(f"No agent analyses {evidence.kind} evidence yet.")
@@ -57,21 +85,46 @@ def agents_node(llm: LlmClient, decisions: DecisionService) -> Node:
                 state.limitations.append(
                     f"{agent.name} could not analyse one evidence item ({type(exc).__name__})."
                 )
-        if not llm.enabled:
+        await _check_found_urls(state, ctx)
+        state.limitations.extend(ctx.notes)
+        if not llm.enabled or not state.allow_external:
             state.limitations.append(
                 "LLM extraction was off (offline mode): organisations and roles come only from "
                 "pattern rules."
             )
         if decisions.status.active == "rules":
-            state.limitations.append(
-                "The decision layer used its rules backend (keyword heuristics), not a trained "
-                "model."
-            )
+            state.limitations.append(RULES_DECISION_LIMITATION)
         signals = sum(len(f.signals) for f in state.findings)
         entities = sum(len(f.entities) for f in state.findings)
         return f"{len(state.findings)} finding(s): {signals} signals, {entities} entities"
 
     return run
+
+
+async def _check_found_urls(state: RunState, ctx: AgentContext) -> None:
+    """Run the URL agent on links other agents found in text and documents (each URL once,
+    under the first evidence item that mentions it)."""
+    seen = {
+        e.value
+        for f in state.findings
+        if f.agent == URL_AGENT.name
+        for e in f.entities
+        if e.type == "URL"
+    }
+    by_evidence: dict[str, list[str]] = {}
+    for finding in list(state.findings):
+        for entity in finding.entities:
+            if entity.type == "URL" and entity.value not in seen:
+                seen.add(entity.value)
+                by_evidence.setdefault(finding.evidence_id, []).append(entity.value)
+    items = {item.id: item for item in state.evidence}
+    for evidence_id, urls in by_evidence.items():
+        try:
+            state.findings.append(await URL_AGENT.analyse_urls(items[evidence_id], urls, ctx))
+        except Exception as exc:
+            ctx.session.rollback()
+            logger.exception("url_agent_failed", evidence_id=evidence_id)
+            ctx.note(f"url_agent could not check the links ({type(exc).__name__}).")
 
 
 def kg_write_node(settings: Settings) -> Node:
@@ -99,7 +152,11 @@ def kg_write_node(settings: Settings) -> Node:
 
 
 # Artifact kinds that record an organisation name, and the family of the tool behind them.
-_ORGANIZATION_ARTIFACTS = {"company_mention": "pattern_rules", "llm_organization": "llm"}
+_ORGANIZATION_ARTIFACTS: dict[str, SignalFamily] = {
+    "company_mention": "lexical",
+    "brand_mention": "lexical",
+    "llm_organization": "llm",
+}
 
 
 def corroborate_node() -> Node:
@@ -129,10 +186,14 @@ def corroborate_node() -> Node:
             for item in shared
         ]
         prov.finish(kg_run, {"shared": len(reuse)})
+        organizations = _organization_facts(session, state)
         drafts = [
             *claims_from_signals(signals),
+            *claims_from_lookalikes(
+                _lookalike_facts(session, state, signals), _brand_mentions(organizations)
+            ),
             *claims_from_reuse(reuse),
-            *claims_from_organizations(_organization_facts(session, state)),
+            *claims_from_organizations(organizations),
         ]
         corroboration_run = prov.start("corroboration", ENGINE_VERSION)
         repo = ClaimRepository(session)
@@ -182,6 +243,41 @@ def _organization_facts(session: Session, state: RunState) -> list[OrganizationF
     return facts
 
 
+def _lookalike_facts(
+    session: Session, state: RunState, signals: list[Signal]
+) -> list[LookalikeFact]:
+    """Brand look-alike heuristics, with the domain and brand their artifacts recorded."""
+    artifacts = ArtifactRepository(session)
+    facts = []
+    for signal in signals:
+        if signal.name != LOOKALIKE_SIGNAL:
+            continue
+        artifact = artifacts.get(state.request.workspace_id, signal.artifact_id)
+        payload = artifact.payload_json if artifact else {}
+        brand, domain = payload.get("brand"), payload.get("domain")
+        if brand in url_intel.BRAND_NAMES and domain:
+            facts.append(
+                LookalikeFact(
+                    domain=domain,
+                    brand=brand,
+                    brand_name=url_intel.BRAND_NAMES[brand][0],
+                    artifact_id=signal.artifact_id,
+                    confidence=signal.confidence,
+                    severity=signal.severity,
+                )
+            )
+    return facts
+
+
+def _brand_mentions(organizations: list[OrganizationFact]) -> list[BrandMention]:
+    """The known brands each named organisation refers to ("State Bank of India" -> sbi)."""
+    return [
+        BrandMention(brand, fact.artifact_id, fact.family)
+        for fact in organizations
+        for brand, _ in url_intel.brands_in(fact.label)
+    ]
+
+
 async def classify_stage(session: Session, state: RunState, prov: Provenance) -> str:
     """Current stage from agent stage hints and staged claims."""
     hints = [hint for finding in state.findings for hint in finding.stage_hints]
@@ -191,6 +287,7 @@ async def classify_stage(session: Session, state: RunState, prov: Provenance) ->
             status=draft.status,
             confidence=draft.confidence,
             artifact_ids=[support.artifact_id for support in draft.supports],
+            statement=draft.statement,
         )
         for _, draft in state.extras.get("claims", [])
         if draft.stage
@@ -212,7 +309,10 @@ async def predict_next_stage(session: Session, state: RunState, prov: Provenance
     assessment: StageAssessment = state.extras["stage"]
     templates = {draft.template_id for _, draft in state.extras.get("claims", [])}
     predictions = predict_next(
-        assessment.current, state.extras.get("graph_features", {}), templates
+        assessment.current,
+        state.extras.get("graph_features", {}),
+        templates,
+        reached=assessment.reached,
     )
     tool_run = prov.start("next_stage_predictor", STAGES_VERSION)
     prov.artifact(

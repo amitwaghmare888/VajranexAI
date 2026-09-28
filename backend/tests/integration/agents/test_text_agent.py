@@ -59,13 +59,16 @@ async def _run(engine: Engine, reply: dict[str, object] | None) -> tuple[object,
     return finding, session
 
 
-async def test_finding_has_signals_from_three_families_entities_and_stage_hints(
+async def test_finding_has_lexical_and_llm_signals_entities_and_stage_hints(
     engine: Engine,
 ) -> None:
     finding, session = await _run(engine, LLM_REPLY)
 
     families = {s.family for s in finding.signals}  # type: ignore[attr-defined]
-    assert families == {"pattern_rules", "decide", "llm"}
+    # The rules decision backend is keyword-based: same "lexical" family as the patterns.
+    assert families == {"lexical", "llm"}
+    names = {s.name.split(":")[0] for s in finding.signals}  # type: ignore[attr-defined]
+    assert names == {"pattern", "decide", "llm"}
     entities = {(e.type, e.value) for e in finding.entities}  # type: ignore[attr-defined]
     assert {
         ("Phone", "+919876543210"),
@@ -109,7 +112,7 @@ async def test_tool_runs_record_decision_and_llm_metadata(engine: Engine) -> Non
 async def test_offline_llm_is_recorded_and_the_agent_still_works(engine: Engine) -> None:
     finding, session = await _run(engine, None)
 
-    assert {s.family for s in finding.signals} == {"pattern_rules", "decide"}  # type: ignore[attr-defined]
+    assert {s.family for s in finding.signals} == {"lexical"}  # type: ignore[attr-defined]
     llm_run = session.exec(select(ToolRun).where(ToolRun.tool == "llm_extraction")).one()
     assert llm_run.meta_json["llm_used"] is False
     assert llm_run.meta_json["outcome"] == "disabled"

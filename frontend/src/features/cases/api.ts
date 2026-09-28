@@ -5,25 +5,39 @@ import { ApiError, expectData } from '@/shared/api/problem'
 
 import { addTextEvidence, addUrlEvidence } from '@/features/evidence'
 
-import type { CaseReport } from './types'
+import type { CaseReport, StageId } from './types'
 
 export const caseKeys = {
   all: ['cases'] as const,
-  list: (cursor: string | null) => ['cases', 'list', cursor] as const,
+  list: (cursor: string | null, filters: CaseFilters = {}) =>
+    ['cases', 'list', cursor, filters] as const,
   detail: (id: string) => ['cases', 'detail', id] as const,
   runs: (id: string) => ['cases', 'runs', id] as const,
   report: (id: string) => ['cases', 'report', id] as const,
   claims: (id: string) => ['cases', 'claims', id] as const,
 }
 
+/** Cases list filters: a current stage id, or an entity key such as "Phone:+919876543210". */
+export interface CaseFilters {
+  stage?: StageId | undefined
+  entity?: string | undefined
+}
+
 /** One page of cases, newest first; `cursor` is the previous page's `next_cursor`. */
-export function useCases(cursor: string | null, limit = 20) {
+export function useCases(cursor: string | null, limit = 20, filters: CaseFilters = {}) {
   return useQuery({
-    queryKey: caseKeys.list(cursor),
+    queryKey: caseKeys.list(cursor, filters),
     queryFn: async ({ signal }) =>
       expectData(
         await apiClient.GET('/api/v1/cases', {
-          params: { query: { limit, ...(cursor ? { cursor } : {}) } },
+          params: {
+            query: {
+              limit,
+              ...(cursor ? { cursor } : {}),
+              ...(filters.stage ? { stage: filters.stage } : {}),
+              ...(filters.entity ? { entity: filters.entity } : {}),
+            },
+          },
           signal,
         }),
       ),

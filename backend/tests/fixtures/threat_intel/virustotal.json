@@ -96,7 +96,18 @@
             "harmless": 58,
             "undetected": 10,
             "timeout": 0
-          }
+          },
+          "last_dns_records": [
+            {
+              "type": "A",
+              "value": "203.0.113.45",
+              "ttl": 300
+            },
+            {
+              "type": "NS",
+              "value": "ns1.example.net"
+            }
+          ]
         }
       }
     }
@@ -113,7 +124,14 @@
             "harmless": 50,
             "undetected": 10,
             "timeout": 0
-          }
+          },
+          "last_dns_records": [
+            {
+              "type": "A",
+              "value": "203.0.113.45",
+              "ttl": 300
+            }
+          ]
         }
       }
     }

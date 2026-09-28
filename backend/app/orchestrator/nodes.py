@@ -5,7 +5,7 @@ from collections import Counter
 import structlog
 from sqlmodel import Session
 
-from app.agents import REGISTRY
+from app.agents import REGISTRY, URL_AGENT
 from app.agents.base import AgentContext, AgentTools
 from app.core.config import Settings
 from app.core.schemas import SignalFamily, StageAssessment
@@ -73,7 +73,8 @@ def agents_node(llm: LlmClient, decisions: DecisionService, tools: AgentTools) -
                 state.limitations.append(
                     f"{agent.name} could not analyse one evidence item ({type(exc).__name__})."
                 )
-        state.limitations.extend(dict.fromkeys(ctx.notes))
+        await _check_found_urls(state, ctx)
+        state.limitations.extend(ctx.notes)
         if not llm.enabled:
             state.limitations.append(
                 "LLM extraction was off (offline mode): organisations and roles come only from "
@@ -86,6 +87,32 @@ def agents_node(llm: LlmClient, decisions: DecisionService, tools: AgentTools) -
         return f"{len(state.findings)} finding(s): {signals} signals, {entities} entities"
 
     return run
+
+
+async def _check_found_urls(state: RunState, ctx: AgentContext) -> None:
+    """Run the URL agent on links other agents found in text and documents (each URL once,
+    under the first evidence item that mentions it)."""
+    seen = {
+        e.value
+        for f in state.findings
+        if f.agent == URL_AGENT.name
+        for e in f.entities
+        if e.type == "URL"
+    }
+    by_evidence: dict[str, list[str]] = {}
+    for finding in list(state.findings):
+        for entity in finding.entities:
+            if entity.type == "URL" and entity.value not in seen:
+                seen.add(entity.value)
+                by_evidence.setdefault(finding.evidence_id, []).append(entity.value)
+    items = {item.id: item for item in state.evidence}
+    for evidence_id, urls in by_evidence.items():
+        try:
+            state.findings.append(await URL_AGENT.analyse_urls(items[evidence_id], urls, ctx))
+        except Exception as exc:
+            ctx.session.rollback()
+            logger.exception("url_agent_failed", evidence_id=evidence_id)
+            ctx.note(f"url_agent could not check the links ({type(exc).__name__}).")
 
 
 def kg_write_node(settings: Settings) -> Node:

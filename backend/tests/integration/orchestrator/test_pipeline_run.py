@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import Engine
 from sqlmodel import Session, SQLModel, func, select
 
+from app.agents.url_agent import TI_OFF
 from app.core.config import Settings
 from app.infra.database import create_db_engine
 from app.orchestrator.build import PipelineDeps, build_pipeline
@@ -159,3 +160,14 @@ async def test_offline_there_is_no_narrative_follow_up(engine: Engine) -> None:
         report = await run_pipeline(session, seed_case(session, [SCAM]))
 
     assert report["narrative_pending"] is False
+
+
+async def test_links_found_in_text_are_checked_once_each(engine: Engine) -> None:
+    link = "Update KYC at http://sbi-kyc-update.in/login today."
+    with Session(engine) as session:
+        request = seed_case(session, [link, "Reminder: " + link])
+        report = await run_pipeline(session, request)
+        runs = session.exec(select(ToolRun).where(ToolRun.tool == "url_heuristics")).all()
+
+    assert [run.evidence_id for run in runs] == [runs[0].evidence_id]
+    assert report["limitations"].count(TI_OFF) == 1

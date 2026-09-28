@@ -9,6 +9,7 @@ from app.decide.service import DecisionService
 from app.infra.isolated import run_parser
 from app.infra.llm import LlmClient
 from app.infra.storage import EvidenceStore
+from app.infra.threat_intel import ThreatIntelService
 from app.orchestrator.nodes import (
     agents_node,
     classify_stage,
@@ -29,6 +30,7 @@ class PipelineDeps:
     # Evidence files; defaults to the store under `settings.upload_dir`.
     store: EvidenceStore | None = None
     ocr: OcrEngine | None = None
+    threat_intel: ThreatIntelService | None = None
 
 
 def build_pipeline(deps: PipelineDeps, *, node_timeout_seconds: float) -> InvestigationPipeline:
@@ -37,6 +39,7 @@ def build_pipeline(deps: PipelineDeps, *, node_timeout_seconds: float) -> Invest
         files=store,
         parse=functools.partial(run_parser, timeout=deps.settings.parser_timeout_seconds),
         ocr=deps.ocr,
+        threat_intel=deps.threat_intel,
     )
     nodes = [
         NodeSpec("ingest", "Verifying evidence hashes", ingest_node(store)),

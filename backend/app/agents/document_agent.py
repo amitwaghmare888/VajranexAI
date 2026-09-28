@@ -41,7 +41,7 @@ class DocumentAgent:
         result = await asyncio.to_thread(tools.parse, "pdf_extract", path)
         if "error" in result:
             ctx.prov.fail(run, str(result["error"]))
-            ctx.notes.append(f"{evidence.source_name}: the PDF could not be read.")
+            ctx.note(f"{evidence.source_name}: the PDF could not be read.")
             return _empty(self.name, evidence, [run.id], "unreadable PDF")
         summary = {k: result[k] for k in ("pages", "metadata", "links", "scanned")}
         ctx.prov.artifact(run, "pdf_extract", summary)
@@ -72,7 +72,7 @@ class DocumentAgent:
     async def _ocr(self, evidence: EvidenceItem, ctx: AgentContext) -> tuple[str, str | None]:
         tools = ctx.require_tools()
         if tools.ocr is None:
-            ctx.notes.append(
+            ctx.note(
                 f"{evidence.source_name} is a scanned PDF; OCR is unavailable (Tesseract is "
                 "not installed), so its text was not analysed."
             )
@@ -88,7 +88,7 @@ class DocumentAgent:
         )
         if "error" in result:
             ctx.prov.fail(run, str(result["error"]))
-            ctx.notes.append(f"OCR of the scanned PDF {evidence.source_name} failed.")
+            ctx.note(f"OCR of the scanned PDF {evidence.source_name} failed.")
             return "", run.id
         text = "\n".join(result["text"]).strip()
         ctx.prov.artifact(run, "ocr_text", {"pages_read": result["pages_read"]}, span=text[:500])

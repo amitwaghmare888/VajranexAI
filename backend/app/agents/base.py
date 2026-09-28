@@ -10,6 +10,7 @@ from app.decide.service import DecisionService
 from app.infra.isolated import ParserRunner
 from app.infra.llm import LlmClient
 from app.infra.storage import EvidenceStore
+from app.infra.threat_intel import ThreatIntelService
 from app.orchestrator.provenance import Provenance
 from app.tools.ocr import OcrEngine
 
@@ -22,6 +23,7 @@ class AgentTools:
     files: EvidenceStore
     parse: ParserRunner
     ocr: OcrEngine | None = None
+    threat_intel: ThreatIntelService | None = None
 
     @property
     def ocr_version(self) -> str:
@@ -31,7 +33,7 @@ class AgentTools:
 @dataclass(frozen=True, slots=True)
 class AgentContext:
     """Per-run services. Agents commit `session` before awaiting slow external calls. Agents
-    append report limitations (a source unavailable, a file unreadable) to `notes`."""
+    record report limitations (a source unavailable, a file unreadable) with `note`."""
 
     session: Session
     prov: Provenance
@@ -39,6 +41,13 @@ class AgentContext:
     decisions: DecisionService
     tools: AgentTools | None = None
     notes: list[str] = field(default_factory=list)
+    # False when the workspace is in offline mode: no external lookups at all.
+    allow_external: bool = True
+
+    def note(self, text: str) -> None:
+        """Add a report limitation once, however many URLs or sources hit the same one."""
+        if text not in self.notes:
+            self.notes.append(text)
 
     def require_tools(self) -> AgentTools:
         if self.tools is None:

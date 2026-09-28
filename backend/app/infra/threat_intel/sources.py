@@ -54,11 +54,15 @@ def _vt_parse(
     ref = f"https://www.virustotal.com/gui/{gui}/{_vt_id(kind, indicator)}"
     if status == HTTP_NOT_FOUND:
         return Assessment("unknown", 0.0, ref, {"reason": "not in VirusTotal"})
-    stats = body["data"]["attributes"].get("last_analysis_stats", {})
+    attributes = body["data"]["attributes"]
+    stats = attributes.get("last_analysis_stats", {})
     malicious, suspicious = int(stats.get("malicious", 0)), int(stats.get("suspicious", 0))
     engines = sum(int(v) for v in stats.values())
     scores = cfg["scores"]
-    detail = {"malicious": malicious, "suspicious": suspicious, "engines": engines}
+    detail: dict[str, Any] = {"malicious": malicious, "suspicious": suspicious, "engines": engines}
+    if kind == "domain":  # the DNS answers VirusTotal recorded (no lookup of our own)
+        records = attributes.get("last_dns_records", [])
+        detail["a_records"] = [r["value"] for r in records if r.get("type") == "A"][:3]
     if malicious >= 3:
         return Assessment("malicious", scores["three_or_more"], ref, detail)
     if malicious >= cfg["malicious_min_engines"]:

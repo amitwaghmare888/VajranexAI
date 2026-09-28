@@ -84,6 +84,7 @@ def create_app(
                     decisions=decisions,
                     store=app.state.evidence_store,
                     ocr=app.state.ocr_engine,
+                    threat_intel=threat_intel,
                 ),
                 node_timeout_seconds=settings.investigation_node_timeout_seconds,
             ),

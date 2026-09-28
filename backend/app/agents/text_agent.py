@@ -1,7 +1,8 @@
 """Text agent: pasted messages and chats (English, Hinglish, Hindi).
 
 Four tool runs per evidence item:
-1. `scam_patterns` (family `lexical`): KAVACH-ported and VAJRANEX regex patterns.
+1. `scam_patterns` (family `lexical`): KAVACH-ported and VAJRANEX regex patterns, and the
+   organisations the text names (a "Pvt Ltd" company, or a known brand outside any link).
 2. `identifier_extractor`: phones, emails, URLs, domains, UPI IDs, accounts, amounts (entities).
 3. `decision_layer`: typed indicator answers and a stage choice. Its family is the backend that
    answered: the rules backend is keyword-based, so it is `lexical` like the patterns and never
@@ -26,7 +27,7 @@ from app.core.schemas import (
     StageId,
 )
 from app.decide.questions import BENIGN, FRAUD_RELATED_ID, OTHER, QUESTION_SET_VERSION, STAGE
-from app.tools import scam_patterns
+from app.tools import scam_patterns, url_intel
 from app.tools.identifiers import domain_of, extract_identifiers
 
 # Decision layer bands (jev-decision-layer skill): >= 0.75 is a signal, 0.45 to 0.75 context.
@@ -164,13 +165,13 @@ class TextAgent:
             for stage in scam_patterns.stages_of(pattern):
                 found.hint(stage, confidence, pattern.reason, artifact.id, found.lexical)
         company = scam_patterns.company_mention(text)
-        if company:
-            name = company[0]
-            artifact = ctx.prov.artifact(run, "company_mention", {"name": name}, span=name)
+        named = [(company[0], company[0].casefold(), "company_mention")] if company else []
+        for brand, phrase in url_intel.brands_in(text):
+            named.append((phrase, brand, "brand_mention"))
+        for raw, value, kind in named:
+            artifact = ctx.prov.artifact(run, kind, {"name": raw, "key": value}, span=raw)
             org = found.entity(
-                Entity(
-                    type="Organization", value=name.casefold(), raw=name, artifact_id=artifact.id
-                )
+                Entity(type="Organization", value=value, raw=raw, artifact_id=artifact.id)
             )
             found.relations.append(
                 Relation(src=found.message, rel="CLAIMS_TO_BE", dst=org, artifact_id=artifact.id)

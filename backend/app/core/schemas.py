@@ -113,6 +113,8 @@ class Signal(_Contract):
     confidence: float = Field(ge=0.0, le=1.0)
     detail: str
     artifact_id: str
+    # The indicator the signal is about (a canonical URL), for claims made per link.
+    subject: str | None = None
 
 
 class StageHint(_Contract):

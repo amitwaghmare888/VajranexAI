@@ -29,5 +29,9 @@ claims:
     - "Record the UPI IDs and account numbers in this report for a beneficiary-account freeze request."
   credential_request:
     - "Tell the person that no genuine organisation asks for an OTP or KYC details by message."
+  malicious_link:
+    - "Report the link at cybercrime.gov.in and ask the domain registrar or hosting provider to take it down."
+  brand_lookalike:
+    - "Report the look-alike domain to the impersonated organisation through its official fraud reporting channel."
   identifier_reuse:
     - "Link this case with the other cases that share the identifier; the same operator may be behind them."

@@ -95,7 +95,7 @@ async def test_golden_whatsapp_job_scam(tmp_path: Path) -> None:
     identifiers = {(i["type"], i["value"]) for i in report["identifiers"]}
     for kind, value in EXPECTED["identifiers"]:
         assert (kind, value) in identifiers, (kind, value)
-    assert {tid: claims[tid] for tid in EXPECTED["claims"]} == EXPECTED["claims"]
+    assert claims == EXPECTED["claims"]  # exactly these claims, nothing extra
     assert report["reached_stages"] == EXPECTED["reached_stages"]
     assert report["current_stage"]["id"] == EXPECTED["current_stage"]
     assert [(p["id"], p["probability"]) for p in report["predicted_next"]] == [

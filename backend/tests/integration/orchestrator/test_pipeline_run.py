@@ -11,6 +11,7 @@ from sqlmodel import Session, SQLModel, func, select
 from app.agents.url_agent import TI_OFF
 from app.core.config import Settings
 from app.infra.database import create_db_engine
+from app.infra.threat_intel import ThreatIntelService
 from app.orchestrator.build import PipelineDeps, build_pipeline
 from app.orchestrator.contracts import RunRequest
 from app.repositories.claims import ClaimRepository
@@ -171,3 +172,42 @@ async def test_links_found_in_text_are_checked_once_each(engine: Engine) -> None
 
     assert [run.evidence_id for run in runs] == [runs[0].evidence_id]
     assert report["limitations"].count(TI_OFF) == 1
+
+
+async def test_a_known_phishing_link_imitating_the_bank_the_message_names(
+    engine: Engine, tmp_path: Path
+) -> None:
+    settings = Settings(
+        _env_file=None,
+        secret_key_file=tmp_path / "k",
+        jwt_secret="x" * 40,
+        threat_intel_enabled=True,
+        use_fixtures=True,
+    )
+    ti = ThreatIntelService(settings, engine)
+    text = "Dear SBI customer, your account is blocked. Update KYC: http://sbi-kyc-update.in/login"
+    with Session(engine) as session:
+        request = seed_case(session, [text])
+        deps = PipelineDeps(
+            settings=settings, llm=fake_llm(None), decisions=rules_decisions(), threat_intel=ti
+        )
+        await build_pipeline(deps, node_timeout_seconds=30).run(session, request, noop_emit)  # type: ignore[arg-type]
+        repo = ClaimRepository(session)
+        claims = {c.template_id: c for c in repo.list_for_run(request.workspace_id, request.run_id)}
+        families = {
+            tid: {s.family for s in repo.supports_for(request.workspace_id, claims[tid].id)}
+            for tid in ("malicious_link", "brand_lookalike")
+        }
+    await ti.aclose()
+
+    link = claims["malicious_link"]
+    assert (link.status, link.confidence, link.severity) == ("CONFIRMED", 0.97, "CRITICAL")
+    assert link.statement.endswith("hxxp://sbi-kyc-update[.]in/login")
+    assert families["malicious_link"] == {
+        "virustotal", "safe_browsing", "urlhaus", "ipqs_url", "url_heuristic"
+    }  # fmt: skip
+    impersonation = claims["brand_lookalike"]
+    assert (impersonation.status, impersonation.confidence) == ("CONFIRMED", 0.88)
+    assert impersonation.stage_id == "S5_IMPERSONATION"
+    assert families["brand_lookalike"] == {"url_heuristic", "lexical"}
+    assert claims["organization_named"].statement == "Message names the organisation SBI"

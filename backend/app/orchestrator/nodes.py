@@ -8,10 +8,13 @@ from sqlmodel import Session
 from app.agents import REGISTRY, URL_AGENT
 from app.agents.base import AgentContext, AgentTools
 from app.core.config import Settings
-from app.core.schemas import SignalFamily, StageAssessment
+from app.core.schemas import Signal, SignalFamily, StageAssessment
 from app.corroboration.engine import (
+    BrandMention,
+    LookalikeFact,
     OrganizationFact,
     ReuseFact,
+    claims_from_lookalikes,
     claims_from_organizations,
     claims_from_reuse,
     claims_from_signals,
@@ -26,8 +29,10 @@ from app.repositories.artifacts import ArtifactRepository
 from app.repositories.claims import ClaimRepository, SupportInput
 from app.stages.classifier import StagedClaim, classify, predict_next
 from app.stages.taxonomy import stage_name
+from app.tools import url_intel
 
-ENGINE_VERSION = "1"
+ENGINE_VERSION = "2"  # 2: per-link claims, brand look-alike claims
+LOOKALIKE_SIGNAL = "url:brand_lookalike"
 # Only real identifiers raise an "identifier reused" claim; a shared organisation name or amount
 # is common and says little about a shared operator.
 REUSE_IDENTIFIER_TYPES = frozenset({"Phone", "Email", "URL", "Domain", "Account", "IP"})
@@ -142,6 +147,7 @@ def kg_write_node(settings: Settings) -> Node:
 # Artifact kinds that record an organisation name, and the family of the tool behind them.
 _ORGANIZATION_ARTIFACTS: dict[str, SignalFamily] = {
     "company_mention": "lexical",
+    "brand_mention": "lexical",
     "llm_organization": "llm",
 }
 
@@ -173,10 +179,14 @@ def corroborate_node() -> Node:
             for item in shared
         ]
         prov.finish(kg_run, {"shared": len(reuse)})
+        organizations = _organization_facts(session, state)
         drafts = [
             *claims_from_signals(signals),
+            *claims_from_lookalikes(
+                _lookalike_facts(session, state, signals), _brand_mentions(organizations)
+            ),
             *claims_from_reuse(reuse),
-            *claims_from_organizations(_organization_facts(session, state)),
+            *claims_from_organizations(organizations),
         ]
         corroboration_run = prov.start("corroboration", ENGINE_VERSION)
         repo = ClaimRepository(session)
@@ -224,6 +234,41 @@ def _organization_facts(session: Session, state: RunState) -> list[OrganizationF
             if family:
                 facts.append(OrganizationFact(entity.raw, entity.artifact_id, family))
     return facts
+
+
+def _lookalike_facts(
+    session: Session, state: RunState, signals: list[Signal]
+) -> list[LookalikeFact]:
+    """Brand look-alike heuristics, with the domain and brand their artifacts recorded."""
+    artifacts = ArtifactRepository(session)
+    facts = []
+    for signal in signals:
+        if signal.name != LOOKALIKE_SIGNAL:
+            continue
+        artifact = artifacts.get(state.request.workspace_id, signal.artifact_id)
+        payload = artifact.payload_json if artifact else {}
+        brand, domain = payload.get("brand"), payload.get("domain")
+        if brand in url_intel.BRAND_NAMES and domain:
+            facts.append(
+                LookalikeFact(
+                    domain=domain,
+                    brand=brand,
+                    brand_name=url_intel.BRAND_NAMES[brand][0],
+                    artifact_id=signal.artifact_id,
+                    confidence=signal.confidence,
+                    severity=signal.severity,
+                )
+            )
+    return facts
+
+
+def _brand_mentions(organizations: list[OrganizationFact]) -> list[BrandMention]:
+    """The known brands each named organisation refers to ("State Bank of India" -> sbi)."""
+    return [
+        BrandMention(brand, fact.artifact_id, fact.family)
+        for fact in organizations
+        for brand, _ in url_intel.brands_in(fact.label)
+    ]
 
 
 async def classify_stage(session: Session, state: RunState, prov: Provenance) -> str:

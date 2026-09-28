@@ -1,6 +1,8 @@
 """Claim templates as data (provenance-claims skill): a new claim type needs no engine change.
 
 A signal template collects every signal whose `name` starts with one of `signal_prefixes`.
+A `per_subject` template makes one claim per signal subject (a link), so signals about different
+links never corroborate each other; `anchor_prefixes`, when set, must match at least one signal.
 MITRE ATT&CK IDs are reference vocabulary, not a claim that ATT&CK defines these fraud steps.
 """
 
@@ -20,6 +22,8 @@ class SignalTemplate:
     stage: StageId | None = None
     mitre_ids: tuple[str, ...] = ()
     kind: TemplateKind = "accusatory"
+    per_subject: bool = False  # statement has a {subject} placeholder
+    anchor_prefixes: tuple[str, ...] = ()
 
 
 SIGNAL_TEMPLATES: tuple[SignalTemplate, ...] = (
@@ -57,6 +61,17 @@ SIGNAL_TEMPLATES: tuple[SignalTemplate, ...] = (
         stage="S4_CREDENTIAL_HARVEST",
         mitre_ids=("T1598", "T1111"),  # Phishing for Information, MFA Interception
     ),
+    SignalTemplate(
+        id="malicious_link",
+        statement="Link is a known malicious or phishing URL: {subject}",
+        # Threat-intel sources are one family each; the local heuristics are one more.
+        signal_prefixes=("ti_url:", "url:"),
+        stage="S3_PHISHING_DELIVERY",
+        mitre_ids=("T1566",),  # Phishing
+        per_subject=True,
+        # "Known" needs a threat-intel verdict; heuristics alone only corroborate.
+        anchor_prefixes=("ti_url:",),
+    ),
 )
 
 DOCUMENT_TEMPLATE = SignalTemplate(
@@ -72,3 +87,9 @@ IDENTIFIER_REUSE_ID = "identifier_reuse"
 IDENTIFIER_REUSE_STATEMENT = "{type} {label} also appears in {n} other case(s)"
 ORGANIZATION_CLAIM_ID = "organization_named"
 ORGANIZATION_CLAIM_STATEMENT = "Message names the organisation {label}"
+# A brand look-alike domain (url_heuristic) plus the evidence naming that brand.
+LOOKALIKE_CLAIM_ID = "brand_lookalike"
+LOOKALIKE_CLAIM_STATEMENT = "Lookalike domain impersonates a brand: {domain} imitates {brand}"
+LOOKALIKE_STAGE: StageId = "S5_IMPERSONATION"
+# Acquire Infrastructure: Domains; Impersonation.
+LOOKALIKE_MITRE_IDS = ("T1583.001", "T1656")

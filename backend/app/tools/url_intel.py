@@ -68,6 +68,36 @@ BRANDS: dict[str, tuple[str, ...]] = {
     "jio": ("jio.com",),
     "naukri": ("naukri.com",),
 }
+# How each brand is named in messages; the first name is the display name.
+BRAND_NAMES: dict[str, tuple[str, ...]] = {
+    "sbi": ("SBI", "State Bank of India"),
+    "hdfc": ("HDFC", "HDFC Bank"),
+    "icici": ("ICICI", "ICICI Bank"),
+    "axis": ("Axis Bank",),
+    "kotak": ("Kotak", "Kotak Mahindra Bank"),
+    "pnb": ("PNB", "Punjab National Bank"),
+    "paytm": ("Paytm",),
+    "phonepe": ("PhonePe",),
+    "npci": ("NPCI",),
+    "amazon": ("Amazon",),
+    "flipkart": ("Flipkart",),
+    "irctc": ("IRCTC",),
+    "uidai": ("UIDAI",),
+    "aadhaar": ("Aadhaar", "UIDAI"),
+    "incometax": ("Income Tax Department", "Income Tax"),
+    "epfo": ("EPFO", "EPF"),
+    "indiapost": ("India Post",),
+    "airtel": ("Airtel",),
+    "jio": ("Jio",),
+    "naukri": ("Naukri",),
+}
+_BRAND_RE = {
+    brand: re.compile(r"\b(?:" + "|".join(re.escape(n) for n in names) + r")\b", re.IGNORECASE)
+    for brand, names in BRAND_NAMES.items()
+}
+# Links, domains and emails are masked before looking for brand names, so a look-alike domain
+# is never read as the message naming the brand (that would corroborate itself).
+_LINKISH_RE = re.compile(r"(?:https?://|hxxps?://|www\.)\S+|\S*@\S+|\b[\w-]+(?:\.[\w-]+)+\S*")
 PHISHING_HINTS = re.compile(
     r"(login|log-in|signin|verify|secure|bank|password|account|update|confirm|urgent|kyc|otp|"
     r"aadhaar|pan-?card|refund|reward|kyc-update)",
@@ -83,6 +113,7 @@ class Heuristic:
     detail: str
     severity: Severity
     confidence: float
+    brand: str | None = None  # the imitated brand, for `brand_lookalike`
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,9 +176,10 @@ def _heuristics(url: str, host: str, domain: str | None, ip_host: str | None) ->
         found.append(
             Heuristic(
                 "brand_lookalike",
-                f"Looks like {brand} but is not one of its official domains.",
+                f"Looks like {BRAND_NAMES[brand][0]} but is not one of its official domains.",
                 "HIGH",
                 0.75,
+                brand,
             )
         )
     return found
@@ -174,6 +206,12 @@ def lookalike_brand(domain: str | None) -> str | None:
             ):
                 return brand
     return None
+
+
+def brands_in(text: str) -> list[tuple[str, str]]:
+    """(brand, phrase as written) for each brand the text names outside links and emails."""
+    plain = _LINKISH_RE.sub(" ", text or "")
+    return [(brand, m.group(0)) for brand, rx in _BRAND_RE.items() if (m := rx.search(plain))]
 
 
 def edit_distance(a: str, b: str) -> int:

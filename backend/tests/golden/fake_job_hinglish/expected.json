@@ -30,7 +30,9 @@
   },
   "absent_claims": [
     "payment_request",
-    "credential_request"
+    "credential_request",
+    "malicious_link",
+    "brand_lookalike"
   ],
   "current_stage": "S2_SOCIAL_ENGINEERING",
   "reached_stages": [

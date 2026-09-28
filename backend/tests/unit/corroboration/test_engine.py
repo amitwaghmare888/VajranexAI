@@ -4,9 +4,12 @@ import pytest
 
 from app.core.schemas import Severity, Signal, SignalFamily
 from app.corroboration.engine import (
+    BrandMention,
     ClaimDraft,
+    LookalikeFact,
     OrganizationFact,
     ReuseFact,
+    claims_from_lookalikes,
     claims_from_organizations,
     claims_from_reuse,
     claims_from_signals,
@@ -16,14 +19,21 @@ from app.corroboration.engine import (
 )
 
 
-def sig(name: str, family: SignalFamily, confidence: float, severity: Severity = "HIGH") -> Signal:
+def sig(
+    name: str,
+    family: SignalFamily,
+    confidence: float,
+    severity: Severity = "HIGH",
+    subject: str | None = None,
+) -> Signal:
     return Signal(
         name=name,
         family=family,
         severity=severity,
         confidence=confidence,
         detail="",
-        artifact_id=f"a-{name}-{family}-{confidence}",
+        artifact_id=f"a-{name}-{family}-{confidence}-{subject}",
+        subject=subject,
     )
 
 
@@ -138,3 +148,95 @@ def test_organisation_claims_are_context_and_merged_by_name() -> None:
 def test_a_claim_without_support_is_rejected() -> None:
     with pytest.raises(ValueError, match="no supporting artifact"):
         ClaimDraft("x", "x", "INFERRED", "LOW", 0.5, None, (), ())
+
+
+LINK = "http://sbi-kyc-update.in/login"
+OTHER_LINK = "https://bit.ly/3xYz"
+
+
+def test_a_link_confirmed_by_a_source_and_the_heuristics() -> None:
+    [claim] = claims_from_signals(
+        [
+            sig("ti_url:urlhaus", "urlhaus", 0.6, "MEDIUM", LINK),
+            sig("url:shortener", "url_heuristic", 0.5, "MEDIUM", LINK),
+            sig("url:login_keywords", "url_heuristic", 0.4, "MEDIUM", LINK),  # same family
+            sig("ti_ip:abuseipdb", "abuseipdb", 1.0, "HIGH", LINK),  # not a link verdict
+        ]
+    )
+
+    assert claim.template_id == "malicious_link"
+    assert claim.statement == (
+        "Link is a known malicious or phishing URL: hxxp://sbi-kyc-update[.]in/login"
+    )
+    assert (claim.status, claim.confidence, claim.severity) == ("CONFIRMED", 0.8, "HIGH")
+    assert (claim.stage, claim.mitre_ids) == ("S3_PHISHING_DELIVERY", ("T1566",))
+    assert {s.family for s in claim.supports} == {"urlhaus", "url_heuristic"}
+
+
+def test_sources_corroborate_by_family_and_cap_at_097() -> None:
+    [claim] = claims_from_signals(
+        [
+            sig("ti_url:virustotal", "virustotal", 0.9, "HIGH", LINK),
+            sig("ti_url:virustotal", "virustotal", 0.75, "HIGH", LINK),  # domain verdict
+            sig("ti_url:safe_browsing", "safe_browsing", 0.95, "HIGH", LINK),
+        ]
+    )
+
+    assert (claim.status, claim.confidence, claim.severity) == ("CONFIRMED", 0.97, "CRITICAL")
+    assert len(claim.supports) == 3
+
+
+def test_signals_about_different_links_never_corroborate() -> None:
+    claims = claims_from_signals(
+        [
+            sig("ti_url:virustotal", "virustotal", 0.9, "HIGH", LINK),
+            sig("url:shortener", "url_heuristic", 0.5, "MEDIUM", OTHER_LINK),
+        ]
+    )
+
+    [claim] = claims  # the shortener alone is no "known malicious" link
+    assert (claim.status, claim.confidence) == ("INFERRED", 0.9)
+    assert "sbi-kyc-update" in claim.statement
+
+
+def test_heuristics_alone_make_no_malicious_link_claim() -> None:
+    assert (
+        claims_from_signals([sig("url:brand_lookalike", "url_heuristic", 0.75, "HIGH", LINK)]) == []
+    )
+
+
+def _lookalike(artifact_id: str = "a-lookalike") -> LookalikeFact:
+    return LookalikeFact("sbi-kyc-update.in", "sbi", "SBI", artifact_id, 0.75, "HIGH")
+
+
+def test_a_lookalike_domain_and_the_text_naming_the_brand_confirm_impersonation() -> None:
+    [claim] = claims_from_lookalikes(
+        [_lookalike(), _lookalike("a-second-url")], [BrandMention("sbi", "a-mention", "lexical")]
+    )
+
+    assert claim.statement == (
+        "Lookalike domain impersonates a brand: sbi-kyc-update[.]in imitates SBI"
+    )
+    assert (claim.status, claim.confidence, claim.severity) == ("CONFIRMED", 0.88, "CRITICAL")
+    assert (claim.stage, claim.mitre_ids) == ("S5_IMPERSONATION", ("T1583.001", "T1656"))
+    assert [(s.artifact_id, s.family) for s in claim.supports] == [
+        ("a-lookalike", "url_heuristic"),
+        ("a-second-url", "url_heuristic"),
+        ("a-mention", "lexical"),
+    ]
+
+
+def test_each_family_naming_the_brand_counts_once() -> None:
+    mentions = [
+        BrandMention("sbi", "a-1", "lexical"),
+        BrandMention("sbi", "a-2", "lexical"),
+        BrandMention("sbi", "a-3", "llm"),
+    ]
+
+    [claim] = claims_from_lookalikes([_lookalike()], mentions)
+
+    assert claim.confidence == 0.94  # 1 - (1 - 0.75)(1 - 0.5)(1 - 0.5)
+
+
+def test_no_impersonation_claim_without_the_brand_named() -> None:
+    assert claims_from_lookalikes([_lookalike()], [BrandMention("hdfc", "a", "lexical")]) == []

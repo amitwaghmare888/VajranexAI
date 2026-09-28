@@ -10,15 +10,21 @@ Rules:
   family, so it can never confirm a claim on its own.
 - Severity is the highest supporting severity, one level higher when CONFIRMED.
 - Every claim carries its supporting artifacts (a claim without support is a bug).
+- Link claims are per link: signals about different links never corroborate each other.
 """
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from app.core.normalize import defang
 from app.core.schemas import ClaimStatus, Severity, Signal, SignalFamily, StageId
 from app.corroboration.templates import (
     IDENTIFIER_REUSE_ID,
     IDENTIFIER_REUSE_STATEMENT,
+    LOOKALIKE_CLAIM_ID,
+    LOOKALIKE_CLAIM_STATEMENT,
+    LOOKALIKE_MITRE_IDS,
+    LOOKALIKE_STAGE,
     ORGANIZATION_CLAIM_ID,
     ORGANIZATION_CLAIM_STATEMENT,
     SIGNAL_TEMPLATES,
@@ -32,7 +38,10 @@ CONTEXT_BELOW = 0.5
 # Identifier reuse: 0.6 for one other case, +0.1 per extra case, at most 0.9.
 REUSE_BASE, REUSE_STEP, REUSE_MAX = 0.6, 0.1, 0.9
 ORGANIZATION_CONFIDENCE = 0.5
+# The evidence naming a brand counts like a named organisation (it explains, it is not proof).
+BRAND_MENTION_CONFIDENCE = ORGANIZATION_CONFIDENCE
 KG_FAMILY: SignalFamily = "kg_cross_case"
+URL_HEURISTIC_FAMILY: SignalFamily = "url_heuristic"
 
 SEVERITY_ORDER: tuple[Severity, ...] = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
 
@@ -77,6 +86,27 @@ class OrganizationFact:
     family: SignalFamily
 
 
+@dataclass(frozen=True, slots=True)
+class LookalikeFact:
+    """A `brand_lookalike` heuristic: `domain` imitates `brand` (display name `brand_name`)."""
+
+    domain: str
+    brand: str
+    brand_name: str
+    artifact_id: str
+    confidence: float
+    severity: Severity
+
+
+@dataclass(frozen=True, slots=True)
+class BrandMention:
+    """Evidence text (or an extracted organisation) naming `brand`."""
+
+    brand: str
+    artifact_id: str
+    family: SignalFamily
+
+
 def combine(family_confidences: Iterable[float]) -> float:
     """Noisy-OR over independent families, capped, rounded to two decimals."""
     remaining = 1.0
@@ -103,30 +133,83 @@ def severity_for(severities: Iterable[Severity], status: ClaimStatus) -> Severit
 def claims_from_signals(
     signals: Sequence[Signal], templates: Sequence[SignalTemplate] = SIGNAL_TEMPLATES
 ) -> list[ClaimDraft]:
+    """One claim per template with matching signals (per subject for `per_subject` templates);
+    a template with anchors needs at least one anchoring signal."""
     claims = []
     for template in templates:
         matching = [s for s in signals if s.name.startswith(template.signal_prefixes)]
-        if not matching:
+        groups: dict[str | None, list[Signal]] = {}
+        for signal in matching:
+            if template.per_subject and not signal.subject:
+                continue
+            groups.setdefault(signal.subject if template.per_subject else None, []).append(signal)
+        for subject, group in groups.items():
+            anchors = template.anchor_prefixes
+            if anchors and not any(s.name.startswith(anchors) for s in group):
+                continue
+            statement = template.statement.format(subject=defang(subject or ""))
+            claims.append(_signal_claim(template, statement, group))
+    return claims
+
+
+def _signal_claim(template: SignalTemplate, statement: str, signals: list[Signal]) -> ClaimDraft:
+    best: dict[str, float] = {}
+    for signal in signals:
+        best[signal.family] = max(best.get(signal.family, 0.0), signal.confidence)
+    confidence = combine(best.values())
+    status = status_for(len(best), confidence, context=template.kind == "context")
+    supports: dict[str, Support] = {}
+    for signal in signals:
+        supports.setdefault(
+            signal.artifact_id, Support(signal.artifact_id, signal.family, signal.confidence)
+        )
+    return ClaimDraft(
+        template_id=template.id,
+        statement=statement,
+        status=status,
+        severity=severity_for((s.severity for s in signals), status),
+        confidence=confidence,
+        stage=template.stage,
+        mitre_ids=template.mitre_ids,
+        supports=tuple(supports.values()),
+    )
+
+
+def claims_from_lookalikes(
+    lookalikes: Sequence[LookalikeFact], mentions: Sequence[BrandMention]
+) -> list[ClaimDraft]:
+    """One claim per look-alike domain whose brand the evidence also names. The domain
+    heuristic and each naming family are independent; without a mention there is no claim."""
+    by_domain: dict[tuple[str, str], list[LookalikeFact]] = {}
+    for fact in lookalikes:
+        by_domain.setdefault((fact.domain, fact.brand), []).append(fact)
+    claims = []
+    for (domain, brand), facts in by_domain.items():
+        named = [m for m in mentions if m.brand == brand]
+        if not named:
             continue
-        best: dict[str, float] = {}
-        for signal in matching:
-            best[signal.family] = max(best.get(signal.family, 0.0), signal.confidence)
+        best = {URL_HEURISTIC_FAMILY: max(f.confidence for f in facts)}
+        best |= {m.family: BRAND_MENTION_CONFIDENCE for m in named}
         confidence = combine(best.values())
-        status = status_for(len(best), confidence, context=template.kind == "context")
-        supports: dict[str, Support] = {}
-        for signal in matching:
+        status = status_for(len(best), confidence)
+        supports = {
+            f.artifact_id: Support(f.artifact_id, URL_HEURISTIC_FAMILY, f.confidence) for f in facts
+        }
+        for m in named:
             supports.setdefault(
-                signal.artifact_id, Support(signal.artifact_id, signal.family, signal.confidence)
+                m.artifact_id, Support(m.artifact_id, m.family, BRAND_MENTION_CONFIDENCE)
             )
         claims.append(
             ClaimDraft(
-                template_id=template.id,
-                statement=template.statement,
+                template_id=LOOKALIKE_CLAIM_ID,
+                statement=LOOKALIKE_CLAIM_STATEMENT.format(
+                    domain=defang(domain), brand=facts[0].brand_name
+                ),
                 status=status,
-                severity=severity_for((s.severity for s in matching), status),
+                severity=severity_for([f.severity for f in facts], status),
                 confidence=confidence,
-                stage=template.stage,
-                mitre_ids=template.mitre_ids,
+                stage=LOOKALIKE_STAGE,
+                mitre_ids=LOOKALIKE_MITRE_IDS,
                 supports=tuple(supports.values()),
             )
         )

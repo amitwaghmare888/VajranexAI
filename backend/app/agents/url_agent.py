@@ -100,7 +100,13 @@ class UrlAgent:
             artifact = ctx.prov.artifact(
                 run,
                 "url_heuristic",
-                {"url": facts.url, "heuristic": heuristic.name, "detail": heuristic.detail},
+                {
+                    "url": facts.url,
+                    "domain": facts.domain,
+                    "heuristic": heuristic.name,
+                    "detail": heuristic.detail,
+                    "brand": heuristic.brand,
+                },
                 span=facts.url,
             )
             found.signal(
@@ -110,6 +116,7 @@ class UrlAgent:
                 heuristic.confidence,
                 heuristic.detail,
                 artifact.id,
+                facts.url,
             )
             if heuristic.name == "brand_lookalike":
                 found.hint(heuristic.confidence, heuristic.detail, artifact.id)
@@ -126,18 +133,19 @@ class UrlAgent:
         if facts.domain and not facts.ip_host:
             lookups.append(ti.lookup_domain(facts.domain, allow_external=ctx.allow_external))
         results = [r for batch in await asyncio.gather(*lookups) for r in batch]
-        cited = [(r, self._record(r, found, ctx)) for r in results]
+        cited = [(r, self._record(r, facts.url, found, ctx)) for r in results]
         ips = [(facts.ip_host, cite)] if facts.ip_host else _a_records(cited)
         for ip, source in ips[:MAX_IPS]:
             node = found.entity(Entity(type="IP", value=ip, raw=ip, artifact_id=source))
             found.relate(domain or url, "RESOLVES_TO" if domain else "HOSTED_ON", node, source)
             ctx.session.commit()
             result = await ti.lookup("abuseipdb", "ip", ip, allow_external=ctx.allow_external)
-            self._record(result, found, ctx)
+            self._record(result, facts.url, found, ctx)
 
-    def _record(self, result: TiResult, found: "_Collector", ctx: AgentContext) -> str:
-        """Record one source's answer as a tool run and `ti_verdict` artifact (returned), and
-        turn a malicious or suspicious verdict into a signal of that source's family."""
+    def _record(self, result: TiResult, url: str, found: "_Collector", ctx: AgentContext) -> str:
+        """Record one source's answer about `url` (or its domain or IP) as a tool run and
+        `ti_verdict` artifact (returned), and turn a malicious or suspicious verdict into a
+        signal of that source's family."""
         label = SOURCE_LABEL[result.source]
         run = ctx.prov.start(
             "threat_intel",
@@ -156,10 +164,12 @@ class UrlAgent:
         elif not result.answered:
             ctx.note(f"{label}: {UNAVAILABLE.get(result.status, result.status)}.")
         elif result.verdict in TI_SEVERITY:
-            self._flag(result, label, artifact.id, found)
+            self._flag(result, label, url, artifact.id, found)
         return artifact.id
 
-    def _flag(self, result: TiResult, label: str, artifact_id: str, found: "_Collector") -> None:
+    def _flag(
+        self, result: TiResult, label: str, url: str, artifact_id: str, found: "_Collector"
+    ) -> None:
         prefix = "ti_ip" if result.indicator_type == "ip" else "ti_url"
         detail = f"{label}: {result.verdict} (score {result.score:.2f})"
         found.signal(
@@ -169,6 +179,7 @@ class UrlAgent:
             result.score,
             detail,
             artifact_id,
+            url,
         )
         if result.verdict == "malicious" and prefix == "ti_url":
             found.hint(result.score, f"Link flagged as malicious by {label}", artifact_id)
@@ -213,6 +224,7 @@ class _Collector:
         confidence: float,
         detail: str,
         artifact_id: str,
+        subject: str,
     ) -> None:
         self.signals.append(
             Signal(
@@ -222,6 +234,7 @@ class _Collector:
                 confidence=round(confidence, 2),
                 detail=detail,
                 artifact_id=artifact_id,
+                subject=subject,
             )
         )
 

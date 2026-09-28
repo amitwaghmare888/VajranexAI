@@ -2,7 +2,14 @@
 
 import pytest
 
-from app.tools.url_intel import analyse, edit_distance, lookalike_brand
+from app.tools.url_intel import (
+    BRAND_NAMES,
+    BRANDS,
+    analyse,
+    brands_in,
+    edit_distance,
+    lookalike_brand,
+)
 
 
 def names(url: str) -> list[str]:
@@ -57,3 +64,25 @@ def test_brand_matching() -> None:
     assert lookalike_brand("amazon-prize.xyz") == "amazon"
     assert lookalike_brand("amazon.in") is None
     assert lookalike_brand("technova-careers.in") is None
+
+
+def test_brand_names_outside_links_and_emails() -> None:
+    text = (
+        "Dear State Bank of India customer, update KYC at http://sbi-kyc-update.in/login or "
+        "hdfcbnk.com/offer, mail help@paytm-refund.in"
+    )
+
+    assert brands_in(text) == [("sbi", "State Bank of India")]
+    assert brands_in("Update at hxxp://sbi-kyc[.]in/x or www.sbi-help.in") == []
+    assert brands_in("Aapka SBI account band ho jayega") == [("sbi", "SBI")]
+    assert set(BRAND_NAMES) == set(BRANDS)
+
+
+def test_the_lookalike_heuristic_names_the_brand() -> None:
+    facts = analyse("http://sbi-kyc-update.in/login")
+    assert facts is not None
+    [lookalike] = [h for h in facts.heuristics if h.name == "brand_lookalike"]
+    assert (lookalike.brand, lookalike.detail) == (
+        "sbi",
+        "Looks like SBI but is not one of its official domains.",
+    )

@@ -1,18 +1,20 @@
 """LLM narrative for the case report, fact-checked, with the template as the fallback.
 
 The LLM (`vx-narrate`) sees only the structured report. Every phone, URL, email, UPI ID,
-account or amount in its text must appear in the report's identifiers, and the text must stay
+account or amount in its text must appear in the report's identifiers (a bare domain may match a
+reported Domain or the host of a reported URL), and the text must stay
 within the word limit; otherwise it is regenerated once, then the template is used.
 """
 
 import json
+from urllib.parse import urlsplit
 
 import structlog
 from pydantic import BaseModel, Field
 
 from app.core.schemas import CaseReport
 from app.infra.llm import LlmClient
-from app.tools.identifiers import extract_identifiers
+from app.tools.identifiers import Identifier, extract_identifiers
 
 logger = structlog.get_logger(__name__)
 
@@ -65,11 +67,27 @@ def fact_check(text: str, report: CaseReport) -> bool:
         logger.warning("narrative_rejected", reason="too_long", words=words)
         return False
     known = {i.value for i in report.identifiers}
-    unknown = [item.type for item in extract_identifiers(text) if item.value not in known]
+    # A bare domain in prose ("bitprofit-india.xyz") is read as the URL "http://<domain>/";
+    # it is a known fact when the report names that host as a Domain or as a URL's host.
+    hosts = {i.value for i in report.identifiers if i.type == "Domain"}
+    hosts |= {_host(i.value) for i in report.identifiers if i.type == "URL"}
+    unknown = [
+        item.type
+        for item in extract_identifiers(text)
+        if item.value not in known and not (_is_bare_host(item) and _host(item.value) in hosts)
+    ]
     if unknown:
         logger.warning("narrative_rejected", reason="unknown_identifier", types=unknown)
         return False
     return True
+
+
+def _is_bare_host(item: Identifier) -> bool:
+    return item.type == "URL" and "/" not in item.raw and "@" not in item.raw
+
+
+def _host(url: str) -> str:
+    return urlsplit(url).hostname or ""
 
 
 async def write_narrative(llm: LlmClient, report: CaseReport) -> CaseReport:

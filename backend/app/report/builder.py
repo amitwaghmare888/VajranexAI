@@ -30,6 +30,8 @@ from app.stages.taxonomy import stage_name
 
 ACTIONS_FILE = Path(__file__).with_name("actions.yaml")
 RATIONALE_CLAIMS = 3
+# Identifiers a freeze request can name (bank accounts and UPI IDs); an amount alone cannot.
+PAYMENT_IDENTIFIER_TYPES = frozenset({"Account"})
 ALWAYS_LIMITED = (
     "Next-stage predictions come from a hand-set transition prior and are assessments, "
     "not certainties.",
@@ -63,10 +65,23 @@ def risk_level(claims: Sequence[ReportClaim]) -> Severity:
     return SEVERITY_ORDER[max(levels, default=0)]
 
 
+def needs_no_action(risk: Severity, identifiers: Sequence[ReportIdentifier]) -> bool:
+    """LOW risk with no account or UPI ID: nothing to freeze or report."""
+    return risk == "LOW" and not any(i.type in PAYMENT_IDENTIFIER_TYPES for i in identifiers)
+
+
 def recommended_actions(
-    current: str | None, predictions: Sequence[StagePrediction], templates: frozenset[str]
+    current: str | None,
+    predictions: Sequence[StagePrediction],
+    templates: frozenset[str],
+    *,
+    no_action: bool = False,
 ) -> list[str]:
+    """Stage, claim and default actions from `actions.yaml`; only the `low_risk` advice when
+    `no_action` (see `needs_no_action`)."""
     table = load_actions()
+    if no_action:
+        return list(table["low_risk"])
     stages = [s for s in (current, predictions[0].stage if predictions else None) if s]
     ordered = [a for s in stages for a in table["stages"].get(s, [])]
     ordered += [a for t in sorted(templates) for a in table["claims"].get(t, [])]
@@ -80,6 +95,7 @@ def build_report(inputs: ReportInputs, generated_at: datetime) -> CaseReport:
         key=lambda c: (-SEVERITY_ORDER.index(c.severity), -c.confidence),
     )
     current = inputs.stage.current
+    risk = risk_level(inputs.claims)
     limitations = list(dict.fromkeys([*inputs.limitations, *ALWAYS_LIMITED]))
     if inputs.evidence_count == 1:
         limitations.append("The assessment rests on a single evidence item.")
@@ -87,7 +103,7 @@ def build_report(inputs: ReportInputs, generated_at: datetime) -> CaseReport:
         case_id=inputs.case_id,
         run_id=inputs.run_id,
         generated_at=generated_at,
-        risk_level=risk_level(inputs.claims),
+        risk_level=risk,
         risk_rationale=[
             f"{c.status.capitalize()}: {c.statement} (confidence {c.confidence:.2f})"
             for c in ranked[:RATIONALE_CLAIMS]
@@ -123,7 +139,10 @@ def build_report(inputs: ReportInputs, generated_at: datetime) -> CaseReport:
         identifiers=list(inputs.identifiers),
         entities_summary=dict(sorted(inputs.entity_counts.items())),
         recommended_actions=recommended_actions(
-            current, inputs.predictions, inputs.claim_templates
+            current,
+            inputs.predictions,
+            inputs.claim_templates,
+            no_action=needs_no_action(risk, inputs.identifiers),
         ),
         limitations=limitations,
         narrative="",
@@ -148,7 +167,9 @@ def template_narrative(report: CaseReport) -> str:
     if report.predicted_next:
         likely = ", ".join(f"{p.name} ({p.probability:.2f})" for p in report.predicted_next)
         parts.append(f"Likely next stages: {likely}. This is an assessment, not a certainty.")
-    if report.recommended_actions:
+    if needs_no_action(report.risk_level, report.identifiers):
+        parts.extend(report.recommended_actions)
+    elif report.recommended_actions:
         parts.append(f"First step: {report.recommended_actions[0]}")
     return " ".join(parts)
 

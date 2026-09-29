@@ -21,7 +21,9 @@ _WORD_SLACK = 20  # the model counts words loosely; far beyond this is rejected
 TASK = (
     f"Write a formal summary of at most {MAX_WORDS} words for a cyber-fraud investigator, "
     "using only the facts in this case report. Do not add facts, identifiers or amounts that "
-    "are not in the report. Describe predicted stages as assessments, not certainties."
+    "are not in the report. Describe predicted stages as assessments, not certainties. "
+    "Recommend only the report's recommended_actions; at low risk do not advise freezing "
+    "accounts or reporting the case."
 )
 MAX_CLAIMS = 8
 MAX_ACTIONS = 3

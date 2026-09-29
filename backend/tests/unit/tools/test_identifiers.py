@@ -39,3 +39,13 @@ def test_raw_spans_are_verbatim_and_do_not_overlap() -> None:
 
 def test_text_without_identifiers() -> None:
     assert extract_identifiers("Kal meeting 11 baje hai.") == []
+
+
+def test_masked_account_numbers_are_not_accounts() -> None:
+    for text in (
+        "debited from your A/c XX4417 on 26-Sep-26",
+        "Card ****4417 was used",
+        "account xxxx4417 credited",
+        "a/c no. XX4417",
+    ):
+        assert [i for i in extract_identifiers(text) if i.type == "Account"] == [], text

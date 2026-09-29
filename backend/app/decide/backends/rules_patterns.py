@@ -2,9 +2,10 @@
 
 Each pattern carries a weight: the probability that the statement is true given only that this
 pattern matched. Matches combine with noisy-OR, p = 1 - prod(1 - w), starting from `PRIOR`.
-`negatable` patterns ignore matches preceded by a negation ("do not share your OTP", as in
-genuine bank alerts). Weights are hand-set starting points, to be tuned on the dev split like
-Laya's calibration; they are not measured values.
+`negatable` patterns ignore matches that are negated in their clause ("do not share your OTP",
+"there is no fee", "koi fee nahi"); the window is in `app.tools.negation`. Weights are hand-set
+starting points, to be tuned on the dev split like Laya's calibration; they are not measured
+values.
 
 Text reaching these patterns is already PII-masked, so identifiers appear as `<PHONE_1>` etc.
 """
@@ -25,13 +26,6 @@ def cue(regex: str, weight: float, *, negatable: bool = False) -> Cue:
 
 
 PRIOR = 0.03  # probability of any statement before any cue matches
-
-# A negation inside a match, or within this many characters before it, cancels a negatable cue.
-NEGATION_WINDOW = 20
-# Devanagari combining marks are not word characters, so Hindi words use whitespace boundaries.
-_NEGATION = r"(?:\b(?:not|never|don'?t|mat|nahi|nahin|na)\b|(?<!\S)(?:मत|न|नहीं)(?!\S))"
-NEGATION_INSIDE_RE = re.compile(_NEGATION, re.IGNORECASE)
-NEGATION_BEFORE_RE = re.compile(_NEGATION + r"\W*(?:\w+\W+){0,2}$", re.IGNORECASE)
 
 _SHARE = (
     r"(?:share|send|tell|forward|give|provide|enter|type|"
@@ -54,8 +48,13 @@ NOUL_CUES: dict[str, tuple[Cue, ...]] = {
     "requests_otp_or_password": (
         cue(rf"\b{_SHARE}\W+(?:\w+\W+){{0,4}}?{_CREDENTIAL_WORDS}\b", 0.92, negatable=True),
         cue(rf"\b{_CREDENTIAL_WORDS}\W+(?:\w+\W+){{0,4}}?{_SHARE}\b", 0.88, negatable=True),
-        cue(r"(?:ओटीपी|पासवर्ड|पिन)\W+(?:\S+\s+){0,3}?(?:बताएं|बताइए|बताओ|भेजें|भेजो|शेयर)", 0.9),
-        cue(rf"\b{_CREDENTIAL_WORDS}\b", 0.15),  # a bare mention, e.g. a genuine OTP alert
+        cue(
+            r"(?:ओटीपी|पासवर्ड|पिन)\W+(?:\S+\s+){0,3}?(?:बताएं|बताइए|बताओ|भेजें|भेजो|शेयर)",
+            0.9,
+            negatable=True,
+        ),
+        # A bare mention, e.g. a genuine OTP alert; "never asks for your OTP" is none at all.
+        cue(rf"\b{_CREDENTIAL_WORDS}\b", 0.15, negatable=True),
     ),
     "requests_payment_or_fee": (
         cue(
@@ -64,9 +63,20 @@ NOUL_CUES: dict[str, tuple[Cue, ...]] = {
             0.6,
             negatable=True,
         ),
-        cue(r"(?:rs\.?|inr|₹)\s?\d[\d,]*", 0.45),
-        cue(r"\b(?:paise|paisa|rupaye|jama karo|fees? bharo|payment karo|transfer karo)\b", 0.7),
-        cue(r"भुगतान|शुल्क|पैसे भेज|जमा करें|रुपये", 0.7),
+        # An amount, unless it reports a finished transaction ("Rs 2,500 has been debited") or
+        # a balance ("Avl Bal Rs 18,240.55").
+        cue(
+            r"(?<!bal )(?<!bal: )(?<!bal\. )(?<!balance )(?<!balance: )"
+            r"(?:rs\.?|inr|₹)\s?\d[\d,]*(?:\.\d+)?(?!\d|[.,]\d|\s+(?:has\s+been\s+|was\s+|is\s+)?"
+            r"(?:debited|credited|received|spent|refunded))",
+            0.45,
+        ),
+        cue(
+            r"\b(?:paise|paisa|rupaye|jama karo|fees? bharo|payment karo|transfer karo)\b",
+            0.7,
+            negatable=True,
+        ),
+        cue(r"भुगतान|शुल्क|पैसे भेज|जमा करें|रुपये", 0.7, negatable=True),
         cue(r"<UPI_\d+>|<ACCOUNT_\d+>", 0.35),
     ),
     "moves_off_platform": (
@@ -143,7 +153,7 @@ STAGE_CUES: dict[str, tuple[Cue, ...]] = {
     "S1_INITIAL_CONTACT": (
         cue(
             r"\b(?:hello dear|hi dear|congratulations|you have been selected|"
-            r"we found your (?:profile|resume)|job (?:offer|opportunity)|hr from|hiring)\b",
+            r"we found your (?:profile|resume))\b",
             0.6,
         ),
     ),
@@ -163,6 +173,12 @@ STAGE_CUES: dict[str, tuple[Cue, ...]] = {
             0.85,
         ),
     ),
+}
+
+# Job vocabulary that places a scam at S1 but is no scam evidence by itself (a genuine interview
+# invite says "hiring" too): it shapes the stage choice, never `is_fraud_related`.
+STAGE_CONTEXT_CUES: dict[str, tuple[Cue, ...]] = {
+    "S1_INITIAL_CONTACT": (cue(r"\b(?:job (?:offer|opportunity)|hr from|hiring)\b", 0.6),),
 }
 
 # Indicator -> stage it points to, with the strength of that link.

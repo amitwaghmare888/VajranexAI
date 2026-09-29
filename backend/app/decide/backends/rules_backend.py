@@ -20,6 +20,7 @@ from app.decide.types import (
     noul_answer,
     score_answer,
 )
+from app.tools.negation import is_negated
 
 
 class RulesBackend:
@@ -73,8 +74,9 @@ def _stage_answer(question: Choice, state: str, indicators: dict[str, float]) ->
     evidence: dict[str, list[float]] = {}
     for noul_id, (stage, strength) in rp.STAGE_FROM_INDICATOR.items():
         evidence.setdefault(stage, []).append(strength * _excess(indicators[noul_id]))
-    for stage, cues in rp.STAGE_CUES.items():
-        evidence.setdefault(stage, []).extend(_matched_weights(state, cues))
+    for stage_cues in (rp.STAGE_CUES, rp.STAGE_CONTEXT_CUES):
+        for stage, cues in stage_cues.items():
+            evidence.setdefault(stage, []).extend(_matched_weights(state, cues))
     weights: dict[str, float] = {}
     for option in question.options:
         if option == BENIGN:
@@ -105,14 +107,9 @@ def _matched_weights(state: str, cues: Iterable[rp.Cue]) -> list[float]:
 
 def _matches(state: str, cue: rp.Cue) -> bool:
     for match in cue.pattern.finditer(state):
-        if not cue.negatable or not _negated(state, match.start(), match.group(0)):
+        if not cue.negatable or not is_negated(state, match.start(), match.end()):
             return True
     return False
-
-
-def _negated(state: str, start: int, matched: str) -> bool:
-    before = state[max(0, start - rp.NEGATION_WINDOW) : start]
-    return bool(rp.NEGATION_INSIDE_RE.search(matched) or rp.NEGATION_BEFORE_RE.search(before))
 
 
 def _excess(p: float) -> float:

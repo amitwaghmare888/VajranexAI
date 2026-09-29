@@ -42,9 +42,6 @@ from app.tools import url_intel
 
 ENGINE_VERSION = "2"  # 2: per-link claims, brand look-alike claims
 LOOKALIKE_SIGNAL = "url:brand_lookalike"
-# Only real identifiers raise an "identifier reused" claim; a shared organisation name or amount
-# is common and says little about a shared operator.
-REUSE_IDENTIFIER_TYPES = frozenset({"Phone", "Email", "URL", "Domain", "Account", "IP"})
 STAGES_VERSION = "1"
 RULES_DECISION_LIMITATION = (
     "The decision layer ran on its rules backend, which is keyword-based like the pattern "
@@ -238,11 +235,7 @@ def corroborate_node() -> Node:
     async def run(session: Session, state: RunState, prov: Provenance) -> str:
         ws, case_id = state.request.workspace_id, state.request.case_id
         signals = [signal for finding in state.findings for signal in finding.signals]
-        shared: list[SharedEntity] = [
-            item
-            for item in state.extras.get("shared_entities", [])
-            if item.type in REUSE_IDENTIFIER_TYPES
-        ]
+        shared: list[SharedEntity] = state.extras.get("shared_entities", [])
         kg_run = prov.start("kg_query", "1", params={"query": "shared_entities"})
         reuse = [
             ReuseFact(

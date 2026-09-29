@@ -11,6 +11,9 @@ from typing import Any, Protocol
 from app.core.schemas import AgentFinding, Entity
 
 LABEL_MAX_LENGTH = 200
+# Only real identifiers link cases. Organisations (two applicants naming the same job portal),
+# people, amounts and structural nodes are common and say nothing about a shared operator.
+LINK_IDENTIFIER_TYPES = frozenset({"Phone", "Email", "URL", "Domain", "Account", "IP"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +55,9 @@ class GraphStore(Protocol):
         """Cytoscape JSON: `{"nodes": [{"data": {...}}], "edges": [{"data": {...}}]}`."""
         ...
 
-    def shared_entities(self, workspace_id: str, case_id: str) -> list[SharedEntity]: ...
+    def shared_entities(self, workspace_id: str, case_id: str) -> list[SharedEntity]:
+        """Identifiers (`LINK_IDENTIFIER_TYPES`) of this case also mentioned by other cases."""
+        ...
 
     def graph_features(self, workspace_id: str, case_id: str) -> dict[str, float]:
         """Numeric features for stage and prediction (counts, flags as 0/1, max degree)."""

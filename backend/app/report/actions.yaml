@@ -1,6 +1,12 @@
 # Recommended actions (explainable-report skill), keyed by fraud stage and by claim template.
 # The report lists stage actions (current, then the most likely next), then claim actions,
-# then the defaults, without duplicates.
+# then the defaults, without duplicates, unless `low_risk` applies.
+
+# Replaces every other list when risk is LOW and the case has no payment identifiers (no
+# account or UPI ID to freeze): nothing to report, only a check through the official channel.
+low_risk:
+  - "No fraud indicators in this case need action."
+  - "If in doubt, verify the sender through the organisation's official website or helpline, not the contact details in the message."
 
 default:
   - "Preserve the original messages and screenshots; the SHA-256 hashes in this report prove they were not changed."

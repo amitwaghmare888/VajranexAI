@@ -11,13 +11,14 @@ import re
 from dataclasses import dataclass
 
 from app.core.schemas import Severity, StageId
+from app.tools.negation import is_negated
 
 SCAM_THRESHOLD = 60
 SUSPICIOUS_THRESHOLD = 30
 MAX_SCORE = 100
 
-# Fixed-width negation guard for request patterns ("do not share your OTP").
-_NOT = r"(?<!not )(?<!never )(?<!don't )(?<!mat )"
+# Request indicators that a negation cancels ("there is no fee", "do not share your OTP").
+NEGATABLE_INDICATORS = frozenset({"payment_request", "credential_request"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -255,8 +256,7 @@ PATTERNS: tuple[ScamPattern, ...] = (
     # --- VAJRANEX additions: credentials and authority ---
     _p(
         "otp_request",
-        _NOT
-        + r"\b(?:share|send|tell|batao|bata do|bhejo)\W+(?:\w+\W+){0,3}?(?:otp|pin|password|cvv)\b"
+        r"\b(?:share|send|tell|batao|bata do|bhejo)\W+(?:\w+\W+){0,3}?(?:otp|pin|password|cvv)\b"
         # Hinglish order: "OTP bata do"; a "mat"/"na"/"nahi" in between means "do not".
         r"|\b(?:otp|pin|password|cvv)\W+(?:(?!mat\b|na\b|nahi\b)\w+\W+){0,3}?"
         r"(?:batao|bata do|bhejo|bhej do|share karo|send karo)\b",
@@ -313,12 +313,19 @@ class PatternMatch:
 
 
 def scan(text: str) -> list[PatternMatch]:
-    """First match of each pattern, in pattern order (KAVACH counts each pattern once)."""
+    """First match of each pattern, in pattern order (KAVACH counts each pattern once).
+
+    For payment and credential patterns the first match that is not negated counts, so
+    "No registration fee. Pay 499 to confirm" still matches on "Pay 499".
+    """
     matches = []
     for pattern in PATTERNS:
-        found = pattern.regex.search(text)
-        if found:
+        negatable = pattern.indicator in NEGATABLE_INDICATORS
+        for found in pattern.regex.finditer(text):
+            if negatable and is_negated(text, found.start(), found.end()):
+                continue
             matches.append(PatternMatch(pattern, found.group(0), found.start(), found.end()))
+            break
     return matches
 
 

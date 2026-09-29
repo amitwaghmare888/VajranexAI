@@ -17,6 +17,7 @@ from sqlmodel import Session, col, func, select
 
 from app.core.clock import Clock, as_utc
 from app.core.normalize import defang, mask_phone
+from app.kg.store import LINK_IDENTIFIER_TYPES
 from app.repositories.cases import CaseRepository
 from app.repositories.models import Case, Claim, InvestigationRun, KgEdge, KgNode
 from app.services.dashboard_kpis import (
@@ -32,8 +33,6 @@ from app.services.dashboard_kpis import (
 TOP_IDENTIFIERS = 4
 RECENT_CASES = 5
 HIGH_RISK = frozenset({"HIGH", "CRITICAL"})
-# Identifier types whose reuse across cases links them (as in the corroboration node).
-LINK_TYPES = frozenset({"Phone", "Email", "URL", "Domain", "Account", "IP"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,7 +181,7 @@ class DashboardService:
         )
         cases: dict[str, set[str]] = defaultdict(set)
         for key, case_id in rows:
-            if key.split(":", 1)[0] in LINK_TYPES:
+            if key.split(":", 1)[0] in LINK_IDENTIFIER_TYPES:
                 cases[key].add(case_id)
         return cases
 

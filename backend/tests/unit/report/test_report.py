@@ -81,6 +81,37 @@ def test_actions_follow_current_stage_next_stage_claims_then_defaults() -> None:
     assert len(actions) == len(set(actions))
 
 
+def test_low_risk_without_payment_identifiers_advises_no_freeze_or_report() -> None:
+    quiet = inputs(
+        claims=[claim("Message names the organisation Naukri", "CONTEXT", "LOW", 0.5)],
+        stage=StageAssessment(
+            current=None, confidence=0.0, reached=[], scores={}, evidence_per_stage={}
+        ),
+        predictions=[],
+        claim_templates=frozenset({"organization_named"}),
+    )
+
+    report = build_report(quiet, NOW)
+
+    assert report.risk_level == "LOW"
+    assert report.recommended_actions[0] == "No fraud indicators in this case need action."
+    assert "official website or helpline" in report.recommended_actions[1]
+    text = " ".join([*report.recommended_actions, report.narrative]).lower()
+    for advice in ("freeze", "1930", "cybercrime.gov.in", "report the"):
+        assert advice not in text
+    assert "No fraud indicators in this case need action." in report.narrative
+
+
+def test_low_risk_with_a_payment_identifier_keeps_the_full_advice() -> None:
+    upi = ReportIdentifier(type="Account", value="x@okaxis", label="x@okaxis")
+    low = inputs(claims=[], identifiers=[upi])
+
+    report = build_report(low, NOW)
+
+    assert report.risk_level == "LOW"
+    assert report.recommended_actions[-1].startswith("Do not reply, pay")
+
+
 def test_report_fields_limitations_and_template_narrative() -> None:
     report = build_report(inputs(), NOW)
 

@@ -60,17 +60,15 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
     )
   }
   const item = caseQuery.data
+  const run = () => {
+    start.mutate(undefined, {
+      onError: (error) => {
+        showErrorToast('Could not start the investigation', error)
+      },
+    })
+  }
   const runButton = canRun ? (
-    <Button
-      disabled={active || start.isPending}
-      onClick={() => {
-        start.mutate(undefined, {
-          onError: (error) => {
-            showErrorToast('Could not start the investigation', error)
-          },
-        })
-      }}
-    >
+    <Button disabled={active || start.isPending} onClick={run}>
       {active ? <LoaderCircle className="animate-spin" aria-hidden /> : <Play aria-hidden />}
       {active ? 'Investigating…' : 'Run investigation'}
     </Button>
@@ -159,7 +157,13 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
           </p>
         )
       ) : (
-        <CaseOverview run={latest} report={reportData} events={events} />
+        <CaseOverview
+          run={latest}
+          report={reportData}
+          events={events}
+          onRetry={canRun ? run : undefined}
+          retrying={start.isPending}
+        />
       )}
     </div>
   )

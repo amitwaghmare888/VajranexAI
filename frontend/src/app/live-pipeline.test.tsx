@@ -99,9 +99,13 @@ function report(runId: string, claim: string, narrative: string): CaseReport {
 }
 
 /** A case whose runs and report the test changes as the stream goes on. */
-function stubCase(initial: { runs: unknown[]; report: CaseReport | null }) {
+function stubCase(
+  initial: { runs: unknown[]; report: CaseReport | null },
+  extra: (state: { runs: unknown[] }) => Parameters<typeof stubApi>[0] = () => ({}),
+) {
   const state = { ...initial }
   const api = stubApi({
+    ...extra(state),
     'GET /api/v1/auth/session': sessionOf(),
     'GET /health/ready': () => Response.json(readyBody),
     [`GET /api/v1/cases/${CASE.id}`]: () => Response.json(CASE),
@@ -303,6 +307,37 @@ describe('Live pipeline', () => {
     expect(await screen.findByText('New claim from the re-run')).toBeInTheDocument()
     expect(screen.queryByText('Old claim from the first run')).not.toBeInTheDocument()
     expect(screen.queryByText('Updating…')).not.toBeInTheDocument()
+  })
+
+  it('offers Retry instead of an endless timer when a running run goes quiet', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource)
+    const retried = run('run-2', 'queued')
+    stubCase({ runs: [run('run-1', 'running')], report: null }, (state) => ({
+      'GET /api/v1/auth/csrf': () => Response.json({ csrf_token: 'tok' }),
+      [`POST /api/v1/cases/${CASE.id}/investigations`]: () => {
+        state.runs = [retried, { ...run('run-1', 'failed'), error: 'Stalled' }]
+        return Response.json(retried, { status: 202 })
+      },
+    }))
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-09-28T10:00:40Z')) // 39 s after the start: not yet stuck
+
+    renderCase()
+    await screen.findByRole('list', { name: 'Investigation steps' })
+    expect(screen.getByText('39 s')).toBeInTheDocument()
+    expect(screen.queryByText('This run seems stuck')).not.toBeInTheDocument()
+
+    vi.setSystemTime(new Date('2026-09-28T10:01:02Z')) // 61 s without an event
+    expect(
+      await screen.findByText('This run seems stuck', {}, { timeout: 2000 }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('61 s')).not.toBeInTheDocument()
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText('Queued, waiting for a free worker')).toBeInTheDocument()
+    expect(screen.queryByText('This run seems stuck')).not.toBeInTheDocument()
+    expect(lastEventSource().url).toContain('/investigations/run-2/events')
   })
 
   it('opens a new case directly on its live pipeline', async () => {

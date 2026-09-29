@@ -28,6 +28,8 @@ export interface PipelineView {
   narrative: InvestigationEvent | undefined
   /** Stage from classify_stage's final event, before the report exists. */
   stage: LiveStage | undefined
+  /** Server time of the latest event: the run's last sign of progress. */
+  lastActivity: string | undefined
 }
 
 /** Derive what the live pipeline shows from the run's events (replayed or live). */
@@ -59,6 +61,7 @@ export function pipelineView(events: InvestigationEvent[]): PipelineView {
     narrative: events.filter((event) => event.node === 'narrative').at(-1),
     stage:
       events.find((event) => event.node === 'classify_stage' && event.stage)?.stage ?? undefined,
+    lastActivity: events.at(-1)?.created_at,
   }
 }
 

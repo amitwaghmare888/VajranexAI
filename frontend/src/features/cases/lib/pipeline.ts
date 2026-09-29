@@ -9,6 +9,12 @@ export const PIPELINE_NODES: readonly { id: string; label: string }[] = [
   { id: 'build_report', label: 'Report' },
 ]
 
+/**
+ * A running run with no event for this long looks stuck; the case page offers Retry. Matches the
+ * backend's INVESTIGATION_STALL_SECONDS, after which starting again replaces the stalled run.
+ */
+export const STALL_MS = 60_000
+
 /** Share of the pipeline finished while `node` runs (0 when queued), 0 to 1. */
 export function pipelineProgress(node: string | null | undefined): number {
   const index = PIPELINE_NODES.findIndex((item) => item.id === node)

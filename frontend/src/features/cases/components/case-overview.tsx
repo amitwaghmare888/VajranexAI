@@ -23,8 +23,13 @@ export function CaseOverview({
   run,
   report,
   events,
+  onRetry,
+  retrying,
 }: {
   run: InvestigationRun
+  /** Start the case again when the run looks stuck (editors only). */
+  onRetry?: () => void
+  retrying?: boolean
   /** Latest succeeded report of the case: this run's, or an earlier one. */
   report: CaseReport | null
   events: InvestigationEvent[]
@@ -39,7 +44,7 @@ export function CaseOverview({
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <Card title="Investigation run" className="lg:col-span-3">
-        <LivePipeline run={run} view={view} />
+        <LivePipeline run={run} view={view} onRetry={onRetry} retrying={retrying} />
         {shown && (
           <p
             key={shown.narrative}

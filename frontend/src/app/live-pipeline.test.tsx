@@ -164,7 +164,7 @@ afterEach(() => {
 describe('Live pipeline', () => {
   it('streams steps, progress, the stage, the report and the narrative', async () => {
     vi.stubGlobal('EventSource', FakeEventSource)
-    const { state } = stubCase({ runs: [run('run-1', 'running')], report: null })
+    const { state, api } = stubCase({ runs: [run('run-1', 'running')], report: null })
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-09-28T10:00:13.400Z')) // 12.4 s after the run started
 
@@ -229,6 +229,9 @@ describe('Live pipeline', () => {
     expect(screen.getByText('A payment was requested')).toBeInTheDocument()
     expect(screen.getByText('Template summary.')).toBeInTheDocument()
     expect(screen.getByText('Investigation complete in 1.9 s')).toBeInTheDocument()
+    // A run can match the watchlist: the bell is refreshed on the final event.
+    const bellLoads = api.requests.filter((r) => r.url.endsWith('/api/v1/notifications'))
+    expect(bellLoads.length).toBeGreaterThanOrEqual(2)
     expect(screen.queryByText('12 s')).not.toBeInTheDocument()
     expect(screen.getByText('Writing the narrative…')).toBeInTheDocument()
 

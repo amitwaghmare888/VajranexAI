@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
+import { notificationKeys } from '@/features/notifications'
 import { env } from '@/shared/config/env'
 
 import { caseKeys } from '../api'
@@ -18,9 +19,9 @@ interface Stream {
  * Progress events of one investigation run over SSE (`/api/v1/investigations/{id}/events`).
  * The server replays stored events first, so a page refresh never loses progress; the browser
  * reconnects with `Last-Event-ID` after a network drop. On the run's final event the case, its
- * runs and its report are refetched. When a `narrative` follow-up started (it starts before the
- * run's final event), the stream stays open until the narrative's final event and the report
- * is refetched again, so the LLM narrative replaces the template in place.
+ * runs, its report and the notifications are refetched. When a `narrative` follow-up started
+ * (it starts before the run's final event), the stream stays open until the narrative's final
+ * event and the report is refetched again, so the LLM narrative replaces the template in place.
  */
 export function useInvestigationEvents(caseId: string, runId: string | undefined) {
   const queryClient = useQueryClient()
@@ -54,7 +55,13 @@ export function useInvestigationEvents(caseId: string, runId: string | undefined
         }
       } else if (event.node === 'run' && FINAL.has(event.status)) {
         if (!narrativePending) source.close()
-        refetch(caseKeys.detail(caseId), caseKeys.runs(caseId), caseKeys.report(caseId))
+        // A run can match the watchlist, which notifies: refresh the bell too.
+        refetch(
+          caseKeys.detail(caseId),
+          caseKeys.runs(caseId),
+          caseKeys.report(caseId),
+          notificationKeys.all,
+        )
       }
     }
     source.addEventListener('progress', onProgress)

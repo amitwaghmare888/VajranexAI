@@ -3,6 +3,8 @@ import type { GraphPalette } from './palette'
 
 /** Above this many nodes, labels and rings wait for a closer zoom (level of detail). */
 export const DENSE_NODES = 300
+/** Up to this many nodes every label fits: they show at any zoom. */
+export const SPARSE_NODES = 60
 const LABEL_FADE_START = 1.2 // zoom where labels start to appear
 const LABEL_FADE_END = 2 // zoom where they are fully visible
 const DIMMED = 0.15
@@ -14,6 +16,7 @@ export interface DrawState {
   hovered: string | null
   showLabels: boolean
   dense: boolean
+  sparse: boolean
   /** Keys on the watchlist (accent ring). */
   watchlisted: ReadonlySet<string>
 }
@@ -26,8 +29,10 @@ export function withAlpha(color: string, alpha: number): string {
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`
 }
 
-/** Label opacity at zoom `scale`: fades in between 1.2 and 2 (dense graphs from 2). */
-export function labelAlpha(scale: number, dense: boolean): number {
+/** Label opacity at zoom `scale`: fades in between 1.2 and 2 (dense graphs from 2); sparse
+ * graphs always show their labels. */
+export function labelAlpha(scale: number, dense: boolean, sparse = false): number {
+  if (sparse) return 1
   const start = dense ? LABEL_FADE_END : LABEL_FADE_START
   return Math.max(0, Math.min(1, (scale - start) / (LABEL_FADE_END - LABEL_FADE_START)))
 }
@@ -82,7 +87,7 @@ export function drawNode(
       ring(ctx, node, node.radius + 1.5 * px, palette.critical, 1.5 * px)
   }
   if (node.id === state.selected) ring(ctx, node, node.radius + 7 * px, palette.accent, 2 * px)
-  const alpha = focused ? 1 : state.showLabels ? labelAlpha(scale, state.dense) : 0
+  const alpha = focused ? 1 : state.showLabels ? labelAlpha(scale, state.dense, state.sparse) : 0
   if (alpha > 0) {
     ctx.globalAlpha = (dim ? DIMMED : 1) * alpha
     ctx.font = `${12 * px}px "JetBrains Mono Variable", ui-monospace, monospace`

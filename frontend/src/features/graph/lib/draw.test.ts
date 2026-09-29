@@ -9,6 +9,7 @@ describe('graph drawing helpers', () => {
     expect(labelAlpha(3, false)).toBe(1)
     expect(labelAlpha(1.6, true)).toBe(0)
     expect(labelAlpha(3, true)).toBe(1)
+    expect(labelAlpha(0.4, false, true)).toBe(1) // a small graph always shows its labels
   })
 
   it('adds alpha to hex colours and leaves other forms alone', () => {

@@ -84,21 +84,21 @@ export function EntityProfileView({ entityKey }: { entityKey: string }) {
         }
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Cases" value={data.cases.length} hint="Cases whose evidence mentions it" />
+        <StatCard label="Cases" value={data.cases.length} hint="Mention it in their evidence" />
         <StatCard
           label="First seen"
           value={data.first_seen ? formatDate(data.first_seen) : '—'}
-          hint="When the first evidence naming it was added"
+          hint="First evidence naming it"
         />
         <StatCard
           label="Last seen"
           value={data.last_seen ? formatDate(data.last_seen) : '—'}
-          hint="When the latest evidence naming it was added"
+          hint="Latest evidence naming it"
         />
         <StatCard
           label="Threat-intel verdicts"
           value={data.verdicts.length}
-          hint="Answers from threat-intelligence sources"
+          hint="Answers from intel sources"
         />
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

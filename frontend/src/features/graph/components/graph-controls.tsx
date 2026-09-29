@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import type { ForceNode } from '../lib/graph-model'
+import { fitView } from '../lib/layout'
 import { type GraphPalette, typeLabel } from '../lib/palette'
 import type { GraphHandle } from './force-graph-view'
 
@@ -21,6 +22,8 @@ interface ControlsProps {
   /** Changes whenever the view moved; the mini-map redraws then. */
   version: number
   reducedMotion: boolean
+  /** Small canvases leave out the mini-map (the legend needs the room). */
+  showMiniMap: boolean
 }
 
 /** Zoom in, zoom out, fit to view and the mini-map (bottom right of the canvas). */
@@ -31,6 +34,7 @@ export function GraphControls({
   view,
   version,
   reducedMotion,
+  showMiniMap,
 }: ControlsProps) {
   const duration = reducedMotion ? 0 : 250
   const zoomBy = (factor: number) => {
@@ -56,11 +60,24 @@ export function GraphControls({
         >
           <Minus aria-hidden />
         </IconButton>
-        <IconButton label="Fit to view" onClick={() => graphRef.current?.zoomToFit(duration, 48)}>
+        <IconButton
+          label="Fit to view"
+          onClick={() => {
+            if (graphRef.current) fitView(graphRef.current)
+          }}
+        >
           <Maximize aria-hidden />
         </IconButton>
       </div>
-      <MiniMap graphRef={graphRef} nodes={nodes} palette={palette} view={view} version={version} />
+      {showMiniMap && (
+        <MiniMap
+          graphRef={graphRef}
+          nodes={nodes}
+          palette={palette}
+          view={view}
+          version={version}
+        />
+      )}
     </div>
   )
 }
@@ -105,7 +122,7 @@ function MiniMap({
   palette,
   view,
   version,
-}: Omit<ControlsProps, 'reducedMotion'>) {
+}: Omit<ControlsProps, 'reducedMotion' | 'showMiniMap'>) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const frame = useRef<Frame>({ minX: 0, minY: 0, scale: 1 })
 

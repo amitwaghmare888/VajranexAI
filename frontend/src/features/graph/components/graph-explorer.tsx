@@ -25,6 +25,9 @@ import {
 const ForceGraphView = lazy(() => import('./force-graph-view'))
 
 const JUMP_ZOOM = 3
+// Below this canvas size the mini-map is left out so the legend and controls do not collide.
+const COMPACT_HEIGHT = 480
+const COMPACT_WIDTH = 640
 
 export interface GraphExplorerProps {
   graph: Graph | undefined
@@ -73,6 +76,7 @@ export function GraphExplorer(props: GraphExplorerProps) {
     [data, tools.hiddenTypes, tools.crossCase, focusCaseId, props.scope?.value],
   )
   const types = useMemo(() => typesIn(data.nodes), [data])
+  const compact = size.height < COMPACT_HEIGHT || size.width < COMPACT_WIDTH
   const watchlisted = useMemo(
     () => new Set(data.nodes.filter((node) => node.watchlist).map((node) => node.id)),
     [data],
@@ -178,7 +182,12 @@ export function GraphExplorer(props: GraphExplorerProps) {
       </div>
       {tools.mode === 'graph' && (
         <>
-          <div className="absolute bottom-3 left-3">
+          <div
+            className={cn(
+              'absolute bottom-3 left-3',
+              compact ? 'max-w-[calc(100%-4.5rem)]' : 'max-w-[calc(100%-15rem)]',
+            )}
+          >
             <GraphLegend types={types} palette={palette} />
           </div>
           <div className="absolute right-3 bottom-3">
@@ -189,6 +198,7 @@ export function GraphExplorer(props: GraphExplorerProps) {
               view={size}
               version={version}
               reducedMotion={reducedMotion}
+              showMiniMap={!compact}
             />
           </div>
         </>

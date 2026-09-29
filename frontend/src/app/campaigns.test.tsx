@@ -122,7 +122,9 @@ describe('Campaigns page', () => {
       within(first).getByText(/2 cases · 1 shared identifier · active 23 days/),
     ).toBeInTheDocument()
     expect(within(first).getByText('Critical')).toBeInTheDocument()
-    expect(within(first).getByText('S6 Takeover')).toBeInTheDocument()
+    expect(within(first).getByText(/Most cases at/)).toHaveTextContent(
+      'Most cases at S6 Account takeover',
+    )
     expect(within(first).getByText('+91 98••• ••210')).toBeInTheDocument()
     const detail = screen.getByRole('region', { name: 'TechNova Solutions Pvt Ltd details' })
     expect(await within(detail).findByText('c1 first')).toBeInTheDocument()

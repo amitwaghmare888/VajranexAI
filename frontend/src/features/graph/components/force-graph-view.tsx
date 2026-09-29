@@ -1,7 +1,14 @@
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
 
-import { drawLinkLabel, drawNode, DENSE_NODES, type DrawState, linkColor } from '../lib/draw'
+import {
+  drawLinkLabel,
+  drawNode,
+  DENSE_NODES,
+  type DrawState,
+  SPARSE_NODES,
+  linkColor,
+} from '../lib/draw'
 import {
   type ForceData,
   type ForceLink,
@@ -9,13 +16,13 @@ import {
   freezeLayout,
   highlightOf,
 } from '../lib/graph-model'
+import { fitView, spreadLayout } from '../lib/layout'
 import type { GraphPalette } from '../lib/palette'
 
 export type GraphHandle = ForceGraphMethods<ForceNode, ForceLink>
 
 const DOUBLE_CLICK_MS = 300
 const COOLDOWN_MS = 8_000 // the simulation stops (and stops using CPU) after this
-const FIT_PADDING = 48
 
 interface ForceGraphViewProps {
   data: ForceData
@@ -49,6 +56,7 @@ export default function ForceGraphView(props: ForceGraphViewProps) {
   const lastClick = useRef({ key: '', at: 0 })
   const fitted = useRef(false)
   const dense = data.nodes.length > DENSE_NODES
+  const sparse = data.nodes.length <= SPARSE_NODES
   const lit = useMemo(() => highlightOf(hovered ?? selected, data.links), [hovered, selected, data])
   const state: DrawState = {
     palette: props.palette,
@@ -57,10 +65,14 @@ export default function ForceGraphView(props: ForceGraphViewProps) {
     hovered,
     showLabels: props.showLabels,
     dense,
+    sparse,
     watchlisted: props.watchlisted,
   }
 
   usePauseWhenHidden(graphRef, props.container)
+  useEffect(() => {
+    if (graphRef.current) spreadLayout(graphRef.current)
+  }, [graphRef])
   useFreeze(data.nodes, physics, pinnedByUser, graphRef)
 
   const handleClick = useCallback(
@@ -126,7 +138,7 @@ export default function ForceGraphView(props: ForceGraphViewProps) {
       onEngineStop={() => {
         if (!fitted.current) {
           fitted.current = true
-          graphRef.current?.zoomToFit(reducedMotion ? 0 : 400, FIT_PADDING)
+          if (graphRef.current) fitView(graphRef.current)
         }
         onViewChange()
       }}

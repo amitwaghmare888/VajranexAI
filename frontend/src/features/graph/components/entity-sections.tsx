@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { stageInfo, toClaimStatus, toSeverity } from '@/shared/config/fraud'
-import { formatDateTime } from '@/shared/lib/format-date'
+import { formatDate, formatDateTime } from '@/shared/lib/format-date'
 import { ConfidenceBar } from '@/shared/ui/confidence-bar'
 import { HighlightedExcerpt } from '@/shared/ui/highlighted-excerpt'
 import { MonoText } from '@/shared/ui/mono-text'
@@ -44,7 +44,7 @@ export function CasesTable({ cases }: { cases: Cases }) {
     <table className="w-full text-sm">
       <thead className="text-xs text-muted-foreground">
         <tr className="h-8 text-left">
-          <th className="font-medium">Case</th>
+          <th className="w-1/2 font-medium">Case</th>
           <th className="font-medium">Risk</th>
           <th className="font-medium">Stage</th>
           <th className="text-right font-medium">Last seen</th>
@@ -57,7 +57,9 @@ export function CasesTable({ cases }: { cases: Cases }) {
               <Link to={`/cases/${item.id}`} className="block truncate hover:text-primary">
                 {item.title}
               </Link>
-              <MonoText className="text-xs text-muted-foreground">{item.reference}</MonoText>
+              <MonoText className="text-xs whitespace-nowrap text-muted-foreground">
+                {item.reference}
+              </MonoText>
             </td>
             <td>
               {item.risk_level ? <SeverityDot severity={toSeverity(item.risk_level)} /> : '—'}
@@ -70,7 +72,7 @@ export function CasesTable({ cases }: { cases: Cases }) {
               )}
             </td>
             <td className="text-right font-mono text-xs text-muted-foreground tabular-nums">
-              {formatDateTime(item.last_seen)}
+              {formatDate(item.last_seen)}
             </td>
           </tr>
         ))}

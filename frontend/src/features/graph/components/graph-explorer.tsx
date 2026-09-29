@@ -1,0 +1,192 @@
+import { Network, RotateCw } from 'lucide-react'
+import { lazy, type ReactNode, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+
+import { cn } from '@/shared/lib/utils'
+import { useReducedMotion } from '@/shared/lib/use-reduced-motion'
+import { Button } from '@/shared/ui/button'
+import { EmptyState } from '@/shared/ui/empty-state'
+import { Skeleton } from '@/shared/ui/skeleton'
+
+import { filterGraph, toForceData, typesIn } from '../lib/graph-model'
+import { useGraphPalette } from '../lib/palette'
+import { useElementSize } from '../lib/use-element-size'
+import type { Graph } from '../types'
+import type { GraphHandle } from './force-graph-view'
+import { GraphControls, GraphLegend } from './graph-controls'
+import { GraphList } from './graph-list'
+import { type GraphScope, GraphToolbar, type ToolbarState } from './graph-toolbar'
+
+// The canvas library loads only when a graph is shown.
+const ForceGraphView = lazy(() => import('./force-graph-view'))
+
+const JUMP_ZOOM = 3
+const EMPTY_WATCHLIST: ReadonlySet<string> = new Set()
+
+export interface GraphExplorerProps {
+  graph: Graph | undefined
+  isPending: boolean
+  isError: boolean
+  onRetry: () => void
+  selected: string | null
+  onSelect: (key: string | null) => void
+  /** Case graphs: the case whose own links stay when cross-case links are off. */
+  focusCaseId?: string
+  scope?: { value: GraphScope; onChange: (scope: GraphScope) => void }
+  depth?: { value: number; onChange: (depth: number) => void }
+  /** What to show when the graph has no nodes (message and action). */
+  empty: { title: string; description: string; action?: ReactNode }
+  /** Watchlisted node keys (accent ring). */
+  watchlisted?: ReadonlySet<string>
+  className?: string
+}
+
+/**
+ * Graph explorer: the live canvas (or its List view) with the toolbar, zoom controls, mini-map
+ * and legend, plus loading, empty and error states. Selection is controlled by the caller (the
+ * inspector panel reads it).
+ */
+export function GraphExplorer(props: GraphExplorerProps) {
+  const { graph, selected, onSelect, focusCaseId } = props
+  const [tools, setTools] = useState<ToolbarState>({
+    hiddenTypes: new Set(),
+    crossCase: true,
+    labels: true,
+    physics: true,
+    mode: 'graph',
+  })
+  const [version, setVersion] = useState(0)
+  const graphRef = useRef<GraphHandle | undefined>(undefined)
+  const [container, setContainer] = useState<HTMLDivElement | null>(null)
+  const size = useElementSize(container)
+  const palette = useGraphPalette()
+  const reducedMotion = useReducedMotion()
+  const data = useMemo(() => (graph ? toForceData(graph) : { nodes: [], links: [] }), [graph])
+  const shown = useMemo(
+    () =>
+      filterGraph(data, {
+        hiddenTypes: tools.hiddenTypes,
+        crossCase: tools.crossCase || props.scope?.value === 'global',
+        focusCaseId,
+      }),
+    [data, tools.hiddenTypes, tools.crossCase, focusCaseId, props.scope?.value],
+  )
+  const types = useMemo(() => typesIn(data.nodes), [data])
+  const bump = useCallback(() => {
+    setVersion((v) => v + 1)
+  }, [])
+
+  const jump = (key: string) => {
+    onSelect(key)
+    const node = data.nodes.find((n) => n.id === key)
+    const handle = graphRef.current
+    if (!node || !handle || tools.mode !== 'graph') return
+    const duration = reducedMotion ? 0 : 400
+    handle.centerAt(node.x ?? 0, node.y ?? 0, duration)
+    handle.zoom(JUMP_ZOOM, duration)
+  }
+
+  if (props.isPending && !graph) {
+    return (
+      <Skeleton
+        className={cn('h-[600px] w-full rounded-xl', props.className)}
+        aria-label="Loading graph"
+      />
+    )
+  }
+  if (props.isError && !graph) {
+    return (
+      <div role="alert" className="rounded-xl border bg-card px-5 py-4 text-sm">
+        <p className="font-medium">The graph could not be loaded.</p>
+        <Button className="mt-3" variant="outline" onClick={props.onRetry}>
+          <RotateCw aria-hidden />
+          Retry
+        </Button>
+      </div>
+    )
+  }
+  if (!graph || graph.nodes.length === 0) {
+    return (
+      <EmptyState
+        icon={Network}
+        title={props.empty.title}
+        description={props.empty.description}
+        actions={props.empty.action}
+      />
+    )
+  }
+
+  return (
+    <div
+      ref={setContainer}
+      className={cn(
+        'relative h-[600px] overflow-hidden rounded-xl border bg-card',
+        props.className,
+      )}
+    >
+      {tools.mode === 'graph' ? (
+        <div
+          role="img"
+          aria-label={`Knowledge graph: ${String(shown.nodes.length)} nodes and ${String(shown.links.length)} links. Use the List view to browse them.`}
+        >
+          <Suspense fallback={<Skeleton className="absolute inset-0" />}>
+            {size.width > 0 && (
+              <ForceGraphView
+                data={shown}
+                width={size.width}
+                height={size.height}
+                palette={palette}
+                selected={selected}
+                onSelect={onSelect}
+                showLabels={tools.labels}
+                physics={tools.physics}
+                reducedMotion={reducedMotion}
+                watchlisted={props.watchlisted ?? EMPTY_WATCHLIST}
+                graphRef={graphRef}
+                container={container}
+                onViewChange={bump}
+              />
+            )}
+          </Suspense>
+        </div>
+      ) : (
+        <GraphList data={shown} selected={selected} onSelect={onSelect} />
+      )}
+      <div className="absolute top-3 right-3 left-3">
+        <GraphToolbar
+          nodes={graph.nodes}
+          types={types}
+          state={tools}
+          onChange={(next) => {
+            setTools((current) => ({ ...current, ...next }))
+          }}
+          onJump={jump}
+          scope={props.scope}
+          depth={props.scope?.value === 'global' ? undefined : props.depth}
+        />
+        {graph.truncated && (
+          <p className="mt-2 inline-block rounded-md border material-popover px-2 py-1 text-xs text-muted-foreground">
+            Showing the {graph.nodes.length.toLocaleString()} best-connected of{' '}
+            {graph.total_nodes.toLocaleString()} nodes
+          </p>
+        )}
+      </div>
+      {tools.mode === 'graph' && (
+        <>
+          <div className="absolute bottom-3 left-3">
+            <GraphLegend types={types} palette={palette} />
+          </div>
+          <div className="absolute right-3 bottom-3">
+            <GraphControls
+              graphRef={graphRef}
+              nodes={shown.nodes}
+              palette={palette}
+              view={size}
+              version={version}
+              reducedMotion={reducedMotion}
+            />
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

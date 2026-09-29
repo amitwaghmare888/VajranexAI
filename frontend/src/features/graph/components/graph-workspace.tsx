@@ -38,7 +38,7 @@ export function CaseGraph({ caseId }: { caseId: string }) {
         onSelect={setSelected}
         focusCaseId={caseId}
         scope={{ value: scope, onChange: setScope }}
-        depth={{ value: depth, onChange: setDepth }}
+        depth={{ value: depth, max: 3, onChange: setDepth, hint: 'case hops' }}
         empty={EMPTY}
       />
       <div className="h-[600px]">

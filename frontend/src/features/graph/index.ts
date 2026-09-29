@@ -5,6 +5,7 @@ export {
   useNeighbourhood,
   useWorkspaceGraph,
 } from './api'
+export { EntityProfileView } from './components/entity-profile'
 export { GraphExplorer, type GraphExplorerProps } from './components/graph-explorer'
 export { GraphInspector } from './components/graph-inspector'
 export { entityPath } from './lib/entity-path'

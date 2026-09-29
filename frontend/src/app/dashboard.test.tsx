@@ -135,8 +135,8 @@ describe('Dashboard', () => {
     expect(await screen.findByText('+91 98••• ••210')).toBeInTheDocument()
     expect(screen.getByText('Top 4')).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'View cases with Phone +91 98••• ••210' }),
-    ).toHaveAttribute('href', '/cases?entity=Phone%3A%2B919876543210')
+      screen.getByRole('link', { name: 'View the profile of Phone +91 98••• ••210' }),
+    ).toHaveAttribute('href', '/entities/Phone%3A%2B919876543210')
     await user.click(screen.getByRole('button', { name: 'Copy Phone' }))
     expect(await navigator.clipboard.readText()).toBe('+91 98765 43210')
     expect(await screen.findByText('Copied')).toBeInTheDocument()

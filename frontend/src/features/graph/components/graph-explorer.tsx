@@ -14,7 +14,12 @@ import type { Graph } from '../types'
 import type { GraphHandle } from './force-graph-view'
 import { GraphControls, GraphLegend } from './graph-controls'
 import { GraphList } from './graph-list'
-import { type GraphScope, GraphToolbar, type ToolbarState } from './graph-toolbar'
+import {
+  type GraphScope,
+  GraphToolbar,
+  type GraphToolbarProps,
+  type ToolbarState,
+} from './graph-toolbar'
 
 // The canvas library loads only when a graph is shown.
 const ForceGraphView = lazy(() => import('./force-graph-view'))
@@ -32,7 +37,7 @@ export interface GraphExplorerProps {
   /** Case graphs: the case whose own links stay when cross-case links are off. */
   focusCaseId?: string
   scope?: { value: GraphScope; onChange: (scope: GraphScope) => void }
-  depth?: { value: number; onChange: (depth: number) => void }
+  depth?: GraphToolbarProps['depth']
   /** What to show when the graph has no nodes (message and action). */
   empty: { title: string; description: string; action?: ReactNode }
   /** Watchlisted node keys (accent ring). */

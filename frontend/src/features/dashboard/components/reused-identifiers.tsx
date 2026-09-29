@@ -1,6 +1,7 @@
 import { Copy, Globe, Link2, Mail, Phone, Server, Wallet, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { entityPath } from '@/features/graph'
 import { copyToClipboard } from '@/shared/lib/copy'
 import { MonoText } from '@/shared/ui/mono-text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
@@ -77,9 +78,9 @@ function IdentifierRow({ item }: { item: ReusedIdentifier }) {
         {item.case_count} cases
       </span>
       <Link
-        to={`/cases?entity=${encodeURIComponent(item.key)}`}
+        to={entityPath(item.key)}
         className="rounded text-xs font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        aria-label={`View cases with ${name}`}
+        aria-label={`View the profile of ${name}`}
       >
         View
       </Link>

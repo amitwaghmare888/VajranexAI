@@ -26,7 +26,7 @@ export interface ToolbarState {
   mode: GraphMode
 }
 
-interface GraphToolbarProps {
+export interface GraphToolbarProps {
   nodes: readonly GraphNode[]
   types: readonly string[]
   state: ToolbarState
@@ -34,8 +34,8 @@ interface GraphToolbarProps {
   onJump: (key: string) => void
   /** Case graphs only: Local (this case, by depth) or Global (the workspace). */
   scope?: { value: GraphScope; onChange: (scope: GraphScope) => void }
-  /** Case graphs in Local scope only: how many case hops to follow (1 to 3). */
-  depth?: { value: number; onChange: (depth: number) => void }
+  /** Case graphs in Local scope (1 to 3 case hops) and neighbourhoods (1 to 2 hops). */
+  depth?: { value: number; max: number; onChange: (depth: number) => void; hint: string }
 }
 
 /** Floating toolbar over the graph: search, type filter, depth, scope, toggles and view. */
@@ -100,13 +100,13 @@ export function GraphToolbar({
           <input
             type="range"
             min={1}
-            max={3}
+            max={depth.max}
             step={1}
             value={depth.value}
             onChange={(event) => {
               depth.onChange(Number(event.target.value))
             }}
-            aria-valuetext={`${String(depth.value)} (case hops)`}
+            aria-valuetext={`${String(depth.value)} (${depth.hint})`}
             className="w-16 accent-primary"
           />
           <span className="w-2 font-mono text-foreground tabular-nums">{depth.value}</span>

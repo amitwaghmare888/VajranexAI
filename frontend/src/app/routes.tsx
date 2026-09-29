@@ -17,6 +17,7 @@ const DashboardPage = lazyNamed(() => import('@/pages/dashboard-page'), 'Dashboa
 const CasesPage = lazyNamed(() => import('@/pages/cases-page'), 'CasesPage')
 const NewCasePage = lazyNamed(() => import('@/pages/new-case-page'), 'NewCasePage')
 const CasePage = lazyNamed(() => import('@/pages/case-page'), 'CasePage')
+const EntityPage = lazyNamed(() => import('@/pages/entity-page'), 'EntityPage')
 const GraphPage = lazyNamed(() => import('@/pages/graph-page'), 'GraphPage')
 const QuickCheckPage = lazyNamed(() => import('@/pages/quick-check-page'), 'QuickCheckPage')
 const WatchlistPage = lazyNamed(() => import('@/pages/watchlist-page'), 'WatchlistPage')
@@ -71,6 +72,7 @@ export const routes: RouteObject[] = [
           page('cases/new', 'New case', <NewCasePage />, CASES),
           page('cases/:caseId', 'Case', <CasePage />, CASES),
           page('graph', 'Graph', <GraphPage />),
+          page('entities/:entityKey', 'Entity', <EntityPage />, { title: 'Graph', to: '/graph' }),
           page('quick-check', 'Quick Check', <QuickCheckPage />),
           page('watchlist', 'Watchlist', <WatchlistPage />),
           page('campaigns', 'Campaigns', <CampaignsPage />),

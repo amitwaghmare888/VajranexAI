@@ -22,7 +22,8 @@ from app.kg.store import LINK_IDENTIFIER_TYPES, case_key
 from app.repositories.artifacts import ArtifactRepository
 from app.repositories.base import get_many_scoped
 from app.repositories.cases import CaseRepository
-from app.repositories.models import Case, Evidence, KgEdge, KgNode
+from app.repositories.models import Case, Evidence, KgEdge, KgNode, WatchlistEntry
+from app.repositories.watchlist import WatchlistRepository
 
 _SEVERITIES: dict[str, Severity] = {s: s for s in ("LOW", "MEDIUM", "HIGH", "CRITICAL")}
 _RANK = {level: rank for rank, level in enumerate(_SEVERITIES)}
@@ -38,6 +39,13 @@ class TiVerdict:
 
 
 @dataclass(frozen=True, slots=True)
+class WatchlistMark:
+    entry_id: str
+    status: str  # malicious or suspicious
+    note: str
+
+
+@dataclass(frozen=True, slots=True)
 class GraphNode:
     key: str
     type: str
@@ -49,6 +57,7 @@ class GraphNode:
     cross_case: bool
     threat_intel: list[TiVerdict]
     case_id: str | None  # Case nodes: the case to open
+    watchlist: WatchlistMark | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +135,7 @@ class GraphService:
                 [r.value for r in rows if r.type == "Evidence"],
             ),
             verdicts=self._verdicts(workspace_id, [r for r in rows if r.type in _TI_TYPES]),
+            watchlist=WatchlistRepository(self._session).by_keys(workspace_id, keys),
         )
         return GraphView([facts.node(r) for r in rows], edges, truncated, total)
 
@@ -153,6 +163,7 @@ class _Facts:
     cases: dict[str, Case]
     evidence: dict[str, Evidence]
     verdicts: dict[str, list[TiVerdict]]
+    watchlist: dict[str, WatchlistEntry]
 
     def node(self, row: KgNode) -> GraphNode:
         mentioned_in = self.mentions.get(row.key, set())
@@ -169,6 +180,7 @@ class _Facts:
             cross_case=row.type in LINK_IDENTIFIER_TYPES and len(mentioned_in) > 1,
             threat_intel=verdicts,
             case_id=row.value if row.type == "Case" else None,
+            watchlist=_mark(self.watchlist.get(row.key)),
         )
 
     def _label(self, row: KgNode, case: Case | None) -> str:
@@ -193,6 +205,10 @@ class _Facts:
         if any(v.verdict == "malicious" for v in verdicts):
             levels.append("HIGH")
         return _severity(max(levels, key=lambda level: _RANK.get(level, -1), default=None))
+
+
+def _mark(entry: WatchlistEntry | None) -> WatchlistMark | None:
+    return WatchlistMark(entry.id, entry.status, entry.note) if entry else None
 
 
 def _severity(level: str | None) -> Severity | None:

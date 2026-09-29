@@ -4,7 +4,9 @@ Unlike provenance rows, a user is looked up by email across all workspaces: that
 decides which workspace a login belongs to. Callers pass emails already lowercased.
 """
 
-from sqlmodel import Session, select
+from collections.abc import Sequence
+
+from sqlmodel import Session, col, select
 
 from app.repositories.models import Role, User
 
@@ -44,3 +46,8 @@ class UserRepository:
         """Return the user with this email only if they belong to `workspace_id`."""
         user = self.get_by_email(email)
         return user if user is not None and user.workspace_id == workspace_id else None
+
+    def active_in_workspace(self, workspace_id: str) -> Sequence[User]:
+        """Active members of a workspace (notification recipients)."""
+        query = select(User).where(User.workspace_id == workspace_id, col(User.is_active))
+        return list(self._session.exec(query))

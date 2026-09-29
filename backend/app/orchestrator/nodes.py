@@ -27,6 +27,7 @@ from app.corroboration.engine import (
     claims_from_organizations,
     claims_from_reuse,
     claims_from_signals,
+    claims_from_watchlist,
 )
 from app.decide.service import DecisionService
 from app.infra.llm import LlmClient
@@ -34,6 +35,7 @@ from app.kg.neo4j_store import create_graph_store
 from app.kg.store import SharedEntity, rows_for_finding
 from app.orchestrator.pipeline import Node, RunState
 from app.orchestrator.provenance import Provenance
+from app.orchestrator.watchlist import match_watchlist
 from app.repositories.artifacts import ArtifactRepository
 from app.repositories.claims import ClaimRepository, SupportInput
 from app.stages.classifier import StagedClaim, classify, predict_next
@@ -230,7 +232,8 @@ _ORGANIZATION_ARTIFACTS: dict[str, SignalFamily] = {
 
 
 def corroborate_node() -> Node:
-    """Build claims from all signals, identifier reuse and named organisations; store them."""
+    """Build claims from all signals, identifier reuse, watchlist matches and named
+    organisations; store them."""
 
     async def run(session: Session, state: RunState, prov: Provenance) -> str:
         ws, case_id = state.request.workspace_id, state.request.case_id
@@ -252,6 +255,7 @@ def corroborate_node() -> Node:
             for item in shared
         ]
         prov.finish(kg_run, {"shared": len(reuse)})
+        watchlisted = match_watchlist(session, state, prov)
         organizations = _organization_facts(session, state)
         drafts = [
             *claims_from_signals(signals),
@@ -259,6 +263,7 @@ def corroborate_node() -> Node:
                 _lookalike_facts(session, state, signals), _brand_mentions(organizations)
             ),
             *claims_from_reuse(reuse),
+            *claims_from_watchlist(watchlisted),
             *claims_from_organizations(organizations),
         ]
         corroboration_run = prov.start("corroboration", ENGINE_VERSION)

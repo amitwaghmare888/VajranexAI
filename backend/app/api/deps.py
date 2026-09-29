@@ -34,9 +34,11 @@ from app.services.health_service import HealthService
 from app.services.integrations_service import IntegrationsService
 from app.services.investigation_service import InvestigationService
 from app.services.investigation_worker import InvestigationWorker
+from app.services.notification_service import NotificationService
 from app.services.telecom_simulation_service import TelecomSimulationService
 from app.services.timeline_service import TimelineService
 from app.services.token_service import TokenPolicy, TokenService
+from app.services.watchlist_service import WatchlistService
 
 
 def get_settings(request: Request) -> Settings:
@@ -198,6 +200,20 @@ def get_entity_service(session: SessionDep) -> EntityService:
 
 
 EntityServiceDep = Annotated[EntityService, Depends(get_entity_service)]
+
+
+def get_watchlist_service(session: SessionDep) -> WatchlistService:
+    return WatchlistService(session)
+
+
+WatchlistServiceDep = Annotated[WatchlistService, Depends(get_watchlist_service)]
+
+
+def get_notification_service(session: SessionDep) -> NotificationService:
+    return NotificationService(session)
+
+
+NotificationServiceDep = Annotated[NotificationService, Depends(get_notification_service)]
 
 
 def get_worker(request: Request) -> InvestigationWorker:

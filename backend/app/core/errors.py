@@ -40,6 +40,14 @@ class ValidationFailed(AppError):  # noqa: N818
     title = "Validation failed"
 
 
+class Conflict(AppError):  # noqa: N818
+    """The request clashes with an existing resource (for example a duplicate entry)."""
+
+    code = "conflict"
+    status = 409
+    title = "Conflict"
+
+
 class UnsupportedFileType(AppError):  # noqa: N818
     """An upload's content is not on the evidence allow-list."""
 

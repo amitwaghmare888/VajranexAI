@@ -16,6 +16,13 @@ class TiVerdictOut(_Out):
     checked_at: UtcDatetime
 
 
+class WatchlistMarkOut(_Out):
+    entry_id: str
+    # malicious or suspicious
+    status: str
+    note: str
+
+
 class GraphNodeOut(_Out):
     # "<type>:<normalised value>", unique in the workspace.
     key: str
@@ -35,6 +42,8 @@ class GraphNodeOut(_Out):
     cross_case: bool
     threat_intel: list[TiVerdictOut]
     case_id: str | None
+    # Set when the entity is on the workspace watchlist.
+    watchlist: WatchlistMarkOut | None
 
 
 class GraphEdgeOut(_Out):

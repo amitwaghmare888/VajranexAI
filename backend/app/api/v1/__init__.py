@@ -11,6 +11,7 @@ from app.api.v1.routers import (
     evidence,
     graph,
     investigations,
+    watchlist,
     workspace,
 )
 
@@ -23,4 +24,5 @@ api_router.include_router(entities.router)
 api_router.include_router(evidence.router)
 api_router.include_router(graph.router)
 api_router.include_router(investigations.router)
+api_router.include_router(watchlist.router)
 api_router.include_router(workspace.router)

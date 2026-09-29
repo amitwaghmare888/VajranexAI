@@ -23,6 +23,7 @@ from sqlmodel import Session
 
 from app.orchestrator.contracts import (
     FOLLOW_UP_NODE,
+    Emit,
     EventStatus,
     FollowUp,
     Pipeline,
@@ -35,6 +36,13 @@ logger = structlog.get_logger(__name__)
 
 RUN_NODE = "run"  # events about the run as a whole
 RESTART_ERROR = "Interrupted by a server restart"
+
+
+def _database_error(exc: SQLAlchemyError) -> str:
+    return (
+        f"Failed: the database rejected a write ({type(exc).__name__}). "
+        "Check that the database is migrated (run just migrate)."
+    )
 
 
 class InvestigationWorker:
@@ -136,54 +144,69 @@ class InvestigationWorker:
                 self._queue.task_done()
 
     async def _execute(self, run_id: str) -> None:
-        with Session(self._engine, expire_on_commit=False) as session:
+        """Run one queued investigation. Once the run is claimed, it always ends succeeded or
+        failed: the whole-run deadline covers the first event write too, and any exception
+        (a failing event write included) fails the run with a message that says why."""
+        request = self._claim(run_id)
+        if request is None:
+            return
+        started = time.monotonic()
+        try:
+            async with asyncio.timeout(self._run_timeout):
+                with Session(self._engine, expire_on_commit=False) as session:
+                    self._emit(run_id, RUN_NODE, "started", "Investigation started")
+                    report = await self._pipeline.run(session, request, self._emitter(run_id))
+        except TimeoutError:
+            self._finish(
+                run_id, "failed", f"Timed out after {self._run_timeout:.0f} s", None, started
+            )
+        except SQLAlchemyError as exc:
+            logger.exception("investigation_failed", run_id=run_id)
+            self._finish(run_id, "failed", _database_error(exc), None, started)
+        except Exception as exc:
+            logger.exception("investigation_failed", run_id=run_id)
+            self._finish(run_id, "failed", f"Failed ({type(exc).__name__})", None, started)
+        else:
+            follow_up = self._pipeline.follow_up(report)
+            if follow_up is not None:
+                self._emit(run_id, FOLLOW_UP_NODE, "started", "Writing the narrative")
+            self._finish(
+                run_id,
+                "succeeded",
+                "Investigation complete",
+                report,
+                started,
+                narrative_pending=follow_up is not None,
+            )
+            if follow_up is not None:
+                task = asyncio.create_task(self._run_follow_up(request, follow_up))
+                self._follow_ups.add(task)
+                task.add_done_callback(self._follow_ups.discard)
+
+    def _claim(self, run_id: str) -> RunRequest | None:
+        """Mark a queued run running; None when it is gone or no longer queued."""
+        with Session(self._engine) as session:
             repo = InvestigationRepository(session)
             run = repo.get_any(run_id)
             if run is None or run.status != "queued":
-                return
+                return None
             request = RunRequest(run.workspace_id, run.case_id, run.id)
             repo.set_status(run, "running")
             session.commit()
+            return request
 
-            async def emit(
-                node: str,
-                status: EventStatus,
-                message: str,
-                *,
-                duration_ms: int | None = None,
-                data: dict[str, Any] | None = None,
-            ) -> None:
-                self._emit(run_id, node, status, message, duration_ms, data)
+    def _emitter(self, run_id: str) -> Emit:
+        async def emit(
+            node: str,
+            status: EventStatus,
+            message: str,
+            *,
+            duration_ms: int | None = None,
+            data: dict[str, Any] | None = None,
+        ) -> None:
+            self._emit(run_id, node, status, message, duration_ms, data)
 
-            await emit(RUN_NODE, "started", "Investigation started")
-            started = time.monotonic()
-            try:
-                async with asyncio.timeout(self._run_timeout):
-                    report = await self._pipeline.run(session, request, emit)
-            except TimeoutError:
-                session.rollback()
-                message = f"Timed out after {self._run_timeout:.0f} s"
-                self._finish(run_id, "failed", message, None, started)
-            except Exception as exc:
-                session.rollback()
-                logger.exception("investigation_failed", run_id=run_id)
-                self._finish(run_id, "failed", f"Failed ({type(exc).__name__})", None, started)
-            else:
-                follow_up = self._pipeline.follow_up(report)
-                if follow_up is not None:
-                    self._emit(run_id, FOLLOW_UP_NODE, "started", "Writing the narrative")
-                self._finish(
-                    run_id,
-                    "succeeded",
-                    "Investigation complete",
-                    report,
-                    started,
-                    narrative_pending=follow_up is not None,
-                )
-                if follow_up is not None:
-                    task = asyncio.create_task(self._run_follow_up(request, follow_up))
-                    self._follow_ups.add(task)
-                    task.add_done_callback(self._follow_ups.discard)
+        return emit
 
     async def _run_follow_up(self, request: RunRequest, follow_up: FollowUp) -> None:
         """Run the follow-up with the run deadline; store its report, or keep the template."""
@@ -222,15 +245,21 @@ class InvestigationWorker:
         with Session(self._engine) as session:
             repo = InvestigationRepository(session)
             run = repo.get_any(run_id)
-            if run is None:
-                return
+            if run is None or run.status != "running":
+                return  # gone, or failed as stalled while this run was still going
             error = None if status == "succeeded" else message
             repo.set_status(run, status, error=error, report=report)
             if narrative_pending:
                 run.narrative_status = "pending"
             session.commit()
         duration_ms = round((time.monotonic() - started) * 1000)
-        self._emit(run_id, RUN_NODE, status, message, duration_ms)
+        try:
+            self._emit(run_id, RUN_NODE, status, message, duration_ms)
+        except SQLAlchemyError as exc:
+            # The run row already says how it ended; a stream falls back to polling it.
+            logger.error(
+                "investigation_final_event_failed", run_id=run_id, error=type(exc).__name__
+            )
 
     def _emit(
         self,

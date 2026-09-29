@@ -24,6 +24,7 @@ function node(key: string, extra: Partial<GraphNode> = {}): GraphNode {
     cross_case: false,
     threat_intel: [],
     case_id: type === 'Case' ? value : null,
+    watchlist: null,
     ...extra,
   }
 }

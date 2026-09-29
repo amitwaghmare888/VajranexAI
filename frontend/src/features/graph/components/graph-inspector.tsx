@@ -2,6 +2,8 @@ import { Copy, ExternalLink, FolderOpen, MousePointerClick } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { WatchlistButton } from '@/features/watchlist'
+
 import { toSeverity } from '@/shared/config/fraud'
 import { copyToClipboard } from '@/shared/lib/copy'
 import { Button } from '@/shared/ui/button'
@@ -12,7 +14,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { useEntityProfile } from '../api'
-import { entityPath } from '../lib/entity-path'
+import { entityPath } from '@/shared/lib/entity-path'
 import { endKey } from '../lib/graph-model'
 import { typeLabel, useGraphPalette } from '../lib/palette'
 import type { Graph, GraphNode } from '../types'
@@ -24,8 +26,6 @@ interface InspectorProps {
   graph: Graph | undefined
   selected: string | null
   onSelect: (key: string) => void
-  /** The watchlist action for the selected entity (step 5 wires the real one). */
-  watchlistAction?: (node: GraphNode) => ReactNode
 }
 
 /**
@@ -33,7 +33,7 @@ interface InspectorProps {
  * with copy, the cases it appears in, connected entities, supporting evidence excerpts with the
  * evidence SHA-256, and the actions Open entity profile and Add to watchlist.
  */
-export function GraphInspector({ graph, selected, onSelect, watchlistAction }: InspectorProps) {
+export function GraphInspector({ graph, selected, onSelect }: InspectorProps) {
   const node = graph?.nodes.find((n) => n.key === selected)
   if (!graph || !node) {
     return (
@@ -67,7 +67,7 @@ export function GraphInspector({ graph, selected, onSelect, watchlistAction }: I
               Open entity profile
             </Link>
           </Button>
-          {watchlistAction?.(node)}
+          <WatchlistButton subject={node} />
         </div>
       )}
     </aside>

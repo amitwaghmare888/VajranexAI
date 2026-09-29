@@ -25,7 +25,6 @@ import {
 const ForceGraphView = lazy(() => import('./force-graph-view'))
 
 const JUMP_ZOOM = 3
-const EMPTY_WATCHLIST: ReadonlySet<string> = new Set()
 
 export interface GraphExplorerProps {
   graph: Graph | undefined
@@ -40,8 +39,6 @@ export interface GraphExplorerProps {
   depth?: GraphToolbarProps['depth']
   /** What to show when the graph has no nodes (message and action). */
   empty: { title: string; description: string; action?: ReactNode }
-  /** Watchlisted node keys (accent ring). */
-  watchlisted?: ReadonlySet<string>
   className?: string
 }
 
@@ -76,6 +73,10 @@ export function GraphExplorer(props: GraphExplorerProps) {
     [data, tools.hiddenTypes, tools.crossCase, focusCaseId, props.scope?.value],
   )
   const types = useMemo(() => typesIn(data.nodes), [data])
+  const watchlisted = useMemo(
+    () => new Set(data.nodes.filter((node) => node.watchlist).map((node) => node.id)),
+    [data],
+  )
   const bump = useCallback(() => {
     setVersion((v) => v + 1)
   }, [])
@@ -145,7 +146,7 @@ export function GraphExplorer(props: GraphExplorerProps) {
                 showLabels={tools.labels}
                 physics={tools.physics}
                 reducedMotion={reducedMotion}
-                watchlisted={props.watchlisted ?? EMPTY_WATCHLIST}
+                watchlisted={watchlisted}
                 graphRef={graphRef}
                 container={container}
                 onViewChange={bump}

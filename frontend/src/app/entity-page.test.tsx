@@ -32,6 +32,7 @@ const NODE: GraphNode = {
   cross_case: true,
   threat_intel: [],
   case_id: null,
+  watchlist: null,
 }
 
 const PROFILE: EntityProfile = {

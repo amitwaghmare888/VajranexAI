@@ -1,7 +1,4 @@
-import { Eye } from 'lucide-react'
 import { useState } from 'react'
-
-import { ComingSoonButton } from '@/shared/ui/coming-soon-button'
 
 import { useCaseGraph, useWorkspaceGraph } from '../api'
 import { GraphExplorer } from './graph-explorer'
@@ -12,10 +9,6 @@ const DEFAULT_DEPTH = 2 // the case plus cases sharing an identifier with it
 const EMPTY = {
   title: 'No graph yet',
   description: 'Run an investigation to extract identifiers and link them into the graph.',
-}
-
-function watchlistAction() {
-  return <ComingSoonButton label="Add to watchlist" icon={Eye} availableIn="the watchlist step" />
 }
 
 /** The case's Graph tab (Stitch `case_workspace_knowledge_graph`): the case graph by depth, or
@@ -42,12 +35,7 @@ export function CaseGraph({ caseId }: { caseId: string }) {
         empty={EMPTY}
       />
       <div className="h-[600px]">
-        <GraphInspector
-          graph={query.data}
-          selected={selected}
-          onSelect={setSelected}
-          watchlistAction={watchlistAction}
-        />
+        <GraphInspector graph={query.data} selected={selected} onSelect={setSelected} />
       </div>
     </div>
   )
@@ -73,12 +61,7 @@ export function WorkspaceGraph() {
         className="h-[calc(100vh-11rem)] min-h-[520px]"
       />
       <div className="h-[calc(100vh-11rem)] min-h-[520px]">
-        <GraphInspector
-          graph={query.data}
-          selected={selected}
-          onSelect={setSelected}
-          watchlistAction={watchlistAction}
-        />
+        <GraphInspector graph={query.data} selected={selected} onSelect={setSelected} />
       </div>
     </div>
   )

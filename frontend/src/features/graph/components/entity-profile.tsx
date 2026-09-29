@@ -14,10 +14,14 @@ import { SeverityDot } from '@/shared/ui/severity-dot'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { StatCard } from '@/shared/ui/stat-card'
 
+import { IDENTIFIER_TYPES, WatchlistButton, WatchlistStatusChip } from '@/features/watchlist'
+
 import { useEntityProfile, useNeighbourhood } from '../api'
 import { typeLabel } from '../lib/palette'
 import { Card, CasesTable, EvidenceExcerpts, RelatedClaims, Verdicts } from './entity-sections'
 import { GraphExplorer } from './graph-explorer'
+
+const WATCHABLE: ReadonlySet<string> = new Set(IDENTIFIER_TYPES)
 
 /**
  * Entity profile (`/entities/:key`): what the workspace knows about one phone, link, domain,
@@ -99,6 +103,27 @@ export function EntityProfileView({ entityKey }: { entityKey: string }) {
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-4">
+          {WATCHABLE.has(node.type) && (
+            <Card title="Watchlist">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                {node.watchlist ? (
+                  <div className="min-w-0 space-y-1.5">
+                    <WatchlistStatusChip status={node.watchlist.status} />
+                    <p className="text-sm break-words">
+                      {node.watchlist.note || (
+                        <span className="text-muted-foreground">No note.</span>
+                      )}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Not on the watchlist. Add it to flag new cases that contain it.
+                  </p>
+                )}
+                <WatchlistButton subject={node} />
+              </div>
+            </Card>
+          )}
           <Card title={`Cases · ${String(data.cases.length)}`}>
             <CasesTable cases={data.cases} />
           </Card>

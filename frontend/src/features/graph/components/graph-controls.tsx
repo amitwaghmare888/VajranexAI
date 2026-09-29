@@ -192,6 +192,10 @@ export function GraphLegend({
         <span aria-hidden className="size-2.5 rounded-full border-2 border-severity-critical" />
         Malicious verdict
       </span>
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden className="size-2.5 rounded-full border-2 border-primary" />
+        On watchlist
+      </span>
     </div>
   )
 }

@@ -37,6 +37,7 @@ const GRAPH: Graph = {
     cross_case: false,
     threat_intel: [],
     case_id: null,
+    watchlist: null,
   })),
   edges: [
     ['Evidence:e1', 'Case:c1', 'PART_OF'],

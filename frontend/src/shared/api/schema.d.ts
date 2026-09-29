@@ -555,6 +555,113 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/watchlist': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Watchlist
+     * @description Entries (newest first) with match counts and recent matches, plus the week's matches
+     *     and the number of cases flagged. Every member can read it.
+     */
+    get: operations['list_watchlist_api_v1_watchlist_get']
+    put?: never
+    /**
+     * Add To Watchlist
+     * @description Add an identifier (admins and investigators; audited). 422 for an invalid value, 409
+     *     when it is already on the watchlist.
+     */
+    post: operations['add_to_watchlist_api_v1_watchlist_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/watchlist/{entry_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Remove From Watchlist
+     * @description Remove an entry and its match history (admins and investigators; audited).
+     */
+    delete: operations['remove_from_watchlist_api_v1_watchlist__entry_id__delete']
+    options?: never
+    head?: never
+    /**
+     * Update Watchlist Entry
+     * @description Change the status or note (admins and investigators; audited).
+     */
+    patch: operations['update_watchlist_entry_api_v1_watchlist__entry_id__patch']
+    trace?: never
+  }
+  '/api/v1/notifications': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Notifications
+     * @description The caller's newest 20 notifications with read state, and their unread count.
+     */
+    get: operations['list_notifications_api_v1_notifications_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/notifications/read-all': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Mark All Notifications Read */
+    post: operations['mark_all_notifications_read_api_v1_notifications_read_all_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/notifications/{notification_id}/read': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Mark Notification Read
+     * @description Idempotent; another user's notification is never touched.
+     */
+    post: operations['mark_notification_read_api_v1_notifications__notification_id__read_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/workspace/audit-log': {
     parameters: {
       query?: never
@@ -1161,6 +1268,7 @@ export interface components {
       threat_intel: components['schemas']['TiVerdictOut'][]
       /** Case Id */
       case_id: string | null
+      watchlist: components['schemas']['WatchlistMarkOut'] | null
     }
     /** GraphOut */
     GraphOut: {
@@ -1247,6 +1355,33 @@ export interface components {
       /** Password */
       password: string
     }
+    /** NotificationOut */
+    NotificationOut: {
+      /** Id */
+      id: string
+      /** Kind */
+      kind: string
+      /** Title */
+      title: string
+      /** Body */
+      body: string
+      /** Link */
+      link: string | null
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /** Read */
+      read: boolean
+    }
+    /** NotificationsOut */
+    NotificationsOut: {
+      /** Items */
+      items: components['schemas']['NotificationOut'][]
+      /** Unread */
+      unread: number
+    }
     /** OfflineModeIn */
     OfflineModeIn: {
       /** Enabled */
@@ -1305,6 +1440,22 @@ export interface components {
        * Format: date-time
        */
       last_activity: string
+    }
+    /** RecentMatchOut */
+    RecentMatchOut: {
+      /** Case Id */
+      case_id: string
+      /** Reference */
+      reference: string
+      /** Title */
+      title: string
+      /** Risk Level */
+      risk_level: string | null
+      /**
+       * Matched At
+       * Format: date-time
+       */
+      matched_at: string
     }
     /** ReportClaim */
     ReportClaim: {
@@ -1641,6 +1792,113 @@ export interface components {
       checked_at: string
       /** Case Id */
       case_id: string
+    }
+    /** WatchlistCreateIn */
+    WatchlistCreateIn: {
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: 'Phone' | 'Email' | 'URL' | 'Domain' | 'Account' | 'IP'
+      /** Value */
+      value: string
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'malicious' | 'suspicious'
+      /**
+       * Note
+       * @default
+       */
+      note: string
+    }
+    /** WatchlistEntryOut */
+    WatchlistEntryOut: {
+      /** Id */
+      id: string
+      /** Entity Key */
+      entity_key: string
+      /** Entity Type */
+      entity_type: string
+      /** Value */
+      value: string
+      /** Label */
+      label: string
+      /** Status */
+      status: string
+      /** Note */
+      note: string
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string
+    }
+    /** WatchlistItemOut */
+    WatchlistItemOut: {
+      /** Id */
+      id: string
+      /** Entity Key */
+      entity_key: string
+      /** Entity Type */
+      entity_type: string
+      /** Value */
+      value: string
+      /** Label */
+      label: string
+      /** Status */
+      status: string
+      /** Note */
+      note: string
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string
+      /** Added By */
+      added_by: string | null
+      /** Match Count */
+      match_count: number
+      /** Last Match At */
+      last_match_at: string | null
+      /** Recent Matches */
+      recent_matches: components['schemas']['RecentMatchOut'][]
+    }
+    /** WatchlistMarkOut */
+    WatchlistMarkOut: {
+      /** Entry Id */
+      entry_id: string
+      /** Status */
+      status: string
+      /** Note */
+      note: string
+    }
+    /** WatchlistOut */
+    WatchlistOut: {
+      /** Items */
+      items: components['schemas']['WatchlistItemOut'][]
+      /** Matches This Week */
+      matches_this_week: number
+      /** Cases Flagged */
+      cases_flagged: number
+    }
+    /** WatchlistUpdateIn */
+    WatchlistUpdateIn: {
+      /** Status */
+      status?: ('malicious' | 'suspicious') | null
+      /** Note */
+      note?: string | null
     }
     /** WorkspaceOut */
     WorkspaceOut: {
@@ -2531,6 +2789,203 @@ export interface operations {
         content: {
           'text/event-stream': unknown
         }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_watchlist_api_v1_watchlist_get: {
+    parameters: {
+      query?: {
+        type?: ('Phone' | 'Email' | 'URL' | 'Domain' | 'Account' | 'IP') | null
+        status?: ('malicious' | 'suspicious') | null
+        q?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WatchlistOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  add_to_watchlist_api_v1_watchlist_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WatchlistCreateIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WatchlistItemOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_from_watchlist_api_v1_watchlist__entry_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_watchlist_entry_api_v1_watchlist__entry_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WatchlistUpdateIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WatchlistEntryOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_notifications_api_v1_notifications_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NotificationsOut']
+        }
+      }
+    }
+  }
+  mark_all_notifications_read_api_v1_notifications_read_all_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  mark_notification_read_api_v1_notifications__notification_id__read_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        notification_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Validation Error */
       422: {

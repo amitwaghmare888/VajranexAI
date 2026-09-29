@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -51,6 +51,7 @@ function node(key: string, label: string, extra: Partial<GraphNode> = {}): Graph
     cross_case: false,
     threat_intel: [],
     case_id: type === 'Case' ? value : null,
+    watchlist: null,
     ...extra,
   }
 }
@@ -162,6 +163,8 @@ const PROFILE: EntityProfile = {
   ],
 }
 
+const posted: unknown[] = []
+
 function renderAt(path: string) {
   const api = stubApi({
     'GET /api/v1/auth/session': sessionOf(),
@@ -171,6 +174,11 @@ function renderAt(path: string) {
     [`GET /api/v1/cases/${CASE.id}/graph`]: () => Response.json(CASE_GRAPH),
     'GET /api/v1/graph': () => Response.json(WORKSPACE_GRAPH),
     'GET /api/v1/entities/Phone%3A%2B919876543210': () => Response.json(PROFILE),
+    'GET /api/v1/auth/csrf': () => Response.json({ csrf_token: 'tok' }),
+    'POST /api/v1/watchlist': async (request) => {
+      posted.push(await request.json())
+      return Response.json({}, { status: 201 })
+    },
   })
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
@@ -216,6 +224,31 @@ describe('Graph tab and page', () => {
     expect(
       within(inspector).getByRole('button', { name: 'Copy the full value' }),
     ).toBeInTheDocument()
+  })
+
+  it('adds the selected identifier to the watchlist from the inspector', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600)
+    renderAt(`/cases/${CASE.id}?tab=graph`)
+    const user = userEvent.setup()
+    await screen.findByRole('list', { name: 'Drawn nodes' })
+    await user.type(screen.getByRole('combobox', { name: 'Search nodes' }), '98')
+    await user.keyboard('{Enter}')
+
+    await user.click(await screen.findByRole('button', { name: 'Add to watchlist' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add to watchlist' })
+    expect(within(dialog).getByText('+91 98••• ••210')).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('Note'), 'Fake HR')
+    await user.click(within(dialog).getByRole('button', { name: 'Add to watchlist' }))
+
+    await waitFor(() => {
+      expect(posted).toContainEqual({
+        type: 'Phone',
+        value: '+919876543210',
+        status: 'malicious',
+        note: 'Fake HR',
+      })
+    })
   })
 
   it('switches between the local case graph and the global workspace graph', async () => {

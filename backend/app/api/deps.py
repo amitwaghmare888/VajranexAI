@@ -95,6 +95,7 @@ def get_health_service(
         llm_gateway=probe,
         decision=decisions.status,
         ocr=request.app.state.ocr_engine,
+        migrations=request.app.state.migrations,
     )
 
 
@@ -192,8 +193,15 @@ def get_worker(request: Request) -> InvestigationWorker:
 WorkerDep = Annotated[InvestigationWorker, Depends(get_worker)]
 
 
-def get_investigation_service(session: SessionDep, worker: WorkerDep) -> InvestigationService:
-    return InvestigationService(session, worker)
+def get_investigation_service(
+    request: Request, session: SessionDep, worker: WorkerDep, settings: SettingsDep
+) -> InvestigationService:
+    return InvestigationService(
+        session,
+        worker,
+        request.app.state.migrations,
+        stall_seconds=settings.investigation_stall_seconds,
+    )
 
 
 InvestigationServiceDep = Annotated[InvestigationService, Depends(get_investigation_service)]

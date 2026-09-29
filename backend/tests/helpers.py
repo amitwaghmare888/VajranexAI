@@ -5,13 +5,17 @@ from collections.abc import Callable
 from typing import Any
 
 import httpx2
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from pydantic import SecretStr
+from sqlalchemy import Engine
 from sqlmodel import Session
 
 from app.core.hashing import sha256_bytes
 from app.decide.backends.rules_backend import RulesBackend
 from app.decide.service import DecisionService
 from app.infra.llm import LlmClient, LlmConfig
+from app.infra.migrations import ALEMBIC_DIR
 from app.orchestrator.contracts import RunRequest
 from app.repositories.cases import CaseRepository
 from app.repositories.evidence import EvidenceRepository
@@ -92,3 +96,10 @@ async def noop_emit(
     data: dict[str, Any] | None = None,
 ) -> None:
     return None
+
+
+def stamp_head(engine: Engine) -> None:
+    """Record the migration head on a database whose tables came from the models (as
+    `alembic stamp head` would), so the app treats it as migrated."""
+    with engine.begin() as connection:
+        MigrationContext.configure(connection).stamp(ScriptDirectory(str(ALEMBIC_DIR)), "head")

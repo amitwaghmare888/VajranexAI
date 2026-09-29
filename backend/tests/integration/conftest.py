@@ -14,6 +14,7 @@ from app.core.security import PasswordHasher
 from app.repositories.models import Role
 from app.repositories.users import UserRepository
 from app.repositories.workspaces import WorkspaceRepository
+from tests.helpers import stamp_head
 
 PASSWORD = "correct horse battery"
 CSRF_HEADER = "X-CSRF-Token"
@@ -80,8 +81,10 @@ class ApiClient:
 
 @pytest.fixture
 def db(app: FastAPI, client: TestClient) -> Iterator[Session]:
-    """Session on the app's engine, with tables created (the client fixture starts the app)."""
+    """Session on the app's engine, with tables created and stamped at the migration head
+    (the client fixture starts the app)."""
     SQLModel.metadata.create_all(app.state.engine)
+    stamp_head(app.state.engine)
     with Session(app.state.engine) as session:
         yield session
 

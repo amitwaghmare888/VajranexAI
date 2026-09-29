@@ -2,12 +2,15 @@
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlmodel import Session, SQLModel
 
 from app.api.deps import get_health_service
 from app.decide.service import DecisionStatus
 from app.infra.llm_probe import ProbeResult
+from app.infra.migrations import NOT_MIGRATED, MigrationCheck
 from app.services.health_service import HealthService, ocr_check
 from app.tools.ocr import OcrEngine
+from tests.helpers import stamp_head
 
 
 class _FailingDatabase:
@@ -23,7 +26,9 @@ def test_live_returns_ok(client: TestClient) -> None:
     assert response.headers["X-Request-ID"]
 
 
-def test_ready_reports_database_ok_and_offline_optional_checks(client: TestClient) -> None:
+def test_ready_reports_database_ok_and_offline_optional_checks(
+    client: TestClient, db: Session
+) -> None:
     response = client.get("/health/ready")
 
     assert response.status_code == 200
@@ -118,3 +123,24 @@ def test_ocr_readiness_names_the_languages_or_why_it_is_unavailable() -> None:
     assert ocr_check(OcrEngine("tesseract", ("eng",))).detail == (
         "Tesseract, languages eng (Hindi data not installed)"
     )
+
+
+def test_ready_says_how_to_fix_a_database_that_is_not_migrated(client: TestClient) -> None:
+    response = client.get("/health/ready")
+
+    assert response.status_code == 503
+    assert response.json()["checks"]["database"] == {
+        "status": "fail",
+        "detail": "database not migrated: run just migrate",
+    }
+
+
+def test_the_migration_check_recovers_once_the_database_is_migrated(
+    app: FastAPI, client: TestClient
+) -> None:
+    check = MigrationCheck(app.state.engine)
+
+    assert check.problem() == NOT_MIGRATED
+    SQLModel.metadata.create_all(app.state.engine)
+    stamp_head(app.state.engine)
+    assert check.problem() is None

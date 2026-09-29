@@ -1,6 +1,7 @@
 """Investigation runs and their progress events."""
 
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlmodel import Session, col, func, select
@@ -123,6 +124,15 @@ class InvestigationRepository:
         self._session.flush()
         return event
 
+    def last_activity(self, run: InvestigationRun) -> datetime | None:
+        """When the run last showed progress: its latest event, else when it started."""
+        latest = self._session.exec(
+            select(func.max(InvestigationEvent.created_at)).where(
+                InvestigationEvent.run_id == run.id
+            )
+        ).one()
+        return _aware(latest or run.started_at)
+
     def events_after(self, run_id: str, after_seq: int = 0) -> Sequence[InvestigationEvent]:
         query = (
             select(InvestigationEvent)
@@ -156,3 +166,10 @@ class InvestigationRepository:
             .order_by(col(InvestigationRun.finished_at).desc())
         )
         return self._session.exec(query).first()
+
+
+def _aware(value: datetime | None) -> datetime | None:
+    """SQLite hands timestamps back without a zone; they are stored in UTC."""
+    if value is None or value.tzinfo is not None:
+        return value
+    return value.replace(tzinfo=UTC)

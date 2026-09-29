@@ -64,6 +64,14 @@ class StorageUnavailable(AppError):  # noqa: N818
     title = "Storage unavailable"
 
 
+class DatabaseNotMigrated(AppError):  # noqa: N818
+    """The database is behind the code's migrations; work that writes to it cannot start."""
+
+    code = "database_not_migrated"
+    status = 503
+    title = "Database not migrated"
+
+
 class ExternalServiceUnavailable(AppError):  # noqa: N818
     """A dependency (LLM, threat intel, graph store) could not be reached."""
 

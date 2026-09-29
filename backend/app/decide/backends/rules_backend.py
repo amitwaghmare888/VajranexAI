@@ -74,8 +74,9 @@ def _stage_answer(question: Choice, state: str, indicators: dict[str, float]) ->
     evidence: dict[str, list[float]] = {}
     for noul_id, (stage, strength) in rp.STAGE_FROM_INDICATOR.items():
         evidence.setdefault(stage, []).append(strength * _excess(indicators[noul_id]))
-    for stage, cues in rp.STAGE_CUES.items():
-        evidence.setdefault(stage, []).extend(_matched_weights(state, cues))
+    for stage_cues in (rp.STAGE_CUES, rp.STAGE_CONTEXT_CUES):
+        for stage, cues in stage_cues.items():
+            evidence.setdefault(stage, []).extend(_matched_weights(state, cues))
     weights: dict[str, float] = {}
     for option in question.options:
         if option == BENIGN:

@@ -63,7 +63,14 @@ NOUL_CUES: dict[str, tuple[Cue, ...]] = {
             0.6,
             negatable=True,
         ),
-        cue(r"(?:rs\.?|inr|₹)\s?\d[\d,]*", 0.45),
+        # An amount, unless it reports a finished transaction ("Rs 2,500 has been debited") or
+        # a balance ("Avl Bal Rs 18,240.55").
+        cue(
+            r"(?<!bal )(?<!bal: )(?<!bal\. )(?<!balance )(?<!balance: )"
+            r"(?:rs\.?|inr|₹)\s?\d[\d,]*(?:\.\d+)?(?!\d|[.,]\d|\s+(?:has\s+been\s+|was\s+|is\s+)?"
+            r"(?:debited|credited|received|spent|refunded))",
+            0.45,
+        ),
         cue(
             r"\b(?:paise|paisa|rupaye|jama karo|fees? bharo|payment karo|transfer karo)\b",
             0.7,
@@ -146,7 +153,7 @@ STAGE_CUES: dict[str, tuple[Cue, ...]] = {
     "S1_INITIAL_CONTACT": (
         cue(
             r"\b(?:hello dear|hi dear|congratulations|you have been selected|"
-            r"we found your (?:profile|resume)|job (?:offer|opportunity)|hr from|hiring)\b",
+            r"we found your (?:profile|resume))\b",
             0.6,
         ),
     ),
@@ -166,6 +173,12 @@ STAGE_CUES: dict[str, tuple[Cue, ...]] = {
             0.85,
         ),
     ),
+}
+
+# Job vocabulary that places a scam at S1 but is no scam evidence by itself (a genuine interview
+# invite says "hiring" too): it shapes the stage choice, never `is_fraud_related`.
+STAGE_CONTEXT_CUES: dict[str, tuple[Cue, ...]] = {
+    "S1_INITIAL_CONTACT": (cue(r"\b(?:job (?:offer|opportunity)|hr from|hiring)\b", 0.6),),
 }
 
 # Indicator -> stage it points to, with the strength of that link.

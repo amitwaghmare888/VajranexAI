@@ -73,7 +73,8 @@ def test_summary_counts_the_workspace_and_compares_with_the_period_start(
     other = make_user("ravi@example.com")
     _investigated(db, other.workspace_id, FEE, "Other workspace")
     # Rows are stamped with the real time, after the fake clock was frozen; KPIs count "as of now".
-    clock.advance(seconds=1)
+    # Seeding three investigated cases can take more than a second on a slow machine.
+    clock.advance(minutes=1)
 
     body = api.get("/api/v1/dashboard/summary").json()
 

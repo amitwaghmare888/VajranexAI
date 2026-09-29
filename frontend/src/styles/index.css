@@ -20,6 +20,24 @@
     }
   }
 
+  /* Live investigation: a ring pulses out of the running step (off under reduced motion). */
+  --animate-step-pulse: step-pulse 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  @keyframes step-pulse {
+    from {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    to {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+  }
+  @keyframes connector-flow {
+    to {
+      background-position: 24px 0;
+    }
+  }
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -103,6 +121,13 @@
 @utility material-popover {
   background-color: var(--material-popover);
   backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* The connector after the running step: dashes flowing towards the next step. */
+@utility connector-flow {
+  background-image: repeating-linear-gradient(90deg, var(--primary) 0 6px, transparent 6px 12px);
+  background-size: 24px 100%;
+  animation: connector-flow 800ms linear infinite;
 }
 
 @layer base {

@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { problem, readyBody, sessionOf, stubApi } from '@/test/fake-api'
+import { FakeEventSource } from '@/test/fake-event-source'
 
 import type { CaseReport, CaseSummary } from '@/features/cases'
 
@@ -94,37 +95,6 @@ const RUN = {
   created_at: '2026-09-27T10:00:00Z',
   started_at: '2026-09-27T10:00:01Z',
   finished_at: '2026-09-27T10:00:05Z',
-}
-
-class FakeEventSource {
-  static last: FakeEventSource | undefined
-  listeners: ((event: MessageEvent<string>) => void)[] = []
-  closed = false
-  readonly url: string
-  constructor(url: string) {
-    this.url = url
-    FakeEventSource.last = this
-  }
-  addEventListener(_type: string, listener: (event: MessageEvent<string>) => void) {
-    this.listeners.push(listener)
-  }
-  removeEventListener() {
-    this.listeners = []
-  }
-  close() {
-    this.closed = true
-  }
-  emit(seq: number, node: string, status: string, message = '', duration_ms?: number) {
-    const data = JSON.stringify({
-      seq,
-      node,
-      status,
-      message,
-      duration_ms,
-      created_at: '2026-09-27T10:00:01Z',
-    })
-    for (const listener of this.listeners) listener(new MessageEvent('progress', { data }))
-  }
 }
 
 function renderAt(path: string) {

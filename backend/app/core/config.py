@@ -78,7 +78,12 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = SecretStr("")
     llm_extract_combo: str = "vx-extract"
     llm_narrate_combo: str = "vx-narrate"
-    llm_timeout_seconds: float = Field(default=45.0, gt=0, le=300)
+    # Whole-call deadlines (every attempt included). Extraction sits on the investigation's
+    # critical path; the narrative runs after the run has finished. LLM_TIMEOUT_SECONDS is the
+    # older single setting, used for either one when its own setting is unset.
+    llm_extract_timeout_seconds: float | None = Field(default=None, gt=0, le=300)
+    llm_narrate_timeout_seconds: float | None = Field(default=None, gt=0, le=300)
+    llm_timeout_seconds: float | None = Field(default=None, gt=0, le=300)
     llm_max_concurrency: int = Field(default=3, ge=1, le=16)
 
     # Decision layer (typed choice/score/noul answers). `rules` needs no model and is the
@@ -99,6 +104,9 @@ class Settings(BaseSettings):
     investigation_concurrency: int = Field(default=2, ge=1, le=8)
     investigation_timeout_seconds: float = Field(default=300.0, gt=0)
     investigation_node_timeout_seconds: float = Field(default=120.0, gt=0)
+    # Deadline for all external enrichment (threat intelligence, LLM extraction) of the agents
+    # node; calls still pending then are cancelled and the run finishes with local results.
+    agents_enrichment_budget_seconds: float = Field(default=14.0, gt=0, le=300)
 
     # Threat intelligence (kavach-port skill). Every source is optional: a missing key reports
     # "not configured"; USE_FIXTURES answers from recorded responses (tests, offline demos).
@@ -121,6 +129,16 @@ class Settings(BaseSettings):
     tesseract_cmd: str | None = None
     # WhatsApp exports carry local times without a zone; read them at this UTC offset (IST).
     chat_utc_offset_minutes: int = Field(default=330, ge=-720, le=840)
+
+    @property
+    def llm_extract_timeout(self) -> float:
+        """Extraction deadline: its own setting, else LLM_TIMEOUT_SECONDS, else 12 s."""
+        return self.llm_extract_timeout_seconds or self.llm_timeout_seconds or 12.0
+
+    @property
+    def llm_narrate_timeout(self) -> float:
+        """Narrative deadline: its own setting, else LLM_TIMEOUT_SECONDS, else 20 s."""
+        return self.llm_narrate_timeout_seconds or self.llm_timeout_seconds or 20.0
 
     @property
     def cookie_secure(self) -> bool:

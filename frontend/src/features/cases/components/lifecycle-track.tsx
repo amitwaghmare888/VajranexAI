@@ -1,6 +1,8 @@
 import { Check } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 import { STAGES } from '@/shared/config/fraud'
+import { useReducedMotion } from '@/shared/lib/use-reduced-motion'
 import { cn } from '@/shared/lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
@@ -19,6 +21,31 @@ interface LifecycleTrackProps {
   reached: string[]
   /** Per-stage score and contributing hints, for the tooltips. */
   stages?: StageEvidence[]
+  /** Fill the reached stages one after another, then ring the current one (live runs). */
+  animate?: boolean
+}
+
+const STAGGER_MS = 120
+
+/** How many of `total` items to show: all at once, or one more every 120 ms. */
+function useStagger(total: number, enabled: boolean): number {
+  const reduced = useReducedMotion()
+  const staggered = enabled && !reduced
+  const [shown, setShown] = useState(staggered ? 0 : total)
+  const pending = staggered && shown < total
+  useEffect(() => {
+    if (!pending) return
+    const timer = setTimeout(
+      () => {
+        setShown((count) => count + 1)
+      },
+      shown === 0 ? 0 : STAGGER_MS,
+    )
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [pending, shown])
+  return staggered ? Math.min(shown, total) : total
 }
 
 /**
@@ -27,9 +54,22 @@ interface LifecycleTrackProps {
  * the current one without supporting evidence are dashed and captioned "Not observed" (nothing
  * says they did not happen, only that the evidence does not show them). The current stage has
  * an accent ring; later stages are hollow. Each step has a tooltip with its score and the hints
- * that contributed, and its state as text for screen readers.
+ * that contributed, and its state as text for screen readers. With `animate`, the reached stages
+ * fill in one after another, 120 ms apart (all at once under reduced motion).
  */
-export function LifecycleTrack({ current, reached, stages = [] }: LifecycleTrackProps) {
+export function LifecycleTrack({
+  current: currentId,
+  reached: reachedIds,
+  stages = [],
+  animate = false,
+}: LifecycleTrackProps) {
+  // Fill order: the reached stages and the current one, in lifecycle order.
+  const fill = STAGES.filter((s) => reachedIds.includes(s.id) || s.id === currentId).map(
+    (s) => s.id,
+  )
+  const shown = new Set(fill.slice(0, useStagger(fill.length, animate)))
+  const reached = reachedIds.filter((id) => shown.has(id))
+  const current = currentId && shown.has(currentId) ? currentId : undefined
   const currentIndex = STAGES.findIndex((stage) => stage.id === current)
   const evidence = new Map(stages.map((stage) => [stage.id, stage]))
 
@@ -55,7 +95,7 @@ export function LifecycleTrack({ current, reached, stages = [] }: LifecycleTrack
               <span
                 aria-hidden
                 className={cn(
-                  'absolute top-3 right-1/2 left-[-50%] h-px',
+                  'absolute top-3 right-1/2 left-[-50%] h-px transition-colors duration-200 ease-console',
                   joined ? 'bg-primary' : 'border-t border-dashed',
                 )}
               />
@@ -68,14 +108,16 @@ export function LifecycleTrack({ current, reached, stages = [] }: LifecycleTrack
                 >
                   <span
                     className={cn(
-                      'flex size-6 items-center justify-center rounded-full border-2 bg-card',
+                      'flex size-6 items-center justify-center rounded-full border-2 bg-card transition-[background-color,border-color,box-shadow] duration-200 ease-console',
                       state === 'reached' && 'border-primary bg-primary text-primary-foreground',
                       state === 'current' && 'border-primary ring-4 ring-primary/25',
                       state === 'not-observed' && 'border-dashed border-muted-foreground/50',
                       state === 'future' && 'border-border-strong',
                     )}
                   >
-                    {state === 'reached' && <Check className="size-3.5" aria-hidden />}
+                    {state === 'reached' && (
+                      <Check className="size-3.5 animate-in duration-200 zoom-in-50" aria-hidden />
+                    )}
                     {state === 'current' && (
                       <span className="size-2 rounded-full bg-primary" aria-hidden />
                     )}

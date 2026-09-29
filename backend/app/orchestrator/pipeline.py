@@ -34,6 +34,14 @@ OFFLINE_LIMITATION = (
 )
 
 
+# A short message (never identifiers or file names) and optional done/total counts.
+Progress = Callable[[str, int | None, int | None], Awaitable[None]]
+
+
+async def _no_progress(message: str, done: int | None = None, total: int | None = None) -> None:
+    return None
+
+
 @dataclass
 class RunState:
     """Everything the nodes pass along. Nodes append; nothing is read back from the database."""
@@ -45,6 +53,11 @@ class RunState:
     extras: dict[str, Any] = field(default_factory=dict)  # node outputs added by later steps
     # False when the workspace is in offline mode (set by ingest): no external calls this run.
     allow_external: bool = True
+    # Sub-progress of the running node: a short message and optional done/total counts. Set
+    # by the pipeline for each node; the message must never hold identifiers or file names.
+    progress: Progress = _no_progress
+    # Structured data a node leaves for its final event (the stage, for the live track).
+    event_data: dict[str, Any] | None = None
 
 
 Node = Callable[[Session, RunState, Provenance], Awaitable[str]]
@@ -87,6 +100,8 @@ class InvestigationPipeline:
         for node in self._nodes:
             await emit(node.name, "started", node.label)
             started = time.monotonic()
+            state.progress = _progress_of(node.name, emit)
+            state.event_data = None
             try:
                 async with asyncio.timeout(self._node_timeout):
                     message = await node.run(session, state, provenance)
@@ -107,9 +122,23 @@ class InvestigationPipeline:
                     node.name, "failed", _failure_message(exc), duration_ms=elapsed_ms(started)
                 )
                 raise
-            await emit(node.name, "succeeded", message, duration_ms=elapsed_ms(started))
+            await emit(
+                node.name,
+                "succeeded",
+                message,
+                duration_ms=elapsed_ms(started),
+                data=state.event_data,
+            )
         report: dict[str, Any] = state.extras.get("report", {})
         return report
+
+
+def _progress_of(node: str, emit: Emit) -> Progress:
+    async def progress(message: str, done: int | None = None, total: int | None = None) -> None:
+        counts = {"done": done, "total": total} if total is not None else None
+        await emit(node, "progress", message, data=counts)
+
+    return progress
 
 
 def elapsed_ms(started: float) -> int:

@@ -84,6 +84,11 @@ def rules_decisions() -> DecisionService:
 
 
 async def noop_emit(
-    node: str, status: str, message: str, *, duration_ms: int | None = None
+    node: str,
+    status: str,
+    message: str,
+    *,
+    duration_ms: int | None = None,
+    data: dict[str, Any] | None = None,
 ) -> None:
     return None

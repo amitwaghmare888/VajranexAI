@@ -227,6 +227,9 @@ class InvestigationEvent(SQLModel, table=True):
     # How long the node (or the whole run) took, on its final event only. Measured with a
     # monotonic clock; the UI never derives durations from timestamps.
     duration_ms: int | None = None
+    # Structured extras: done/total counts on "progress" events, the stage (current and
+    # reached) on classify_stage's final event. Never identifiers or evidence text.
+    data_json: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON, nullable=True))
     created_at: datetime = _timestamp()
 
 

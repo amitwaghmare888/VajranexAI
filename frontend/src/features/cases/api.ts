@@ -110,7 +110,8 @@ interface NewCaseInput {
 /**
  * Create a case, add its evidence (files with progress, pasted text, URL list), then queue an
  * investigation. Returns the case id. Fails when no evidence item could be added; the case
- * then stays, without a run, for the investigator to add evidence.
+ * then stays, without a run, for the investigator to add evidence. The new case and its queued
+ * run go straight into the cache, so the case page opens on the live pipeline, not a skeleton.
  */
 export function useCreateInvestigatedCase() {
   const queryClient = useQueryClient()
@@ -129,9 +130,11 @@ export function useCreateInvestigatedCase() {
       if (input.urls.length) added += (await addUrlEvidence(created.id, input.urls)).length
       if (added === 0) throw new Error('None of the evidence could be added to the case.')
       const path = { case_id: created.id }
-      expectData(
+      const run = expectData(
         await apiClient.POST('/api/v1/cases/{case_id}/investigations', { params: { path } }),
       )
+      queryClient.setQueryData(caseKeys.detail(created.id), { ...created, evidence_count: added })
+      queryClient.setQueryData(caseKeys.runs(created.id), [run])
       return created.id
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: caseKeys.all }),

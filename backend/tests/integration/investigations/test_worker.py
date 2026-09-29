@@ -111,7 +111,9 @@ async def test_a_node_past_its_deadline_fails_with_a_timeout_event(engine: Engin
     events: list[tuple[str, str, str]] = []
     durations: list[int | None] = []
 
-    async def emit(node: str, status: str, message: str, *, duration_ms: int | None = None) -> None:
+    async def emit(
+        node: str, status: str, message: str, *, duration_ms: int | None = None, **_: object
+    ) -> None:
         events.append((node, status, message))
         durations.append(duration_ms)
 

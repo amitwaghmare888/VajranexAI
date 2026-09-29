@@ -20,6 +20,7 @@ _SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
 _DEFANG_SCHEME_RE = re.compile(r"^hxxp(s?)://", re.IGNORECASE)
 _DEFANG_DOT_RE = re.compile(r"\[\.\]|\(\.\)|\{\.\}|\[dot\]", re.IGNORECASE)
 _DEFAULT_PORTS = {"http": 80, "https": 443}
+_ORG_TRAILING_PUNCT = ".,;:!?'\"-"
 
 
 def normalize_phone(raw: str, region: str = DEFAULT_PHONE_REGION) -> str | None:
@@ -36,6 +37,17 @@ def normalize_phone(raw: str, region: str = DEFAULT_PHONE_REGION) -> str | None:
     if not phonenumbers.is_valid_number(number):
         return None
     return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
+
+
+def organization_name(raw: str) -> str:
+    """Display form of an organisation name: trimmed, inner whitespace collapsed, trailing
+    punctuation removed ("TechNova  Solutions Pvt Ltd." -> "TechNova Solutions Pvt Ltd")."""
+    return " ".join(raw.split()).rstrip(_ORG_TRAILING_PUNCT).rstrip()
+
+
+def organization_key(raw: str) -> str:
+    """Comparison form of an organisation name (graph key value and claim merge key)."""
+    return organization_name(raw).casefold()
 
 
 def normalize_email(raw: str) -> str | None:

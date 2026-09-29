@@ -16,7 +16,7 @@ Rules:
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from app.core.normalize import defang
+from app.core.normalize import defang, organization_key, organization_name
 from app.core.schemas import ClaimStatus, Severity, Signal, SignalFamily, StageId
 from app.corroboration.templates import (
     IDENTIFIER_REUSE_ID,
@@ -238,15 +238,21 @@ def claims_from_reuse(facts: Sequence[ReuseFact]) -> list[ClaimDraft]:
     return claims
 
 
+def _display_name(group: Sequence[OrganizationFact]) -> str:
+    """The first cleaned name that is written with capitals, else the first one."""
+    names = [organization_name(f.label) for f in group]
+    return next((n for n in names if n != n.lower()), names[0])
+
+
 def claims_from_organizations(facts: Sequence[OrganizationFact]) -> list[ClaimDraft]:
     """CONTEXT claims: the organisation a message names explains, it does not accuse."""
     by_label: dict[str, list[OrganizationFact]] = {}
     for fact in facts:
-        by_label.setdefault(fact.label.casefold(), []).append(fact)
+        by_label.setdefault(organization_key(fact.label), []).append(fact)
     return [
         ClaimDraft(
             template_id=ORGANIZATION_CLAIM_ID,
-            statement=ORGANIZATION_CLAIM_STATEMENT.format(label=group[0].label),
+            statement=ORGANIZATION_CLAIM_STATEMENT.format(label=_display_name(group)),
             status="CONTEXT",
             severity="LOW",
             confidence=ORGANIZATION_CONFIDENCE,

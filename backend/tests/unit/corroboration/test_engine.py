@@ -145,6 +145,20 @@ def test_organisation_claims_are_context_and_merged_by_name() -> None:
     assert [s.artifact_id for s in claim.supports] == ["a1", "a2"]
 
 
+def test_organisation_names_differing_in_punctuation_and_spacing_make_one_claim() -> None:
+    [claim] = claims_from_organizations(
+        [
+            OrganizationFact("technova solutions pvt ltd", "a1", "lexical"),
+            OrganizationFact("  TechNova  Solutions Pvt Ltd. ", "a2", "llm"),
+            OrganizationFact("TechNova Solutions Pvt Ltd", "a3", "lexical"),
+        ]
+    )
+
+    assert claim.statement == "Message names the organisation TechNova Solutions Pvt Ltd"
+    assert [s.artifact_id for s in claim.supports] == ["a1", "a2", "a3"]
+    assert {s.family for s in claim.supports} == {"lexical", "llm"}
+
+
 def test_a_claim_without_support_is_rejected() -> None:
     with pytest.raises(ValueError, match="no supporting artifact"):
         ClaimDraft("x", "x", "INFERRED", "LOW", 0.5, None, (), ())

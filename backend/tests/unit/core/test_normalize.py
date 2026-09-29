@@ -8,6 +8,8 @@ from app.core.normalize import (
     mask_phone,
     normalize_email,
     normalize_phone,
+    organization_key,
+    organization_name,
     registered_domain,
 )
 
@@ -113,3 +115,11 @@ def test_hosts_with_spaces_or_without_a_dot_are_not_urls() -> None:
     assert canonical_url("http://a b.com") is None
     assert canonical_url("localhost") is None
     assert canonical_url("1.2.3.4/x") == "http://1.2.3.4/x"
+
+
+def test_organization_names_are_cleaned_and_compared_case_insensitively() -> None:
+    assert organization_name("  TechNova   Solutions Pvt Ltd. ") == "TechNova Solutions Pvt Ltd"
+    assert organization_name("Acme, Inc.!") == "Acme, Inc"
+    assert organization_key("TechNova Solutions Pvt Ltd.") == organization_key(
+        "technova solutions  pvt ltd"
+    )

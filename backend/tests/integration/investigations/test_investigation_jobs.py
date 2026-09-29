@@ -3,6 +3,7 @@
 import asyncio
 import json
 import time
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -10,8 +11,11 @@ from fastapi import FastAPI
 from sqlmodel import Session
 
 from app.core.config import Settings
+from app.infra.migrations import MigrationCheck
 from app.main import create_app
 from app.orchestrator.contracts import Emit, FollowUp, RunRequest
+from app.repositories.investigations import InvestigationRepository
+from app.repositories.models import Case, utcnow
 from tests.conftest import FakeClock
 from tests.integration.conftest import ApiClient, UserFactory
 
@@ -156,6 +160,57 @@ def test_a_failing_pipeline_fails_the_run(
     assert run["status"] == "failed"
     assert run["error"] == "Failed (RuntimeError)"
     assert _sse(api, run["id"])[-1]["status"] == "failed"
+
+
+def test_start_is_refused_with_503_while_the_database_is_not_migrated(
+    app: FastAPI, api: ApiClient, make_user: UserFactory, pipeline: FakePipeline
+) -> None:
+    case_id = _case_with_evidence(api, make_user)
+    app.state.migrations = MigrationCheck(app.state.engine, heads=frozenset({"a_newer_head"}))
+
+    response = api.post(f"/api/v1/cases/{case_id}/investigations")
+
+    assert response.status_code == 503
+    body = response.json()
+    assert body["code"] == "database_not_migrated"
+    assert body["detail"] == "database not migrated: run just migrate"
+    assert pipeline.requests == []
+
+
+def _running_run(db: Session, case_id: str, *, quiet_for: timedelta) -> str:
+    case = db.get(Case, case_id)
+    assert case is not None
+    repo = InvestigationRepository(db)
+    run = repo.create(workspace_id=case.workspace_id, case_id=case_id, requested_by=None)
+    repo.set_status(run, "running")
+    event = repo.add_event(run, node="run", status="started", message="Investigation started")
+    run.started_at = event.created_at = utcnow() - quiet_for
+    db.commit()
+    return run.id
+
+
+def test_retry_fails_a_stalled_run_and_queues_a_new_one(
+    api: ApiClient, make_user: UserFactory, db: Session
+) -> None:
+    case_id = _case_with_evidence(api, make_user)
+    stalled = _running_run(db, case_id, quiet_for=timedelta(seconds=61))
+
+    run = api.post(f"/api/v1/cases/{case_id}/investigations").json()
+
+    assert run["id"] != stalled
+    old = api.get(f"/api/v1/investigations/{stalled}").json()
+    assert old["status"] == "failed"
+    assert old["error"] == "Stalled: no progress for 60 s; retried"
+    assert _wait(api, run["id"])["status"] == "succeeded"
+
+
+def test_a_running_run_with_recent_progress_is_returned_as_it_is(
+    api: ApiClient, make_user: UserFactory, db: Session
+) -> None:
+    case_id = _case_with_evidence(api, make_user)
+    busy = _running_run(db, case_id, quiet_for=timedelta(seconds=5))
+
+    assert api.post(f"/api/v1/cases/{case_id}/investigations").json()["id"] == busy
 
 
 def test_start_needs_evidence_a_writer_and_the_callers_workspace(

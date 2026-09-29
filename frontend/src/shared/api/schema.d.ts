@@ -144,6 +144,47 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/campaigns': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Campaigns
+     * @description Campaigns of the workspace (highest risk first, then largest). Only cases at MEDIUM risk
+     *     or above take part, so benign cases never join one.
+     */
+    get: operations['list_campaigns_api_v1_campaigns_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/campaigns/{campaign_id}/graph': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Campaign Graph
+     * @description The member cases and the identifiers they share (SHARES), plus SIMILAR_TEXT links.
+     */
+    get: operations['campaign_graph_api_v1_campaigns__campaign_id__graph_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/cases': {
     parameters: {
       query?: never
@@ -208,26 +249,6 @@ export interface paths {
      * @description Add pasted text (a message or a chat) to a case. The SHA-256 is of its UTF-8 bytes.
      */
     post: operations['add_evidence_api_v1_cases__case_id__evidence_post']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/v1/cases/{case_id}/graph': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Case Graph
-     * @description Knowledge graph of the case as Cytoscape JSON (nodes and edges `data` objects).
-     */
-    get: operations['case_graph_api_v1_cases__case_id__graph_get']
-    put?: never
-    post?: never
     delete?: never
     options?: never
     head?: never
@@ -312,6 +333,28 @@ export interface paths {
      *     recent cases and running investigations (cached for 10 s per range).
      */
     get: operations['dashboard_summary_api_v1_dashboard_summary_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/entities/{key}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Entity Profile
+     * @description Everything the workspace knows about one entity ("Phone:+919876543210"): cases, first
+     *     and last seen, roles, threat-intelligence verdicts, related claims and evidence excerpts.
+     *     404 for unknown keys and other workspaces' keys.
+     */
+    get: operations['entity_profile_api_v1_entities__key__get']
     put?: never
     post?: never
     delete?: never
@@ -407,6 +450,68 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/cases/{case_id}/graph': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Case Graph
+     * @description The case's graph (depth 1), plus cases sharing a real identifier with it (2) and with
+     *     those (3). 404 for unknown cases and other workspaces' cases.
+     */
+    get: operations['case_graph_api_v1_cases__case_id__graph_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/graph': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Workspace Graph
+     * @description Every node and edge of the workspace, capped at the 2,000 best-connected nodes.
+     */
+    get: operations['workspace_graph_api_v1_graph_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/graph/nodes/{key}/neighbourhood': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Node Neighbourhood
+     * @description Nodes within `depth` hops of `key` ("Phone:+919876543210"), with the edges between them.
+     *     404 for unknown keys and other workspaces' keys.
+     */
+    get: operations['node_neighbourhood_api_v1_graph_nodes__key__neighbourhood_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/cases/{case_id}/investigations': {
     parameters: {
       query?: never
@@ -485,6 +590,113 @@ export interface paths {
     get: operations['stream_events_api_v1_investigations__run_id__events_get']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/watchlist': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Watchlist
+     * @description Entries (newest first) with match counts and recent matches, plus the week's matches
+     *     and the number of cases flagged. Every member can read it.
+     */
+    get: operations['list_watchlist_api_v1_watchlist_get']
+    put?: never
+    /**
+     * Add To Watchlist
+     * @description Add an identifier (admins and investigators; audited). 422 for an invalid value, 409
+     *     when it is already on the watchlist.
+     */
+    post: operations['add_to_watchlist_api_v1_watchlist_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/watchlist/{entry_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Remove From Watchlist
+     * @description Remove an entry and its match history (admins and investigators; audited).
+     */
+    delete: operations['remove_from_watchlist_api_v1_watchlist__entry_id__delete']
+    options?: never
+    head?: never
+    /**
+     * Update Watchlist Entry
+     * @description Change the status or note (admins and investigators; audited).
+     */
+    patch: operations['update_watchlist_entry_api_v1_watchlist__entry_id__patch']
+    trace?: never
+  }
+  '/api/v1/notifications': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Notifications
+     * @description The caller's newest 20 notifications with read state, and their unread count.
+     */
+    get: operations['list_notifications_api_v1_notifications_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/notifications/read-all': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Mark All Notifications Read */
+    post: operations['mark_all_notifications_read_api_v1_notifications_read_all_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/notifications/{notification_id}/read': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Mark Notification Read
+     * @description Idempotent; another user's notification is never touched.
+     */
+    post: operations['mark_notification_read_api_v1_notifications__notification_id__read_post']
     delete?: never
     options?: never
     head?: never
@@ -607,19 +819,65 @@ export interface components {
        */
       file: string
     }
+    /** CampaignCaseOut */
+    CampaignCaseOut: {
+      /** Id */
+      id: string
+      /** Reference */
+      reference: string
+      /** Title */
+      title: string
+      /** Risk Level */
+      risk_level: string | null
+      /** Current Stage */
+      current_stage: string | null
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+    }
+    /** CampaignOut */
+    CampaignOut: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+      /** Risk */
+      risk: string | null
+      /** Cases */
+      cases: components['schemas']['CampaignCaseOut'][]
+      /** Shared Identifiers */
+      shared_identifiers: components['schemas']['SharedIdentifierOut'][]
+      /** Identifier Links */
+      identifier_links: number
+      /** Text Links */
+      text_links: number
+      /** Dominant Stage */
+      dominant_stage: string | null
+      /** Stage Distribution */
+      stage_distribution: {
+        [key: string]: number
+      }
+      /**
+       * First Seen
+       * Format: date-time
+       */
+      first_seen: string
+      /**
+       * Last Seen
+       * Format: date-time
+       */
+      last_seen: string
+      /** Active Days */
+      active_days: number
+    }
     /** CaseCreateIn */
     CaseCreateIn: {
       /** Title */
       title: string
       /** Description */
       description?: string | null
-    }
-    /** CaseGraphOut */
-    CaseGraphOut: {
-      /** Nodes */
-      nodes: components['schemas']['GraphNodeOut'][]
-      /** Edges */
-      edges: components['schemas']['GraphEdgeOut'][]
     }
     /** CaseOut */
     CaseOut: {
@@ -845,6 +1103,92 @@ export interface components {
       /** Running */
       running: components['schemas']['RunningInvestigationOut'][]
     }
+    /** EntityCaseOut */
+    EntityCaseOut: {
+      /** Id */
+      id: string
+      /** Reference */
+      reference: string
+      /** Title */
+      title: string
+      /** Risk Level */
+      risk_level: string | null
+      /** Current Stage */
+      current_stage: string | null
+      /**
+       * First Seen
+       * Format: date-time
+       */
+      first_seen: string
+      /**
+       * Last Seen
+       * Format: date-time
+       */
+      last_seen: string
+    }
+    /** EntityClaimOut */
+    EntityClaimOut: {
+      /** Id */
+      id: string
+      /** Case Id */
+      case_id: string
+      /** Statement */
+      statement: string
+      /** Status */
+      status: string
+      /** Severity */
+      severity: string
+      /** Confidence */
+      confidence: number
+    }
+    /** EntityEvidenceOut */
+    EntityEvidenceOut: {
+      /** Artifact Id */
+      artifact_id: string
+      /** Case Id */
+      case_id: string
+      /** Evidence Id */
+      evidence_id: string
+      /** Evidence Name */
+      evidence_name: string
+      /** Evidence Kind */
+      evidence_kind: string
+      /** Evidence Sha256 */
+      evidence_sha256: string
+      /**
+       * Seen At
+       * Format: date-time
+       */
+      seen_at: string
+      excerpt: components['schemas']['EntityExcerptOut'] | null
+    }
+    /** EntityExcerptOut */
+    EntityExcerptOut: {
+      /** Text */
+      text: string
+      /** Highlight Start */
+      highlight_start: number
+      /** Highlight End */
+      highlight_end: number
+    }
+    /** EntityProfileOut */
+    EntityProfileOut: {
+      node: components['schemas']['GraphNodeOut']
+      /** First Seen */
+      first_seen: string | null
+      /** Last Seen */
+      last_seen: string | null
+      /** Roles */
+      roles: string[]
+      /** Cases */
+      cases: components['schemas']['EntityCaseOut'][]
+      /** Verdicts */
+      verdicts: components['schemas']['VerdictRecordOut'][]
+      /** Claims */
+      claims: components['schemas']['EntityClaimOut'][]
+      /** Evidence */
+      evidence: components['schemas']['EntityEvidenceOut'][]
+    }
     /** EvidenceCreateIn */
     EvidenceCreateIn: {
       /**
@@ -981,39 +1325,55 @@ export interface components {
        */
       created_at: string
     }
-    /** GraphEdgeData */
-    GraphEdgeData: {
+    /** GraphEdgeOut */
+    GraphEdgeOut: {
       /** Id */
       id: string
       /** Source */
       source: string
       /** Target */
       target: string
-      /** Label */
-      label: string
-      /** Artifact Id */
-      artifact_id: string | null
-    }
-    /** GraphEdgeOut */
-    GraphEdgeOut: {
-      data: components['schemas']['GraphEdgeData']
-    }
-    /** GraphNodeData */
-    GraphNodeData: {
-      /** Id */
-      id: string
-      /** Label */
-      label: string
       /** Type */
       type: string
-      /** Value */
-      value: string
-      /** Case Count */
-      case_count: number
+      /** Artifact Id */
+      artifact_id: string | null
+      /** Case Ids */
+      case_ids: string[]
     }
     /** GraphNodeOut */
     GraphNodeOut: {
-      data: components['schemas']['GraphNodeData']
+      /** Key */
+      key: string
+      /** Type */
+      type: string
+      /** Label */
+      label: string
+      /** Value */
+      value: string
+      /** Degree */
+      degree: number
+      /** Risk */
+      risk: ('LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL') | null
+      /** Case Count */
+      case_count: number
+      /** Cross Case */
+      cross_case: boolean
+      /** Threat Intel */
+      threat_intel: components['schemas']['TiVerdictOut'][]
+      /** Case Id */
+      case_id: string | null
+      watchlist: components['schemas']['WatchlistMarkOut'] | null
+    }
+    /** GraphOut */
+    GraphOut: {
+      /** Nodes */
+      nodes: components['schemas']['GraphNodeOut'][]
+      /** Edges */
+      edges: components['schemas']['GraphEdgeOut'][]
+      /** Truncated */
+      truncated: boolean
+      /** Total Nodes */
+      total_nodes: number
     }
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -1089,6 +1449,33 @@ export interface components {
       /** Password */
       password: string
     }
+    /** NotificationOut */
+    NotificationOut: {
+      /** Id */
+      id: string
+      /** Kind */
+      kind: string
+      /** Title */
+      title: string
+      /** Body */
+      body: string
+      /** Link */
+      link: string | null
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /** Read */
+      read: boolean
+    }
+    /** NotificationsOut */
+    NotificationsOut: {
+      /** Items */
+      items: components['schemas']['NotificationOut'][]
+      /** Unread */
+      unread: number
+    }
     /** OfflineModeIn */
     OfflineModeIn: {
       /** Enabled */
@@ -1147,6 +1534,22 @@ export interface components {
        * Format: date-time
        */
       last_activity: string
+    }
+    /** RecentMatchOut */
+    RecentMatchOut: {
+      /** Case Id */
+      case_id: string
+      /** Reference */
+      reference: string
+      /** Title */
+      title: string
+      /** Risk Level */
+      risk_level: string | null
+      /**
+       * Matched At
+       * Format: date-time
+       */
+      matched_at: string
     }
     /** ReportClaim */
     ReportClaim: {
@@ -1324,6 +1727,17 @@ export interface components {
       can_refresh: boolean
       account?: components['schemas']['AccountOut'] | null
     }
+    /** SharedIdentifierOut */
+    SharedIdentifierOut: {
+      /** Key */
+      key: string
+      /** Type */
+      type: string
+      /** Label */
+      label: string
+      /** Case Count */
+      case_count: number
+    }
     /**
      * SignupRequest
      * @description Create a new workspace and its first (admin) user.
@@ -1385,6 +1799,18 @@ export interface components {
       cache_hits: number
       /** Failures */
       failures: number
+    }
+    /** TiVerdictOut */
+    TiVerdictOut: {
+      /** Source */
+      source: string
+      /** Verdict */
+      verdict: string
+      /**
+       * Checked At
+       * Format: date-time
+       */
+      checked_at: string
     }
     /** TimelineHintOut */
     TimelineHintOut: {
@@ -1455,6 +1881,129 @@ export interface components {
       input?: unknown
       /** Context */
       ctx?: Record<string, never>
+    }
+    /** VerdictRecordOut */
+    VerdictRecordOut: {
+      /** Source */
+      source: string
+      /** Verdict */
+      verdict: string
+      /** Score */
+      score: number
+      /**
+       * Checked At
+       * Format: date-time
+       */
+      checked_at: string
+      /** Case Id */
+      case_id: string
+    }
+    /** WatchlistCreateIn */
+    WatchlistCreateIn: {
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: 'Phone' | 'Email' | 'URL' | 'Domain' | 'Account' | 'IP'
+      /** Value */
+      value: string
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'malicious' | 'suspicious'
+      /**
+       * Note
+       * @default
+       */
+      note: string
+    }
+    /** WatchlistEntryOut */
+    WatchlistEntryOut: {
+      /** Id */
+      id: string
+      /** Entity Key */
+      entity_key: string
+      /** Entity Type */
+      entity_type: string
+      /** Value */
+      value: string
+      /** Label */
+      label: string
+      /** Status */
+      status: string
+      /** Note */
+      note: string
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string
+    }
+    /** WatchlistItemOut */
+    WatchlistItemOut: {
+      /** Id */
+      id: string
+      /** Entity Key */
+      entity_key: string
+      /** Entity Type */
+      entity_type: string
+      /** Value */
+      value: string
+      /** Label */
+      label: string
+      /** Status */
+      status: string
+      /** Note */
+      note: string
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string
+      /** Added By */
+      added_by: string | null
+      /** Match Count */
+      match_count: number
+      /** Last Match At */
+      last_match_at: string | null
+      /** Recent Matches */
+      recent_matches: components['schemas']['RecentMatchOut'][]
+    }
+    /** WatchlistMarkOut */
+    WatchlistMarkOut: {
+      /** Entry Id */
+      entry_id: string
+      /** Status */
+      status: string
+      /** Note */
+      note: string
+    }
+    /** WatchlistOut */
+    WatchlistOut: {
+      /** Items */
+      items: components['schemas']['WatchlistItemOut'][]
+      /** Matches This Week */
+      matches_this_week: number
+      /** Cases Flagged */
+      cases_flagged: number
+    }
+    /** WatchlistUpdateIn */
+    WatchlistUpdateIn: {
+      /** Status */
+      status?: ('malicious' | 'suspicious') | null
+      /** Note */
+      note?: string | null
     }
     /** WorkspaceOut */
     WorkspaceOut: {
@@ -1636,6 +2185,57 @@ export interface operations {
       }
     }
   }
+  list_campaigns_api_v1_campaigns_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CampaignOut'][]
+        }
+      }
+    }
+  }
+  campaign_graph_api_v1_campaigns__campaign_id__graph_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        campaign_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GraphOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   list_cases_api_v1_cases_get: {
     parameters: {
       query?: {
@@ -1811,37 +2411,6 @@ export interface operations {
       }
     }
   }
-  case_graph_api_v1_cases__case_id__graph_get: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        case_id: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['CaseGraphOut']
-        }
-      }
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['HTTPValidationError']
-        }
-      }
-    }
-  }
   case_timeline_api_v1_cases__case_id__timeline_get: {
     parameters: {
       query?: never
@@ -1957,6 +2526,37 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['DashboardSummaryOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  entity_profile_api_v1_entities__key__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EntityProfileOut']
         }
       }
       /** @description Validation Error */
@@ -2101,6 +2701,92 @@ export interface operations {
         }
         content: {
           'application/octet-stream': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  case_graph_api_v1_cases__case_id__graph_get: {
+    parameters: {
+      query?: {
+        depth?: number
+      }
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GraphOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  workspace_graph_api_v1_graph_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GraphOut']
+        }
+      }
+    }
+  }
+  node_neighbourhood_api_v1_graph_nodes__key__neighbourhood_get: {
+    parameters: {
+      query?: {
+        depth?: number
+      }
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GraphOut']
         }
       }
       /** @description Validation Error */
@@ -2259,6 +2945,203 @@ export interface operations {
         content: {
           'text/event-stream': unknown
         }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_watchlist_api_v1_watchlist_get: {
+    parameters: {
+      query?: {
+        type?: ('Phone' | 'Email' | 'URL' | 'Domain' | 'Account' | 'IP') | null
+        status?: ('malicious' | 'suspicious') | null
+        q?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WatchlistOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  add_to_watchlist_api_v1_watchlist_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WatchlistCreateIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WatchlistItemOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  remove_from_watchlist_api_v1_watchlist__entry_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_watchlist_entry_api_v1_watchlist__entry_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WatchlistUpdateIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WatchlistEntryOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_notifications_api_v1_notifications_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NotificationsOut']
+        }
+      }
+    }
+  }
+  mark_all_notifications_read_api_v1_notifications_read_all_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  mark_notification_read_api_v1_notifications__notification_id__read_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        notification_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Validation Error */
       422: {

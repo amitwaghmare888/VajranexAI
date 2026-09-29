@@ -3,9 +3,10 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
-// Routes are lazy chunks: the first findBy* in a file waits for cold dynamic imports, which can
-// exceed the 1 s default on a busy machine.
-configure({ asyncUtilTimeout: 5000 })
+// Routes are lazy chunks: the first findBy* in a file waits for cold dynamic imports. In the full
+// suite on the 8 GB laptop these took up to 5.7 s (the graph route pulls in the graph feature),
+// so findBy* waits up to 10 s; a test that really fails still fails, only later.
+configure({ asyncUtilTimeout: 10_000 })
 
 afterEach(() => {
   cleanup()

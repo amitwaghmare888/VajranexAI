@@ -138,6 +138,43 @@ def test_fact_check_rejects_unknown_identifiers_and_long_text() -> None:
     assert not fact_check("word " * 250, report)
 
 
+def test_fact_check_accepts_a_bare_domain_the_report_names_as_a_domain_or_url_host() -> None:
+    identifiers = [
+        ReportIdentifier(type="Domain", value="technova-careers.in", label="technova-careers[.]in"),
+        ReportIdentifier(
+            type="URL",
+            value="https://bitprofit-india.xyz/signup",
+            label="hxxps://bitprofit-india[.]xyz/signup",
+        ),
+    ]
+    report = build_report(inputs(identifiers=identifiers), NOW)
+
+    assert fact_check("The offer came from technova-careers.in.", report)
+    assert fact_check("Victims were sent to bitprofit-india.xyz to sign up.", report)
+    assert not fact_check("It also used technova-jobs.in for payments.", report)
+    assert not fact_check("A second page, technova-careers.in/pay, took the fee.", report)
+
+
+def test_fact_check_accepts_identifiers_from_the_report_actions() -> None:
+    report = build_report(inputs(), NOW)
+
+    assert any("cybercrime.gov.in" in a for a in report.recommended_actions)
+    assert fact_check("If money was sent, report it at cybercrime.gov.in.", report)
+
+
+async def test_unicode_hyphens_in_a_reported_domain_are_normalised_and_pass() -> None:
+    domain = ReportIdentifier(
+        type="Domain", value="bitprofit-india.xyz", label="bitprofit-india.xyz"
+    )
+    report = build_report(inputs(identifiers=[domain]), NOW)
+    llm = fake_llm({"summary": f"The site bitprofit{chr(0x2011)}india.xyz asked for a deposit."})
+
+    result = await write_narrative(llm, report)
+
+    assert result.narrative_source == "llm"
+    assert result.narrative == "The site bitprofit-india.xyz asked for a deposit."
+
+
 async def test_llm_narrative_is_used_when_it_passes_the_check() -> None:
     report = build_report(inputs(), NOW)
     llm = fake_llm({"summary": "The message requests a fee; the case is at social engineering."})

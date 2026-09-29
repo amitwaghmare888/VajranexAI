@@ -1,18 +1,20 @@
 """LLM narrative for the case report, fact-checked, with the template as the fallback.
 
 The LLM (`vx-narrate`) sees only the structured report. Every phone, URL, email, UPI ID,
-account or amount in its text must appear in the report's identifiers, and the text must stay
+account or amount in its text must appear in the report's identifiers or its own text (a bare
+domain may match a reported Domain or the host of a reported URL), and the text must stay
 within the word limit; otherwise it is regenerated once, then the template is used.
 """
 
 import json
+from urllib.parse import urlsplit
 
 import structlog
 from pydantic import BaseModel, Field
 
 from app.core.schemas import CaseReport
 from app.infra.llm import LlmClient
-from app.tools.identifiers import extract_identifiers
+from app.tools.identifiers import Identifier, extract_identifiers
 
 logger = structlog.get_logger(__name__)
 
@@ -27,6 +29,11 @@ TASK = (
 )
 MAX_CLAIMS = 8
 MAX_ACTIONS = 3
+# Models often write typographic hyphens and spaces inside domains and amounts
+# ("bitprofit<U+2011>india.xyz"); read and stored as ASCII so identifiers match and copy cleanly.
+_HYPHENS = (0x2010, 0x2011, 0x2012, 0x2013, 0x2212)
+_NO_BREAK_SPACES = (0x00A0, 0x202F)
+_ASCII_PUNCT = dict.fromkeys(_HYPHENS, "-") | dict.fromkeys(_NO_BREAK_SPACES, " ")
 RETRY_NOTE = " A previous draft added details that are not in the report: use only the report."
 
 
@@ -65,11 +72,29 @@ def fact_check(text: str, report: CaseReport) -> bool:
         logger.warning("narrative_rejected", reason="too_long", words=words)
         return False
     known = {i.value for i in report.identifiers}
-    unknown = [item.type for item in extract_identifiers(text) if item.value not in known]
+    # Identifiers written in the report's own text (e.g. cybercrime.gov.in in an action).
+    known |= {item.value for item in extract_identifiers(report_facts(report))}
+    # A bare domain in prose ("bitprofit-india.xyz") is read as the URL "http://<domain>/";
+    # it is a known fact when the report names that host as a Domain or as a URL's host.
+    hosts = {i.value for i in report.identifiers if i.type == "Domain"}
+    hosts |= {_host(i.value) for i in report.identifiers if i.type == "URL"}
+    unknown = [
+        item.type
+        for item in extract_identifiers(text)
+        if item.value not in known and not (_is_bare_host(item) and _host(item.value) in hosts)
+    ]
     if unknown:
         logger.warning("narrative_rejected", reason="unknown_identifier", types=unknown)
         return False
     return True
+
+
+def _is_bare_host(item: Identifier) -> bool:
+    return item.type == "URL" and "/" not in item.raw and "@" not in item.raw
+
+
+def _host(url: str) -> str:
+    return urlsplit(url).hostname or ""
 
 
 async def write_narrative(llm: LlmClient, report: CaseReport) -> CaseReport:
@@ -79,7 +104,7 @@ async def write_narrative(llm: LlmClient, report: CaseReport) -> CaseReport:
         result = await llm.structured(task, facts, Narrative, combo=llm.narrate_combo)
         if result.value is None:
             return report
-        text = result.value.summary.strip()
+        text = result.value.summary.strip().translate(_ASCII_PUNCT)
         if text and fact_check(text, report):
             return report.model_copy(
                 update={

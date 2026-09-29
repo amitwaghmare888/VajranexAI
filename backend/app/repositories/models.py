@@ -450,3 +450,66 @@ class KgEdge(SQLModel, table=True):
     )
     agent: str | None = Field(default=None, max_length=64)
     updated_at: datetime = _timestamp()
+
+
+WATCHLIST_NOTE_MAX_LENGTH = 1000
+NOTIFICATION_TEXT_MAX_LENGTH = 300
+
+
+class WatchlistEntry(SQLModel, table=True):
+    """An identifier an investigator marked malicious or suspicious (campaign-intelligence
+    skill). `entity_key` uses the graph key form, so a match is a key lookup."""
+
+    __tablename__ = "watchlist_entries"
+    __table_args__ = (UniqueConstraint("workspace_id", "entity_key"),)
+
+    id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
+    workspace_id: str = _workspace_id()
+    entity_key: str = Field(max_length=KG_KEY_MAX_LENGTH, index=True)
+    entity_type: str = Field(max_length=32)
+    value: str = Field(max_length=KG_VALUE_MAX_LENGTH)
+    status: str = Field(max_length=16)  # "malicious" or "suspicious"
+    note: str = Field(default="", max_length=WATCHLIST_NOTE_MAX_LENGTH)
+    created_by: str | None = Field(
+        default=None, max_length=ID_LENGTH, foreign_key="users.id", ondelete="SET NULL"
+    )
+    created_at: datetime = _timestamp()
+    updated_at: datetime = _timestamp()
+
+
+class WatchlistMatch(SQLModel, table=True):
+    """A watchlisted identifier found in a case by one investigation run."""
+
+    __tablename__ = "watchlist_matches"
+    __table_args__ = (UniqueConstraint("entry_id", "investigation_run_id"),)
+
+    id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
+    workspace_id: str = _workspace_id()
+    entry_id: str = Field(
+        max_length=ID_LENGTH, foreign_key="watchlist_entries.id", ondelete="CASCADE", index=True
+    )
+    case_id: str = Field(
+        max_length=ID_LENGTH, foreign_key="cases.id", ondelete="CASCADE", index=True
+    )
+    investigation_run_id: str = Field(
+        max_length=ID_LENGTH, foreign_key="investigation_runs.id", ondelete="CASCADE"
+    )
+    created_at: datetime = _timestamp(index=True)
+
+
+class Notification(SQLModel, table=True):
+    """An in-app notification for one user (no email). `link` is an app path."""
+
+    __tablename__ = "notifications"
+
+    id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
+    workspace_id: str = _workspace_id()
+    user_id: str = Field(
+        max_length=ID_LENGTH, foreign_key="users.id", ondelete="CASCADE", index=True
+    )
+    kind: str = Field(max_length=32)
+    title: str = Field(max_length=NOTIFICATION_TEXT_MAX_LENGTH)
+    body: str = Field(default="", max_length=NOTIFICATION_TEXT_MAX_LENGTH)
+    link: str | None = Field(default=None, max_length=KG_KEY_MAX_LENGTH)
+    created_at: datetime = _timestamp(index=True)
+    read_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))

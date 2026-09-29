@@ -16,7 +16,7 @@ Rules:
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from app.core.normalize import defang
+from app.core.normalize import defang, organization_key, organization_name
 from app.core.schemas import ClaimStatus, Severity, Signal, SignalFamily, StageId
 from app.corroboration.templates import (
     IDENTIFIER_REUSE_ID,
@@ -28,6 +28,8 @@ from app.corroboration.templates import (
     ORGANIZATION_CLAIM_ID,
     ORGANIZATION_CLAIM_STATEMENT,
     SIGNAL_TEMPLATES,
+    WATCHLIST_CLAIM_ID,
+    WATCHLIST_CLAIM_STATEMENT,
     SignalTemplate,
 )
 
@@ -41,6 +43,11 @@ ORGANIZATION_CONFIDENCE = 0.5
 # The evidence naming a brand counts like a named organisation (it explains, it is not proof).
 BRAND_MENTION_CONFIDENCE = ORGANIZATION_CONFIDENCE
 KG_FAMILY: SignalFamily = "kg_cross_case"
+# A watchlist entry is an investigator's earlier judgement: one family, so a match alone is
+# INFERRED at most and needs independent evidence to be CONFIRMED.
+WATCHLIST_FAMILY: SignalFamily = "watchlist"
+WATCHLIST_CONFIDENCE: dict[str, float] = {"malicious": 0.85, "suspicious": 0.6}
+WATCHLIST_SEVERITY: dict[str, Severity] = {"malicious": "HIGH", "suspicious": "MEDIUM"}
 URL_HEURISTIC_FAMILY: SignalFamily = "url_heuristic"
 
 SEVERITY_ORDER: tuple[Severity, ...] = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
@@ -238,15 +245,52 @@ def claims_from_reuse(facts: Sequence[ReuseFact]) -> list[ClaimDraft]:
     return claims
 
 
+@dataclass(frozen=True, slots=True)
+class WatchlistFact:
+    """A watchlisted identifier found in this case (`status`: malicious or suspicious)."""
+
+    type: str
+    label: str
+    status: str
+    artifact_id: str
+
+
+def claims_from_watchlist(facts: Sequence[WatchlistFact]) -> list[ClaimDraft]:
+    """One claim per watchlisted identifier found again (the watchlist is one family)."""
+    return [
+        ClaimDraft(
+            template_id=WATCHLIST_CLAIM_ID,
+            statement=WATCHLIST_CLAIM_STATEMENT.format(
+                type=fact.type, label=fact.label, status=fact.status
+            ),
+            status=status_for(1, WATCHLIST_CONFIDENCE[fact.status]),
+            severity=WATCHLIST_SEVERITY[fact.status],
+            confidence=WATCHLIST_CONFIDENCE[fact.status],
+            stage=None,
+            mitre_ids=(),
+            supports=(
+                Support(fact.artifact_id, WATCHLIST_FAMILY, WATCHLIST_CONFIDENCE[fact.status]),
+            ),
+        )
+        for fact in facts
+    ]
+
+
+def _display_name(group: Sequence[OrganizationFact]) -> str:
+    """The first cleaned name that is written with capitals, else the first one."""
+    names = [organization_name(f.label) for f in group]
+    return next((n for n in names if n != n.lower()), names[0])
+
+
 def claims_from_organizations(facts: Sequence[OrganizationFact]) -> list[ClaimDraft]:
     """CONTEXT claims: the organisation a message names explains, it does not accuse."""
     by_label: dict[str, list[OrganizationFact]] = {}
     for fact in facts:
-        by_label.setdefault(fact.label.casefold(), []).append(fact)
+        by_label.setdefault(organization_key(fact.label), []).append(fact)
     return [
         ClaimDraft(
             template_id=ORGANIZATION_CLAIM_ID,
-            statement=ORGANIZATION_CLAIM_STATEMENT.format(label=group[0].label),
+            statement=ORGANIZATION_CLAIM_STATEMENT.format(label=_display_name(group)),
             status="CONTEXT",
             severity="LOW",
             confidence=ORGANIZATION_CONFIDENCE,

@@ -6,6 +6,7 @@ import {
   LoaderCircle,
   type LucideIcon,
   Network,
+  RotateCw,
   Scale,
   ShieldCheck,
   TrendingUp,
@@ -15,7 +16,9 @@ import { useEffect, useState } from 'react'
 
 import { formatDuration } from '@/shared/lib/format-duration'
 import { cn } from '@/shared/lib/utils'
+import { Button } from '@/shared/ui/button'
 
+import { STALL_MS } from '../lib/pipeline'
 import type { PipelineView, StepState, StepView } from '../lib/pipeline-state'
 import type { InvestigationRun } from '../types'
 
@@ -40,13 +43,30 @@ const STATE_LABEL: Record<StepState, string> = {
  * Live investigation pipeline (seven steps, fed by SSE): a horizontal stepper where the running
  * step has a pulsing ring and a flowing connector towards the next step, finished steps show a
  * check and their measured duration, and a failed step shows its message. Below it: the latest
- * activity, an elapsed timer while the run is going, and the narrative follow-up.
+ * activity, an elapsed timer while the run is going, and the narrative follow-up. A running
+ * run with no event for `STALL_MS` shows "This run seems stuck" with Retry instead of the timer.
  */
-export function LivePipeline({ run, view }: { run: InvestigationRun; view: PipelineView }) {
+export function LivePipeline({
+  run,
+  view,
+  onRetry,
+  retrying = false,
+}: {
+  run: InvestigationRun
+  view: PipelineView
+  /** Start the case again (editors only); the backend replaces a stalled run. */
+  onRetry?: () => void
+  retrying?: boolean
+}) {
   const { steps, final, narrative } = view
   const running = steps.find((step) => step.state === 'running')
   const active = !final && (run.status === 'queued' || run.status === 'running')
-  const elapsed = useElapsed(active ? run.started_at : null)
+  const now = useNow(active)
+  const elapsed =
+    active && run.started_at ? Math.max(0, now - Date.parse(run.started_at)) : undefined
+  const since = view.lastActivity ?? run.started_at
+  const stuck =
+    active && run.status === 'running' && since != null && now - Date.parse(since) > STALL_MS
   return (
     <div>
       <ol className="grid grid-cols-7" aria-label="Investigation steps">
@@ -69,11 +89,23 @@ export function LivePipeline({ run, view }: { run: InvestigationRun; view: Pipel
                 ? `Running · step ${steps.indexOf(running) + 1} of ${steps.length}`
                 : 'Running…'}
         </p>
-        {elapsed !== undefined && (
-          <p className="shrink-0 tabular-nums">
-            <span className="sr-only">Elapsed </span>
-            {elapsed < 60_000 ? `${Math.floor(elapsed / 1000)} s` : formatDuration(elapsed)}
+        {stuck ? (
+          <p role="status" className="flex shrink-0 items-center gap-3 font-sans text-foreground">
+            This run seems stuck
+            {onRetry && (
+              <Button size="sm" variant="outline" disabled={retrying} onClick={onRetry}>
+                <RotateCw className={cn(retrying && 'animate-spin')} aria-hidden />
+                Retry
+              </Button>
+            )}
           </p>
+        ) : (
+          elapsed !== undefined && (
+            <p className="shrink-0 tabular-nums">
+              <span className="sr-only">Elapsed </span>
+              {elapsed < 60_000 ? `${Math.floor(elapsed / 1000)} s` : formatDuration(elapsed)}
+            </p>
+          )
         )}
       </div>
       {narrative && (
@@ -157,17 +189,17 @@ function Step({ step, last }: { step: StepView; last: boolean }) {
   )
 }
 
-/** Milliseconds since `startedAt`, ticking every second; undefined when not given. */
-function useElapsed(startedAt: string | null): number | undefined {
+/** The current time in ms, ticking every second while `ticking`. */
+function useNow(ticking: boolean): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    if (!startedAt) return
+    if (!ticking) return
     const timer = setInterval(() => {
       setNow(Date.now())
     }, 1000)
     return () => {
       clearInterval(timer)
     }
-  }, [startedAt])
-  return startedAt ? Math.max(0, now - Date.parse(startedAt)) : undefined
+  }, [ticking])
+  return now
 }

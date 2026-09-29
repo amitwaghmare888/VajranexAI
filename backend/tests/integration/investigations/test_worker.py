@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy import Engine
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, SQLModel
 
 from app.infra.database import create_db_engine
@@ -215,3 +216,49 @@ async def test_a_narrative_interrupted_by_a_restart_is_marked_failed(engine: Eng
     ).recover_orphans()
 
     assert _run_row(engine, run_id) == ("failed", {"narrative_pending": False})
+
+
+def _failing_event_writes(monkeypatch: pytest.MonkeyPatch, *, node: str | None) -> None:
+    """Make event writes raise like an unmigrated table (only for `node`, or all when None)."""
+    original = InvestigationRepository.add_event
+
+    def add_event(self: InvestigationRepository, run: Any, **kwargs: Any) -> InvestigationEvent:
+        if node is None or kwargs["node"] == node:
+            raise OperationalError("INSERT", {}, Exception("no such table: investigation_events"))
+        return original(self, run, **kwargs)
+
+    monkeypatch.setattr(InvestigationRepository, "add_event", add_event)
+
+
+async def test_a_failing_event_write_fails_the_run_instead_of_hanging(
+    engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _failing_event_writes(monkeypatch, node=None)
+    worker = InvestigationWorker(engine, SlowPipeline(0), concurrency=1, run_timeout_seconds=5)
+    run_id = _queued_run(engine)
+    worker.start()
+    worker.enqueue(run_id)
+    await asyncio.wait_for(worker.join(), 5)
+    await worker.stop()
+
+    status, error = _status(engine, run_id)
+    assert status == "failed"
+    assert error is not None
+    assert "database" in error
+    assert "just migrate" in error
+
+
+async def test_a_failing_node_event_write_fails_the_run_with_a_final_event(
+    engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _failing_event_writes(monkeypatch, node="agents")
+    worker = InvestigationWorker(engine, SlowPipeline(0), concurrency=1, run_timeout_seconds=5)
+    run_id = _queued_run(engine)
+    worker.start()
+    worker.enqueue(run_id)
+    await asyncio.wait_for(worker.join(), 5)
+    await worker.stop()
+
+    assert _status(engine, run_id)[0] == "failed"
+    final = worker.events_after(run_id, 0)[-1]
+    assert (final.node, final.status) == ("run", "failed")

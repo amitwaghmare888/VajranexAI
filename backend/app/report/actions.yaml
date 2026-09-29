@@ -31,6 +31,8 @@ stages:
     - "Request a freeze of the beneficiary accounts through 1930 or the bank's nodal officer; time matters for recovery."
 
 claims:
+  watchlist_match:
+    - "Open the watchlisted identifier's profile and link this case to the earlier cases that flagged it."
   payment_request:
     - "Record the UPI IDs and account numbers in this report for a beneficiary-account freeze request."
   credential_request:

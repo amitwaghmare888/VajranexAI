@@ -6,11 +6,11 @@ import { showErrorToast } from '@/shared/ui/error-toast'
 import { MonoText } from '@/shared/ui/mono-text'
 import { SeverityDot } from '@/shared/ui/severity-dot'
 import { StatusChip } from '@/shared/ui/status-chip'
+import { HighlightedExcerpt } from '@/shared/ui/highlighted-excerpt'
 
 import { useClaimFeedback } from '../api'
 import { formatDateTime, toClaimStatus, toSeverity } from '../lib/display'
 import type { CaseClaim, ChainLink } from '../types'
-import { HighlightedExcerpt } from './highlighted-excerpt'
 
 /** One claim: its corroboration chain (DESIGN.md 9.8) and investigator feedback. */
 export function ClaimDetail({

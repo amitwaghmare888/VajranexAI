@@ -14,6 +14,7 @@ from app.core.security import PasswordHasher
 from app.repositories.models import Role
 from app.repositories.users import UserRepository
 from app.repositories.workspaces import WorkspaceRepository
+from tests.helpers import stamp_head
 
 PASSWORD = "correct horse battery"
 CSRF_HEADER = "X-CSRF-Token"
@@ -50,6 +51,12 @@ class ApiClient:
     def put(self, url: str, json: object | None = None) -> Response:
         return self.http.put(url, json=json, headers={CSRF_HEADER: self.csrf})
 
+    def patch(self, url: str, json: object | None = None) -> Response:
+        return self.http.patch(url, json=json, headers={CSRF_HEADER: self.csrf})
+
+    def delete(self, url: str) -> Response:
+        return self.http.delete(url, headers={CSRF_HEADER: self.csrf})
+
     def upload(self, url: str, filename: str, data: bytes) -> Response:
         """Multipart upload of one file in the `file` field."""
         files = {"file": (filename, data)}
@@ -80,8 +87,10 @@ class ApiClient:
 
 @pytest.fixture
 def db(app: FastAPI, client: TestClient) -> Iterator[Session]:
-    """Session on the app's engine, with tables created (the client fixture starts the app)."""
+    """Session on the app's engine, with tables created and stamped at the migration head
+    (the client fixture starts the app)."""
     SQLModel.metadata.create_all(app.state.engine)
+    stamp_head(app.state.engine)
     with Session(app.state.engine) as session:
         yield session
 

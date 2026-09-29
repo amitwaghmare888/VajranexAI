@@ -19,6 +19,12 @@ class DatabasePinger(Protocol):
         ...
 
 
+class MigrationStatus(Protocol):
+    """See `app.infra.migrations.MigrationCheck`."""
+
+    def problem(self) -> str | None: ...
+
+
 class GatewayProber(Protocol):
     """Anything that reports LLM gateway status (see `app.infra.llm_probe.LlmGatewayProbe`)."""
 
@@ -50,7 +56,8 @@ class HealthService:
     """Answers "is the process alive" and "can it serve traffic".
 
     Args:
-        database: Required: the provenance database.
+        database: Required: the provenance database (reachable, and at the migration head
+            when `migrations` is given).
         llm_gateway: Optional: OmniRoute. Offline mode is a supported state, so it never fails
             readiness.
         decision: Optional: status of the decision layer (rules, Laya or LLM).
@@ -62,8 +69,10 @@ class HealthService:
         llm_gateway: GatewayProber | None = None,
         decision: DecisionStatus | None = None,
         ocr: OcrEngine | Literal["unchecked"] | None = "unchecked",
+        migrations: MigrationStatus | None = None,
     ) -> None:
         self._database = database
+        self._migrations = migrations
         self._llm_gateway = llm_gateway
         self._decision = decision
         self._ocr = ocr
@@ -79,6 +88,8 @@ class HealthService:
     async def readiness(self) -> ReadinessReport:
         """Check the database (required) and report optional dependencies alongside."""
         db_error = await asyncio.to_thread(self._database.ping)
+        if db_error is None and self._migrations is not None:
+            db_error = await asyncio.to_thread(self._migrations.problem)
         checks = {
             "database": ComponentCheck(status="ok")
             if db_error is None

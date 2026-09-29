@@ -108,11 +108,17 @@ describe('AppShell', () => {
     expect(palette.getByRole('option', { name: /Toggle sidebar/ })).toBeInTheDocument()
   })
 
-  it('routes to the Campaigns placeholder', async () => {
-    signedIn()
+  it('routes to the Campaigns page', async () => {
+    stubApi({
+      'GET /api/v1/auth/session': sessionOf(),
+      'GET /health/ready': () => Response.json(readyBody),
+      'GET /api/v1/campaigns': () => Response.json([]),
+    })
     renderAt('/campaigns')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Campaigns' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'No campaigns detected yet' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'No campaigns detected yet' }),
+    ).toBeInTheDocument()
   })
 })

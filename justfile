@@ -17,8 +17,8 @@ install:
     pnpm --dir frontend install
     pnpm install
 
-# Run backend and frontend together (Ctrl+C stops both)
-dev:
+# Migrate the dev database (never resets it), then run backend and frontend together (Ctrl+C stops both)
+dev: migrate
     pnpm exec concurrently --kill-others --names "api,web" --prefix-colors "cyan,magenta" "just backend" "just frontend"
 
 # Run the FastAPI backend with auto-reload

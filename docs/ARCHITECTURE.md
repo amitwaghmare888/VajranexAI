@@ -1,6 +1,6 @@
 # VAJRANEX AI: Architecture
 
-Status: Sprint 2. Pasted text, WhatsApp exports, PDFs, screenshots (local OCR), URL lists and simulated SIM swap events run through the whole pipeline to an explainable report, as a background job with live progress. Links are checked with local heuristics and, per source, threat intelligence (fixtures or live, cached and budgeted). The case workspace has Overview, Evidence, Claims (with corroboration chains and feedback), Timeline and Report tabs; Settings shows integrations, usage and the offline-mode switch. The voice agent, the IPQS phone agent, Neo4j, the Graph and Provenance tabs come later (see "Sprint 2" below).
+Status: Sprint 3A. Pasted text, WhatsApp exports, PDFs, screenshots (local OCR), URL lists and simulated SIM swap events run through the whole pipeline to an explainable report, as a background job with live progress. Links are checked with local heuristics and, per source, threat intelligence (fixtures or live, cached and budgeted). The case workspace has Overview, Evidence, Graph, Claims, Timeline and Report tabs. Sprint 3A added the graph API and an Obsidian-style graph (case tab and a global Graph page), entity profiles, the watchlist with in-app notifications, and campaign detection (see "Sprint 3A" below). The voice agent, the IPQS phone agent, Neo4j and the Provenance tab come later.
 
 ## Golden pipeline
 Evidence ingestion -> specialist agents -> entity/relation extraction -> knowledge graph -> corroboration (claims) -> fraud stage -> next-stage prediction -> explainable report.
@@ -21,7 +21,7 @@ main (create_app)
 | `core/` | `Settings` (pydantic-settings, repo-root `.env`), structlog setup, domain errors (`AppError` and subclasses with stable `code`), `schemas.py` (`AgentFinding` and the shared contracts/literals), `hashing.py` (streaming SHA-256 of evidence bytes), `normalize.py` (E.164 phones with default region IN, lowercase emails, canonical URLs, registered domain from tldextract's bundled suffix list, fully offline) |
 | `api/` | Thin routers. `/health/*` (unversioned, outside OpenAPI) and `/api/v1/*`. Every error is RFC 9457 `application/problem+json` with `code` and `request_id` |
 | `services/` | Use cases. Depend on small protocols, wired in `api/deps.py` |
-| `repositories/` | SQLModel tables in `models.py`: tenancy and auth (`workspaces`, `users`, `refresh_tokens`) and provenance (`cases`, `evidence`, `tool_runs`, `artifacts`, `claims`, `claim_support`, `anomalies`, `audit_log`), investigation jobs (`investigation_runs`, `investigation_events`), the SQLite knowledge graph (`kg_nodes`, `kg_edges`), the response cache (`llm_cache`), threat-intelligence usage (`ti_usage`) and claim feedback (`claim_feedback`), with one repository per table. `workspaces.offline_mode` is the workspace's offline switch. Every workspace-owned row has `workspace_id` (foreign key to `workspaces`, cascade on delete); reads from another workspace behave like missing rows. Artifacts carry the SHA-256 of the evidence their tool run read; a claim must cite at least one artifact of its own case. Repositories flush, services commit. SQLite foreign keys are enabled per connection (disabled only while migrating) |
+| `repositories/` | SQLModel tables in `models.py`: tenancy and auth (`workspaces`, `users`, `refresh_tokens`) and provenance (`cases`, `evidence`, `tool_runs`, `artifacts`, `claims`, `claim_support`, `anomalies`, `audit_log`), investigation jobs (`investigation_runs`, `investigation_events`), the SQLite knowledge graph (`kg_nodes`, `kg_edges`), the watchlist (`watchlist_entries`, `watchlist_matches`), in-app `notifications`, the response cache (`llm_cache`), threat-intelligence usage (`ti_usage`) and claim feedback (`claim_feedback`), with one repository per table. `workspaces.offline_mode` is the workspace's offline switch. Every workspace-owned row has `workspace_id` (foreign key to `workspaces`, cascade on delete); reads from another workspace behave like missing rows. Artifacts carry the SHA-256 of the evidence their tool run read; a claim must cite at least one artifact of its own case. Repositories flush, services commit. SQLite foreign keys are enabled per connection (disabled only while migrating) |
 | `tools/pii_mask.py` | Reversible masking before LLM prompts: `<PHONE_n>`, `<EMAIL_n>`, `<UPI_n>`, `<ACCOUNT_n>`, `<CARD_n>` (Luhn), `<AADHAAR_n>`; works on English, Hinglish and Hindi text; `unmask(mask(t)) == t`; `unmask_json` restores identifiers inside a whole JSON answer |
 | `infra/` | Adapters for external systems: database engine/probe, the in-memory sliding-window rate limiter, the response cache (`cache.py`), the OmniRoute client (`llm.py`, `llm_prompt.py`) and its readiness probe (`llm_probe.py`), evidence file storage (`storage.py`), the child-process parser runner with a deadline (`isolated.py`) and the threat-intelligence clients (`threat_intel/`); Neo4j later |
 | `decide/` | Decision layer: typed Choice/Score/Noul answers with probabilities from the rules, Laya or LLM backend (see below) |
@@ -32,7 +32,8 @@ main (create_app)
 | `kg/` | `GraphStore` contract and `rows_for_finding` (`store.py`), `SqliteGraphStore` (default), Neo4j stub |
 | `corroboration/` | Claim templates as data (`templates.py`) and the noisy-OR engine (`engine.py`) |
 | `stages/` | Taxonomy S1 to S8, `config.yaml` (weights, threshold, prior matrix, boosts), classifier and predictor |
-| `report/` | Deterministic `CaseReport` builder, `actions.yaml`, fact-checked LLM narrative |
+| `report/` | Deterministic `CaseReport` builder, `actions.yaml`, fact-checked LLM narrative (identifiers in the narrative must be the report's; a bare domain may match a reported domain or URL host; typographic hyphens and spaces are normalised) |
+| `campaigns/` | Campaign detection (`detection.py`, `similarity.py`, `config.yaml`): pure functions linking cases by shared identifiers or TF-IDF text similarity, connected components and label propagation |
 | domain modules | `agents`, `tools`, `ml`, `decide`, `kg`, `orchestrator`, `corroboration`, `stages`, `report` (see the vajranex-architecture skill) |
 
 Contracts:
@@ -58,7 +59,7 @@ See ADR 0002 for the reasoning.
 - **Rate limits.** Sign-in allows 5 attempts per minute per IP and email; sign-up allows 5 per minute per IP. Limited requests get 429 with `Retry-After`. Failures use generic messages.
 
 Health: `GET /health/live` (process up, no dependency checks) and `GET /health/ready` (200 when every required check passes, 503 with per-check detail otherwise).
-- Required: `database`.
+- Required: `database`: reachable and at the Alembic head (`infra/migrations.py`); otherwise `fail` with "database not migrated: run just migrate", and starting an investigation answers 503 `database_not_migrated`. `just dev` runs `just migrate` first.
 - Optional, marked `"optional": true`, never cause a 503 (offline mode is a supported state):
   - `llm_gateway`: `disabled` when `LLM_ENABLED=false`; otherwise `GET /v1/models` with a 5 s timeout, cached for 60 s, so readiness polling never spends quota.
   - `decision_model`: `disabled` for the rules backend, `ok` with checkpoint and short revision when Laya is loaded, `unavailable` (with the reason) when Laya could not load or the LLM gateway is down. The rules backend answers in both unavailable cases.
@@ -128,7 +129,9 @@ Nodes (ADR 0003). Each node records tool runs (linked to the run, outcome metada
 | `predict_next` | Prior row of the current stage (documented in `docs/REPORT_NOTES.md`) times graph-feature boosts, renormalised, top 2 with reasons |
 | `build_report` | Deterministic `CaseReport`, narrative via `vx-narrate` (fact-checked, template fallback), case summary columns updated for the Cases list |
 
-Read side: `GET /cases/{id}/report` (latest succeeded run), `GET /cases/{id}/graph` (Cytoscape JSON), `GET /cases/{id}/investigations`.
+Read side: `GET /cases/{id}/report` (latest succeeded run), `GET /cases/{id}/graph` (see Sprint 3A), `GET /cases/{id}/investigations`.
+
+Reliability (Sprint 3A): once a run is claimed, the first event write and everything after it run inside the whole-run deadline; any failure (a failing event write included) fails the run with a clear message, and a late finish never overwrites it. A running run with no event for `INVESTIGATION_STALL_SECONDS` (60) is replaced when the case is started again (the case page offers Retry after the same silence).
 
 Golden case: `backend/tests/golden/fake_job_hinglish/` (message and expected result), tested offline in `tests/golden/test_fake_job_hinglish.py`. End-to-end: `frontend/e2e/golden-case.e2e.ts` (`just e2e`, Playwright on the installed Edge).
 
@@ -179,6 +182,24 @@ One adapter per source returns `{source, verdict, score, raw_ref}` plus detail. 
 ### Golden cases
 `fake_job_hinglish` (one message, offline), `whatsapp_job_scam` (chat, PDF and screenshot), `phishing_link_case` (look-alike bank link and Google's Safe Browsing test page; with fixtures and with threat intelligence off). Each pins claims with exact confidences, reached stages and the top-2 prediction.
 
+## Sprint 3A: graph, entity profiles, watchlist and campaigns
+
+### Graph API (`services/graph_service.py`, `kg/graph_view.py`)
+- `GET /api/v1/cases/{id}/graph?depth=1..3`: the case (1), plus cases sharing a real identifier with it (2) and with those (3). `GET /api/v1/graph`: the workspace graph. `GET /api/v1/graph/nodes/{key}/neighbourhood?depth=1..2`.
+- Stored per-case edges merge into one view edge per (source, relation, target) with its `case_ids` and first `artifact_id`. Views are capped at 2,000 nodes (`truncated`, `total_nodes`); kept first: the focus node, Case nodes, then by degree.
+- Nodes: `key`, `type`, safe `label` (`core.normalize.safe_label`: phones masked, links defanged; cases by reference; evidence by kind), `value`, `degree`, `risk`, `case_count`, `cross_case` (only `LINK_IDENTIFIER_TYPES`), the latest answered `threat_intel` verdict per source, `case_id`, `watchlist` (entry, status, note).
+
+### Entity profiles (`services/entity_service.py`)
+`GET /api/v1/entities/{key}`: the node, first and last seen, roles (from its type and relations), the cases mentioning it, every answered threat-intel verdict, the claims of those cases' latest runs that rest on its artifacts or name it, and up to 20 evidence excerpts with the evidence SHA-256.
+
+### Watchlist and notifications (`services/watchlist_service.py`, `orchestrator/watchlist.py`)
+- `GET/POST /api/v1/watchlist`, `PATCH/DELETE /api/v1/watchlist/{id}` (writes: admin and investigator; audited with the key and status, never the note). Values are normalised like extracted identifiers; a duplicate is 409.
+- The corroborate node looks up the run's real identifiers: each hit is a `watchlist_lookup` artifact, a claim of the single `watchlist` family (malicious 0.85 HIGH, suspicious 0.60 MEDIUM; never CONFIRMED alone), a `watchlist_matches` row and, on a case's first match of an entry, a notification for every active member.
+- `GET /api/v1/notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all`: per user, with read state.
+
+### Campaigns (`app/campaigns`, `services/campaign_service.py`)
+Cases at MEDIUM risk or above are linked by a shared Phone, Account, Domain or Email, or by a TF-IDF cosine of at least 0.45 between their evidence texts; groups are connected components, split by label propagation above 12 cases (`campaigns/config.yaml`). `GET /api/v1/campaigns` (name from the dominant organisation or domain, risk, cases, shared identifiers, stages, active span) and `GET /api/v1/campaigns/{id}/graph`. Detection runs per request. Golden fixtures (`tests/golden/campaigns`): pairwise precision and recall 1.00.
+
 ## Frontend (`frontend/src`)
 Feature-sliced, enforced by `eslint-plugin-boundaries` (`frontend/eslint.config.js`):
 
@@ -200,13 +221,16 @@ Feature-sliced, enforced by `eslint-plugin-boundaries` (`frontend/eslint.config.
   - The Cases list is a table with cursor paging.
   - New case creates the case, adds the pasted evidence and starts the run in one action.
   - New case also takes files (typed and hashed in the browser, uploaded with progress, hash checked against the server's) and a URL list.
-  - The case workspace has five tabs:
+  - The case workspace has six tabs (Graph: see Graph below):
     - Overview: fraud lifecycle track, top claims, predicted next stage with reasons, the live investigation checklist from `useInvestigationEvents` (SSE; closes on the final event and refreshes the queries), and identifiers (links flagged by threat intelligence show a verdict badge).
     - Evidence (`features/evidence`): every item with type, size, SHA-256, derived messages, OCR state and download; editors add files, text or URLs and can simulate SIM swap events; simulated items carry a Simulated badge.
     - Claims: claims by status with a severity filter and MITRE chips; the detail panel shows the corroboration chain with the matched span highlighted (rendered as text), the evidence SHA-256, and Confirm or Reject for editors.
     - Timeline: evidence grouped by day in the order it happened, with stage pills.
     - Report: narrative, claims with evidence excerpts rendered as text, actions and limitations.
   - The report is requested only after a run has succeeded, so the console stays free of 404s.
+- Graph (`features/graph`): `react-force-graph-2d` canvas (lazy chunk) with live d3-force physics, pin on drag and release on double-click, hover highlight, labels fading with zoom, rings for cross-case, watchlisted and malicious nodes, a toolbar (search and jump, type filter, depth, Local/Global, cross-case, labels, physics), zoom controls, a mini-map and a List view; the inspector; the case Graph tab, the `/graph` page and the entity profile page (`/entities/:key`).
+- Watchlist (`features/watchlist`) and notifications (`features/notifications`): the Watchlist page, the Add to watchlist dialog (inspector and profile) and the top-bar bell with the unread count (refreshed when a run finishes).
+- Campaigns (`features/campaigns`): campaign cards with a compact stage strip, the campaign graph and member cases.
 - Settings (`features/settings`): Integrations (AI gateway with Test connection, decision model, each threat-intel source with key configured or not, status and usage, never a key), Offline mode (switch for admins, read-only for others) and Usage (calls against each budget, cache hits, failures).
 - System health (`features/system-status`): Settings lists every readiness check with a human label (Provenance database, LLM gateway (OmniRoute), Decision model), a status (Operational, Off, Unavailable, Failing) as text plus a dot, the backend's detail, and an Optional tag for checks that never block the app.
 - Shared data-display components (`shared/ui`, each with a Vitest test): `PageHeader` (title, description, meta line, actions, optional divider), `StatCard` (KPI with meaning-coloured delta, sparkline slot, loading skeleton), `SeverityDot`, `StatusChip` (Confirmed, Inferred, Context), `StagePill` ("S6 · Account takeover", optional probability), `ConfidenceBar` (meter role, two decimals, source tooltip), `MonoText`, `EntityChip`, plus `EmptyState`. Display vocabulary mirroring the backend enums is in `shared/config/fraud.ts`.

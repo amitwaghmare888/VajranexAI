@@ -35,7 +35,7 @@ export class FakeEventSource {
       node,
       status,
       message,
-      created_at: '2026-09-27T10:00:01Z',
+      created_at: new Date().toISOString(), // the event just happened
       ...more,
     })
     for (const listener of this.listeners) listener(new MessageEvent('progress', { data }))

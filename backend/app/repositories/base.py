@@ -5,10 +5,11 @@ calling service owns the transaction. Every lookup is scoped by `workspace_id`; 
 workspace is treated exactly like a missing row.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Generic, Protocol, TypeVar
 
-from sqlmodel import Session
+from sqlmodel import Session, col, select
 
 from app.core.errors import NotFound
 
@@ -17,6 +18,7 @@ MAX_PAGE_SIZE = 200
 
 
 class _WorkspaceScoped(Protocol):
+    id: Any
     workspace_id: Any
 
 
@@ -40,6 +42,17 @@ def get_scoped(
     if row is None or row.workspace_id != workspace_id:
         return None
     return row
+
+
+def get_many_scoped(
+    session: Session, model: type[ScopedT], workspace_id: str, row_ids: Iterable[str]
+) -> dict[str, ScopedT]:
+    """The rows of `workspace_id` among `row_ids`, by id (others are left out)."""
+    ids = set(row_ids)
+    if not ids:
+        return {}
+    query = select(model).where(model.workspace_id == workspace_id, col(model.id).in_(ids))
+    return {row.id: row for row in session.exec(query)}
 
 
 def require_scoped(

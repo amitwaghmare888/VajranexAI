@@ -116,7 +116,12 @@ def test_graph_of_a_case_before_any_run_is_empty(api: ApiClient, make_user: User
     _signed_in(api, make_user)
     case_id = api.post("/api/v1/cases", {"title": "Case"}).json()["id"]
 
-    assert api.get(f"/api/v1/cases/{case_id}/graph").json() == {"nodes": [], "edges": []}
+    assert api.get(f"/api/v1/cases/{case_id}/graph").json() == {
+        "nodes": [],
+        "edges": [],
+        "truncated": False,
+        "total_nodes": 0,
+    }
     assert api.get("/api/v1/cases/unknown/graph").status_code == 404
 
 

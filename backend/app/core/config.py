@@ -104,6 +104,9 @@ class Settings(BaseSettings):
     investigation_concurrency: int = Field(default=2, ge=1, le=8)
     investigation_timeout_seconds: float = Field(default=300.0, gt=0)
     investigation_node_timeout_seconds: float = Field(default=120.0, gt=0)
+    # A running run with no event for this long counts as stalled: starting the case again
+    # fails it and queues a new run (the case page offers Retry after the same time).
+    investigation_stall_seconds: float = Field(default=60.0, gt=0)
     # Deadline for all external enrichment (threat intelligence, LLM extraction) of the agents
     # node; calls still pending then are cancelled and the run finishes with local results.
     agents_enrichment_budget_seconds: float = Field(default=14.0, gt=0, le=300)

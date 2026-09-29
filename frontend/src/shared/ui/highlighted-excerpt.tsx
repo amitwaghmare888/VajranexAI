@@ -1,6 +1,9 @@
-import type { ChainLink } from '../types'
-
-type Excerpt = NonNullable<ChainLink['excerpt']>
+/** Evidence text around a match; `text[highlight_start:highlight_end]` is the match. */
+export interface Excerpt {
+  text: string
+  highlight_start: number
+  highlight_end: number
+}
 
 /** Evidence text with the matched span marked. Every part is rendered as text, never HTML
  * (scam messages can carry markup). */

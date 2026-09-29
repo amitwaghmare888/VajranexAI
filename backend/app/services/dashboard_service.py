@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from sqlmodel import Session, col, func, select
 
 from app.core.clock import Clock, as_utc
-from app.core.normalize import defang, mask_phone
+from app.core.normalize import safe_label
 from app.kg.store import LINK_IDENTIFIER_TYPES
 from app.repositories.cases import CaseRepository
 from app.repositories.models import Case, Claim, InvestigationRun, KgEdge, KgNode
@@ -200,7 +200,7 @@ class DashboardService:
             ReusedIdentifier(
                 key=key,
                 type=node.type,
-                safe_value=safe_value(node.type, node.label),
+                safe_value=safe_label(node.type, node.label),
                 value=node.label,
                 case_count=shared[key],
             )
@@ -223,15 +223,6 @@ class DashboardService:
             )
             for c in recent
         ]
-
-
-def safe_value(entity_type: str, label: str) -> str:
-    """Display form for overviews: phones masked, links and domains defanged."""
-    if entity_type == "Phone":
-        return mask_phone(label)
-    if entity_type in ("URL", "Domain"):
-        return defang(label)
-    return label
 
 
 def _running(

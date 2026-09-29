@@ -1,9 +1,10 @@
-import { Bell, Moon, PanelLeft, Search, Sun } from 'lucide-react'
+import { Moon, PanelLeft, Search, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useMatches, useParams } from 'react-router'
 
 import { useCase } from '@/features/cases'
 import { useCommandPalette } from '@/features/command-palette'
+import { NotificationsMenu } from '@/features/notifications'
 import { useTheme } from '@/shared/lib/theme'
 import {
   Breadcrumb,
@@ -14,13 +15,6 @@ import {
   BreadcrumbSeparator,
 } from '@/shared/ui/breadcrumb'
 import { Button } from '@/shared/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/shared/ui/dropdown-menu'
 import { Kbd, KbdGroup } from '@/shared/ui/kbd'
 import { Separator } from '@/shared/ui/separator'
 import { useSidebar } from '@/shared/ui/sidebar'
@@ -143,27 +137,7 @@ export function TopBar() {
 
         <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
 
-        <DropdownMenu>
-          <IconAction label="Notifications">
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Notifications">
-                <Bell aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-          </IconAction>
-          <DropdownMenuContent align="end" sideOffset={8} className="w-80">
-            <DropdownMenuLabel className="text-sm font-semibold text-foreground">
-              Notifications
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <div className="px-2 py-6 text-center">
-              <p className="text-sm font-medium">No notifications yet</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Watchlist matches and finished investigations will appear here.
-              </p>
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <NotificationsMenu />
 
         <IconAction label={`Switch to ${nextTheme} theme`}>
           <Button

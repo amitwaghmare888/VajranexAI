@@ -130,7 +130,7 @@ def test_only_real_identifiers_link_cases(session: Session) -> None:
     assert store.graph_features(first.workspace_id, first.case_id)["shared_entity_count"] == 0
 
 
-def test_features_and_cytoscape_subgraph(session: Session) -> None:
+def test_graph_features(session: Session) -> None:
     request = seed_case(session, ["x"])
     store = SqliteGraphStore(session)
     finding = _finding(
@@ -140,7 +140,6 @@ def test_features_and_cytoscape_subgraph(session: Session) -> None:
     store.upsert(request.workspace_id, request.case_id, nodes, edges)
 
     features = store.graph_features(request.workspace_id, request.case_id)
-    graph = store.case_subgraph(request.workspace_id, request.case_id)
 
     assert features["count_Phone"] == 1
     assert features["has_payment_identifier"] == 1
@@ -148,13 +147,3 @@ def test_features_and_cytoscape_subgraph(session: Session) -> None:
     assert features["has_sim_event"] == 0
     assert features["evidence_count"] == 1
     assert features["max_degree"] == 2  # URL and Domain: MENTIONS plus HOSTED_ON
-    assert len(graph["nodes"]) == 6
-    assert len(graph["edges"]) == 6
-    node = next(n["data"] for n in graph["nodes"] if n["data"]["type"] == "Phone")
-    assert node == {
-        "id": "Phone:+919876543210",
-        "label": "+91 98765 43210",
-        "type": "Phone",
-        "value": "+919876543210",
-        "case_count": 1,
-    }

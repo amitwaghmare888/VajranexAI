@@ -40,6 +40,14 @@ class ValidationFailed(AppError):  # noqa: N818
     title = "Validation failed"
 
 
+class Conflict(AppError):  # noqa: N818
+    """The request clashes with an existing resource (for example a duplicate entry)."""
+
+    code = "conflict"
+    status = 409
+    title = "Conflict"
+
+
 class UnsupportedFileType(AppError):  # noqa: N818
     """An upload's content is not on the evidence allow-list."""
 
@@ -62,6 +70,14 @@ class StorageUnavailable(AppError):  # noqa: N818
     code = "storage_unavailable"
     status = 503
     title = "Storage unavailable"
+
+
+class DatabaseNotMigrated(AppError):  # noqa: N818
+    """The database is behind the code's migrations; work that writes to it cannot start."""
+
+    code = "database_not_migrated"
+    status = 503
+    title = "Database not migrated"
 
 
 class ExternalServiceUnavailable(AppError):  # noqa: N818

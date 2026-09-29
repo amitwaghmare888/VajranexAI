@@ -1,6 +1,6 @@
 """Artifacts: tool outputs, stamped with the SHA-256 of the evidence the tool read."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from sqlmodel import Session, col, select
@@ -73,3 +73,20 @@ class ArtifactRepository:
             )
         )
         return set(self._session.exec(query))
+
+    def ti_verdicts(self, workspace_id: str, indicators: Iterable[str]) -> Sequence[Artifact]:
+        """Threat-intelligence answers (`ti_verdict` artifacts) about these URLs, domains or IPs,
+        oldest first. The indicator is the artifact's span."""
+        values = set(indicators)
+        if not values:
+            return []
+        query = (
+            select(Artifact)
+            .where(
+                Artifact.workspace_id == workspace_id,
+                Artifact.kind == "ti_verdict",
+                col(Artifact.span_text).in_(values),
+            )
+            .order_by(col(Artifact.created_at), col(Artifact.id))
+        )
+        return list(self._session.exec(query))

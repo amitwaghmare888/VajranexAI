@@ -24,17 +24,22 @@ from app.infra.storage import EvidenceStore
 from app.repositories.models import Role
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService, Principal
+from app.services.campaign_service import CampaignService
 from app.services.case_service import CaseService
 from app.services.claims_service import ClaimsService
 from app.services.dashboard_service import DashboardService, SummaryCache
+from app.services.entity_service import EntityService
 from app.services.evidence_service import EvidenceService, UploadLimits
+from app.services.graph_service import GraphService
 from app.services.health_service import HealthService
 from app.services.integrations_service import IntegrationsService
 from app.services.investigation_service import InvestigationService
 from app.services.investigation_worker import InvestigationWorker
+from app.services.notification_service import NotificationService
 from app.services.telecom_simulation_service import TelecomSimulationService
 from app.services.timeline_service import TimelineService
 from app.services.token_service import TokenPolicy, TokenService
+from app.services.watchlist_service import WatchlistService
 
 
 def get_settings(request: Request) -> Settings:
@@ -95,6 +100,7 @@ def get_health_service(
         llm_gateway=probe,
         decision=decisions.status,
         ocr=request.app.state.ocr_engine,
+        migrations=request.app.state.migrations,
     )
 
 
@@ -183,6 +189,41 @@ AuditServiceDep = Annotated[AuditService, Depends(get_audit_service)]
 CaseServiceDep = Annotated[CaseService, Depends(get_case_service)]
 
 
+def get_graph_service(session: SessionDep) -> GraphService:
+    return GraphService(session)
+
+
+GraphServiceDep = Annotated[GraphService, Depends(get_graph_service)]
+
+
+def get_entity_service(session: SessionDep) -> EntityService:
+    return EntityService(session)
+
+
+EntityServiceDep = Annotated[EntityService, Depends(get_entity_service)]
+
+
+def get_watchlist_service(session: SessionDep) -> WatchlistService:
+    return WatchlistService(session)
+
+
+WatchlistServiceDep = Annotated[WatchlistService, Depends(get_watchlist_service)]
+
+
+def get_notification_service(session: SessionDep) -> NotificationService:
+    return NotificationService(session)
+
+
+NotificationServiceDep = Annotated[NotificationService, Depends(get_notification_service)]
+
+
+def get_campaign_service(session: SessionDep) -> CampaignService:
+    return CampaignService(session)
+
+
+CampaignServiceDep = Annotated[CampaignService, Depends(get_campaign_service)]
+
+
 def get_worker(request: Request) -> InvestigationWorker:
     """Background investigation worker started in the lifespan."""
     worker: InvestigationWorker = request.app.state.worker
@@ -192,8 +233,15 @@ def get_worker(request: Request) -> InvestigationWorker:
 WorkerDep = Annotated[InvestigationWorker, Depends(get_worker)]
 
 
-def get_investigation_service(session: SessionDep, worker: WorkerDep) -> InvestigationService:
-    return InvestigationService(session, worker)
+def get_investigation_service(
+    request: Request, session: SessionDep, worker: WorkerDep, settings: SettingsDep
+) -> InvestigationService:
+    return InvestigationService(
+        session,
+        worker,
+        request.app.state.migrations,
+        stall_seconds=settings.investigation_stall_seconds,
+    )
 
 
 InvestigationServiceDep = Annotated[InvestigationService, Depends(get_investigation_service)]

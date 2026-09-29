@@ -20,6 +20,7 @@ _SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
 _DEFANG_SCHEME_RE = re.compile(r"^hxxp(s?)://", re.IGNORECASE)
 _DEFANG_DOT_RE = re.compile(r"\[\.\]|\(\.\)|\{\.\}|\[dot\]", re.IGNORECASE)
 _DEFAULT_PORTS = {"http": 80, "https": 443}
+_ORG_TRAILING_PUNCT = ".,;:!?'\"-"
 
 
 def normalize_phone(raw: str, region: str = DEFAULT_PHONE_REGION) -> str | None:
@@ -36,6 +37,17 @@ def normalize_phone(raw: str, region: str = DEFAULT_PHONE_REGION) -> str | None:
     if not phonenumbers.is_valid_number(number):
         return None
     return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
+
+
+def organization_name(raw: str) -> str:
+    """Display form of an organisation name: trimmed, inner whitespace collapsed, trailing
+    punctuation removed ("TechNova  Solutions Pvt Ltd." -> "TechNova Solutions Pvt Ltd")."""
+    return " ".join(raw.split()).rstrip(_ORG_TRAILING_PUNCT).rstrip()
+
+
+def organization_key(raw: str) -> str:
+    """Comparison form of an organisation name (graph key value and claim merge key)."""
+    return organization_name(raw).casefold()
 
 
 def normalize_email(raw: str) -> str | None:
@@ -133,3 +145,12 @@ def mask_phone(value: str) -> str:
     national = digits[2:] if indian else digits
     prefix = "+91 " if indian else ("+" if value.lstrip().startswith("+") else "")
     return f"{prefix}{national[:2]}••• ••{national[-3:]}"
+
+
+def safe_label(entity_type: str, label: str) -> str:
+    """Display form for overviews and graphs: phones masked, links and domains defanged."""
+    if entity_type == "Phone":
+        return mask_phone(label)
+    if entity_type in ("URL", "Domain"):
+        return defang(label)
+    return label

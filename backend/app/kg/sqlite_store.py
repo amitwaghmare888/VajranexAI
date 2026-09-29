@@ -6,9 +6,8 @@ Python for Sprint 1 case sizes.
 """
 
 from collections import Counter, defaultdict
-from typing import Any
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, or_, select
 
 from app.kg.store import LINK_IDENTIFIER_TYPES, EdgeRow, NodeRow, SharedEntity, case_key
 from app.repositories.models import KgEdge, KgNode, utcnow
@@ -67,38 +66,6 @@ class SqliteGraphStore:
             self._session.add(row)
         self._session.flush()
 
-    def case_subgraph(self, workspace_id: str, case_id: str) -> dict[str, list[dict[str, Any]]]:
-        edges = self._edges(workspace_id, case_id)
-        keys = {e.src_key for e in edges} | {e.dst_key for e in edges}
-        nodes = self._nodes(workspace_id, keys)
-        cases_per_key = self._cases_per_entity(workspace_id, keys)
-        return {
-            "nodes": [
-                {
-                    "data": {
-                        "id": n.key,
-                        "label": n.label,
-                        "type": n.type,
-                        "value": n.value,
-                        "case_count": len(cases_per_key.get(n.key, {case_id})),
-                    }
-                }
-                for n in nodes
-            ],
-            "edges": [
-                {
-                    "data": {
-                        "id": f"e{e.id}",
-                        "source": e.src_key,
-                        "target": e.dst_key,
-                        "label": e.rel,
-                        "artifact_id": e.artifact_id,
-                    }
-                }
-                for e in edges
-            ],
-        }
-
     def shared_entities(self, workspace_id: str, case_id: str) -> list[SharedEntity]:
         edges = self._edges(workspace_id, case_id)
         mentioned = {
@@ -106,19 +73,17 @@ class SqliteGraphStore:
             for e in edges
             if e.rel == "MENTIONS" and e.dst_key.split(":", 1)[0] in LINK_IDENTIFIER_TYPES
         }
-        cases_per_key = self._cases_per_entity(workspace_id, mentioned)
+        cases_per_key = self.cases_mentioning(workspace_id, mentioned)
         shared = {k: sorted(c - {case_id}) for k, c in cases_per_key.items() if c - {case_id}}
         return [
             SharedEntity(n.key, n.type, n.value, n.label, shared[n.key])
-            for n in self._nodes(workspace_id, set(shared))
+            for n in self.nodes(workspace_id, set(shared))
         ]
 
     def graph_features(self, workspace_id: str, case_id: str) -> dict[str, float]:
         edges = self._edges(workspace_id, case_id)
         keys = {e.src_key for e in edges} | {e.dst_key for e in edges}
-        types = Counter(
-            n.type for n in self._nodes(workspace_id, keys) if n.type not in _STRUCTURAL
-        )
+        types = Counter(n.type for n in self.nodes(workspace_id, keys) if n.type not in _STRUCTURAL)
         degree: Counter[str] = Counter()
         for e in edges:
             degree[e.src_key] += 1
@@ -139,6 +104,53 @@ class SqliteGraphStore:
         )
         return features
 
+    def edges_of_cases(self, workspace_id: str, case_ids: set[str]) -> list[KgEdge]:
+        """Every stored edge of these cases (one row per case), oldest first."""
+        if not case_ids:
+            return []
+        query = (
+            select(KgEdge)
+            .where(KgEdge.workspace_id == workspace_id, col(KgEdge.case_id).in_(case_ids))
+            .order_by(col(KgEdge.id))
+        )
+        return list(self._session.exec(query))
+
+    def edges_touching(self, workspace_id: str, keys: set[str]) -> list[KgEdge]:
+        """Every stored edge with an end in `keys`, oldest first."""
+        if not keys:
+            return []
+        query = (
+            select(KgEdge)
+            .where(
+                KgEdge.workspace_id == workspace_id,
+                or_(col(KgEdge.src_key).in_(keys), col(KgEdge.dst_key).in_(keys)),
+            )
+            .order_by(col(KgEdge.id))
+        )
+        return list(self._session.exec(query))
+
+    def all_edges(self, workspace_id: str) -> list[KgEdge]:
+        """Every stored edge of the workspace, oldest first."""
+        query = select(KgEdge).where(KgEdge.workspace_id == workspace_id).order_by(col(KgEdge.id))
+        return list(self._session.exec(query))
+
+    def linked_cases(self, workspace_id: str, case_ids: set[str]) -> set[str]:
+        """Other cases whose evidence mentions a real identifier (`LINK_IDENTIFIER_TYPES`) that
+        evidence of `case_ids` mentions too."""
+        mentioned = {
+            key
+            for key in self._session.exec(
+                select(KgEdge.dst_key).where(
+                    KgEdge.workspace_id == workspace_id,
+                    KgEdge.rel == "MENTIONS",
+                    col(KgEdge.case_id).in_(case_ids),
+                )
+            )
+            if key.split(":", 1)[0] in LINK_IDENTIFIER_TYPES
+        }
+        cases = self.cases_mentioning(workspace_id, mentioned).values()
+        return {case for group in cases for case in group} - case_ids
+
     def _edges(self, workspace_id: str, case_id: str) -> list[KgEdge]:
         query = (
             select(KgEdge)
@@ -147,7 +159,8 @@ class SqliteGraphStore:
         )
         return list(self._session.exec(query))
 
-    def _nodes(self, workspace_id: str, keys: set[str]) -> list[KgNode]:
+    def nodes(self, workspace_id: str, keys: set[str]) -> list[KgNode]:
+        """The nodes with these keys, oldest first."""
         if not keys:
             return []
         query = (
@@ -157,7 +170,7 @@ class SqliteGraphStore:
         )
         return list(self._session.exec(query))
 
-    def _cases_per_entity(self, workspace_id: str, keys: set[str]) -> dict[str, set[str]]:
+    def cases_mentioning(self, workspace_id: str, keys: set[str]) -> dict[str, set[str]]:
         """Cases (of this workspace) whose evidence mentions each key."""
         if not keys:
             return {}

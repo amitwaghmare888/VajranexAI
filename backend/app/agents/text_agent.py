@@ -20,6 +20,7 @@ from typing import Any
 
 from app.agents.base import AgentContext
 from app.agents.llm_extraction import TASK, TextExtraction, verified
+from app.core.normalize import organization_key
 from app.core.schemas import (
     AgentFinding,
     Entity,
@@ -200,7 +201,7 @@ class TextAgent:
             for stage in scam_patterns.stages_of(pattern):
                 found.hint(stage, confidence, pattern.reason, artifact.id, found.lexical)
         company = scam_patterns.company_mention(text)
-        named = [(company[0], company[0].casefold(), "company_mention")] if company else []
+        named = [(company[0], organization_key(company[0]), "company_mention")] if company else []
         for brand, phrase in url_intel.brands_in(text):
             named.append((phrase, brand, "brand_mention"))
         for raw, value, kind in named:
@@ -311,7 +312,7 @@ class TextAgent:
             entity = found.entity(
                 Entity(
                     type="Organization",
-                    value=org.value.casefold(),
+                    value=organization_key(org.value),
                     raw=org.value,
                     artifact_id=artifact.id,
                 )

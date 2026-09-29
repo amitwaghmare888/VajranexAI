@@ -6,7 +6,7 @@ writes are idempotent: nodes merge on `key` ("<type>:<normalised value>"), edges
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Protocol
 
 from app.core.schemas import AgentFinding, Entity
 
@@ -49,10 +49,6 @@ class GraphStore(Protocol):
         self, workspace_id: str, case_id: str, nodes: list[NodeRow], edges: list[EdgeRow]
     ) -> None:
         """Merge nodes and edges of one case (idempotent)."""
-        ...
-
-    def case_subgraph(self, workspace_id: str, case_id: str) -> dict[str, list[dict[str, Any]]]:
-        """Cytoscape JSON: `{"nodes": [{"data": {...}}], "edges": [{"data": {...}}]}`."""
         ...
 
     def shared_entities(self, workspace_id: str, case_id: str) -> list[SharedEntity]:

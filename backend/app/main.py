@@ -25,6 +25,7 @@ from app.infra.cache import ResponseCache
 from app.infra.database import create_db_engine
 from app.infra.llm import LlmClient, LlmConfig
 from app.infra.llm_probe import LlmGatewayProbe
+from app.infra.migrations import MigrationCheck
 from app.infra.rate_limit import SlidingWindowRateLimiter
 from app.infra.storage import EvidenceStore
 from app.infra.threat_intel import ThreatIntelService
@@ -63,6 +64,10 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_db_engine(settings.database_url)
         app.state.engine = engine
+        migrations = MigrationCheck(engine)
+        app.state.migrations = migrations
+        if (problem := migrations.problem()) is not None:
+            logger.warning("database_not_migrated", detail=problem)
         cache = ResponseCache(engine)
         llm_config = LlmConfig.from_settings(settings)
         llm = LlmClient(llm_config, cache=cache)

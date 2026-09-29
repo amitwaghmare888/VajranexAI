@@ -5,6 +5,7 @@ import {
   Network,
   ScanSearch,
   Settings,
+  Share2,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -20,6 +21,12 @@ export interface NavItem {
 export const primaryNavigation: readonly NavItem[] = [
   { title: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, keywords: ['home', 'overview'] },
   { title: 'Cases', path: '/cases', icon: FolderOpen, keywords: ['investigations', 'evidence'] },
+  {
+    title: 'Graph',
+    path: '/graph',
+    icon: Share2,
+    keywords: ['knowledge graph', 'entities', 'links', 'network'],
+  },
   {
     title: 'Quick Check',
     path: '/quick-check',

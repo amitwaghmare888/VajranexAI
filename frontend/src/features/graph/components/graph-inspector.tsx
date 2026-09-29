@@ -2,7 +2,7 @@ import { Copy, ExternalLink, FolderOpen, MousePointerClick } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import type { Severity } from '@/shared/config/fraud'
+import { toSeverity } from '@/shared/config/fraud'
 import { copyToClipboard } from '@/shared/lib/copy'
 import { Button } from '@/shared/ui/button'
 import { HighlightedExcerpt } from '@/shared/ui/highlighted-excerpt'
@@ -87,7 +87,7 @@ function NodeHeader({ node }: { node: GraphNode }) {
           />
           {typeLabel(node.type)}
         </span>
-        {node.risk && <SeverityDot severity={node.risk.toLowerCase() as Severity} />}
+        {node.risk && <SeverityDot severity={toSeverity(node.risk)} />}
         {node.threat_intel.map((v) => (
           <span
             key={v.source}

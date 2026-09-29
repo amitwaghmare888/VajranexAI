@@ -1,3 +1,4 @@
+import { toSeverity } from '@/shared/config/fraud'
 import { cn } from '@/shared/lib/utils'
 import { MonoText } from '@/shared/ui/mono-text'
 import { SeverityDot } from '@/shared/ui/severity-dot'
@@ -62,11 +63,7 @@ export function GraphList({
               <td className="text-right font-mono tabular-nums">{node.degree}</td>
               <td className="text-right font-mono tabular-nums">{node.case_count}</td>
               <td className="pl-3">
-                {node.risk ? (
-                  <SeverityDot severity={node.risk.toLowerCase() as Lowercase<typeof node.risk>} />
-                ) : (
-                  '—'
-                )}
+                {node.risk ? <SeverityDot severity={toSeverity(node.risk)} /> : '—'}
               </td>
             </tr>
           ))}

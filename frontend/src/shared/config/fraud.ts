@@ -98,3 +98,18 @@ export const ENTITY_LABEL: Record<EntityKind, string> = {
   transaction: 'Transaction',
   device: 'Device',
 }
+
+/** Backend enums are upper case (HIGH, CONFIRMED); display vocabulary is lower case. */
+export function toSeverity(value: string): Severity {
+  return value.toLowerCase() as Severity
+}
+
+export function toClaimStatus(value: string): ClaimStatus {
+  return value.toLowerCase() as ClaimStatus
+}
+
+/** Entity chip kind; a UPI ID is an `Account` in the backend but shown as UPI. */
+export function toEntityKind(type: string, value: string): EntityKind {
+  if (type === 'Account' && value.includes('@')) return 'upi'
+  return type.toLowerCase() as EntityKind
+}

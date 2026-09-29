@@ -27,6 +27,7 @@ from app.services.auth_service import AuthService, Principal
 from app.services.case_service import CaseService
 from app.services.claims_service import ClaimsService
 from app.services.dashboard_service import DashboardService, SummaryCache
+from app.services.entity_service import EntityService
 from app.services.evidence_service import EvidenceService, UploadLimits
 from app.services.graph_service import GraphService
 from app.services.health_service import HealthService
@@ -190,6 +191,13 @@ def get_graph_service(session: SessionDep) -> GraphService:
 
 
 GraphServiceDep = Annotated[GraphService, Depends(get_graph_service)]
+
+
+def get_entity_service(session: SessionDep) -> EntityService:
+    return EntityService(session)
+
+
+EntityServiceDep = Annotated[EntityService, Depends(get_entity_service)]
 
 
 def get_worker(request: Request) -> InvestigationWorker:

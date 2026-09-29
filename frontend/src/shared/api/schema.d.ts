@@ -300,6 +300,28 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/entities/{key}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Entity Profile
+     * @description Everything the workspace knows about one entity ("Phone:+919876543210"): cases, first
+     *     and last seen, roles, threat-intelligence verdicts, related claims and evidence excerpts.
+     *     404 for unknown keys and other workspaces' keys.
+     */
+    get: operations['entity_profile_api_v1_entities__key__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/cases/{case_id}/evidence/files': {
     parameters: {
       query?: never
@@ -879,6 +901,92 @@ export interface components {
       recent_cases: components['schemas']['RecentCaseOut'][]
       /** Running */
       running: components['schemas']['RunningInvestigationOut'][]
+    }
+    /** EntityCaseOut */
+    EntityCaseOut: {
+      /** Id */
+      id: string
+      /** Reference */
+      reference: string
+      /** Title */
+      title: string
+      /** Risk Level */
+      risk_level: string | null
+      /** Current Stage */
+      current_stage: string | null
+      /**
+       * First Seen
+       * Format: date-time
+       */
+      first_seen: string
+      /**
+       * Last Seen
+       * Format: date-time
+       */
+      last_seen: string
+    }
+    /** EntityClaimOut */
+    EntityClaimOut: {
+      /** Id */
+      id: string
+      /** Case Id */
+      case_id: string
+      /** Statement */
+      statement: string
+      /** Status */
+      status: string
+      /** Severity */
+      severity: string
+      /** Confidence */
+      confidence: number
+    }
+    /** EntityEvidenceOut */
+    EntityEvidenceOut: {
+      /** Artifact Id */
+      artifact_id: string
+      /** Case Id */
+      case_id: string
+      /** Evidence Id */
+      evidence_id: string
+      /** Evidence Name */
+      evidence_name: string
+      /** Evidence Kind */
+      evidence_kind: string
+      /** Evidence Sha256 */
+      evidence_sha256: string
+      /**
+       * Seen At
+       * Format: date-time
+       */
+      seen_at: string
+      excerpt: components['schemas']['EntityExcerptOut'] | null
+    }
+    /** EntityExcerptOut */
+    EntityExcerptOut: {
+      /** Text */
+      text: string
+      /** Highlight Start */
+      highlight_start: number
+      /** Highlight End */
+      highlight_end: number
+    }
+    /** EntityProfileOut */
+    EntityProfileOut: {
+      node: components['schemas']['GraphNodeOut']
+      /** First Seen */
+      first_seen: string | null
+      /** Last Seen */
+      last_seen: string | null
+      /** Roles */
+      roles: string[]
+      /** Cases */
+      cases: components['schemas']['EntityCaseOut'][]
+      /** Verdicts */
+      verdicts: components['schemas']['VerdictRecordOut'][]
+      /** Claims */
+      claims: components['schemas']['EntityClaimOut'][]
+      /** Evidence */
+      evidence: components['schemas']['EntityEvidenceOut'][]
     }
     /** EvidenceCreateIn */
     EvidenceCreateIn: {
@@ -1518,6 +1626,22 @@ export interface components {
       /** Context */
       ctx?: Record<string, never>
     }
+    /** VerdictRecordOut */
+    VerdictRecordOut: {
+      /** Source */
+      source: string
+      /** Verdict */
+      verdict: string
+      /** Score */
+      score: number
+      /**
+       * Checked At
+       * Format: date-time
+       */
+      checked_at: string
+      /** Case Id */
+      case_id: string
+    }
     /** WorkspaceOut */
     WorkspaceOut: {
       /** Id */
@@ -1988,6 +2112,37 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['DashboardSummaryOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  entity_profile_api_v1_entities__key__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EntityProfileOut']
         }
       }
       /** @description Validation Error */

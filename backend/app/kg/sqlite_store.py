@@ -7,7 +7,7 @@ Python for Sprint 1 case sizes.
 
 from collections import Counter, defaultdict
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, or_, select
 
 from app.kg.store import LINK_IDENTIFIER_TYPES, EdgeRow, NodeRow, SharedEntity, case_key
 from app.repositories.models import KgEdge, KgNode, utcnow
@@ -111,6 +111,20 @@ class SqliteGraphStore:
         query = (
             select(KgEdge)
             .where(KgEdge.workspace_id == workspace_id, col(KgEdge.case_id).in_(case_ids))
+            .order_by(col(KgEdge.id))
+        )
+        return list(self._session.exec(query))
+
+    def edges_touching(self, workspace_id: str, keys: set[str]) -> list[KgEdge]:
+        """Every stored edge with an end in `keys`, oldest first."""
+        if not keys:
+            return []
+        query = (
+            select(KgEdge)
+            .where(
+                KgEdge.workspace_id == workspace_id,
+                or_(col(KgEdge.src_key).in_(keys), col(KgEdge.dst_key).in_(keys)),
+            )
             .order_by(col(KgEdge.id))
         )
         return list(self._session.exec(query))

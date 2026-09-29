@@ -22,7 +22,7 @@ from app.kg.store import LINK_IDENTIFIER_TYPES, case_key
 from app.repositories.artifacts import ArtifactRepository
 from app.repositories.base import get_many_scoped
 from app.repositories.cases import CaseRepository
-from app.repositories.models import Case, Evidence, KgNode
+from app.repositories.models import Case, Evidence, KgEdge, KgNode
 
 _SEVERITIES: dict[str, Severity] = {s: s for s in ("LOW", "MEDIUM", "HIGH", "CRITICAL")}
 _RANK = {level: rank for rank, level in enumerate(_SEVERITIES)}
@@ -90,6 +90,16 @@ class GraphService:
         edges = merge_edges(self._store.all_edges(workspace_id))
         keys = neighbourhood(edges, key, depth)
         return self._view(workspace_id, keys, induced(keys, edges), keep=key)
+
+    def node(self, workspace_id: str, key: str, rows: list[KgEdge] | None = None) -> GraphNode:
+        """One node as the graph shows it (degree over all its links; `rows` are its stored
+        edges when the caller already has them). Raises `NotFound` for unknown or foreign keys."""
+        if rows is None:
+            rows = self._store.edges_touching(workspace_id, {key})
+        view = self._view(workspace_id, {key}, merge_edges(rows))
+        if not view.nodes:
+            raise NotFound("Entity not found")
+        return view.nodes[0]
 
     def _view(
         self, workspace_id: str, keys: set[str], edges: list[ViewEdge], keep: str | None = None

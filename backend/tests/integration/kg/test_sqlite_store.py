@@ -147,4 +147,3 @@ def test_graph_features(session: Session) -> None:
     assert features["has_sim_event"] == 0
     assert features["evidence_count"] == 1
     assert features["max_degree"] == 2  # URL and Domain: MENTIONS plus HOSTED_ON
-

@@ -10,7 +10,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
-from app.kg.store import EdgeRow, NodeRow, SharedEntity, case_key
+from app.kg.store import LINK_IDENTIFIER_TYPES, EdgeRow, NodeRow, SharedEntity, case_key
 from app.repositories.models import KgEdge, KgNode, utcnow
 
 # Entity node types (everything except structural Case and Evidence nodes).
@@ -101,7 +101,11 @@ class SqliteGraphStore:
 
     def shared_entities(self, workspace_id: str, case_id: str) -> list[SharedEntity]:
         edges = self._edges(workspace_id, case_id)
-        mentioned = {e.dst_key for e in edges if e.rel == "MENTIONS"}
+        mentioned = {
+            e.dst_key
+            for e in edges
+            if e.rel == "MENTIONS" and e.dst_key.split(":", 1)[0] in LINK_IDENTIFIER_TYPES
+        }
         cases_per_key = self._cases_per_entity(workspace_id, mentioned)
         shared = {k: sorted(c - {case_id}) for k, c in cases_per_key.items() if c - {case_id}}
         return [

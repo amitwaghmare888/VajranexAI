@@ -116,6 +116,20 @@ def test_shared_entities_find_reuse_only_within_the_workspace(session: Session) 
     assert store.shared_entities(foreign.workspace_id, foreign.case_id) == []
 
 
+def test_only_real_identifiers_link_cases(session: Session) -> None:
+    portal = Entity(type="Organization", value="naukri", raw="Naukri")
+    recruiter = Entity(type="Person", value="talent acquisition", raw="Talent Acquisition")
+    first = seed_case(session, ["a"])
+    second = seed_case(session, ["b"], workspace_id=first.workspace_id)
+    store = SqliteGraphStore(session)
+    for request, evidence in ((first, "ev-1"), (second, "ev-2")):
+        nodes, edges = rows_for_finding(request.case_id, _finding(evidence, portal, recruiter))
+        store.upsert(request.workspace_id, request.case_id, nodes, edges)
+
+    assert store.shared_entities(first.workspace_id, first.case_id) == []
+    assert store.graph_features(first.workspace_id, first.case_id)["shared_entity_count"] == 0
+
+
 def test_features_and_cytoscape_subgraph(session: Session) -> None:
     request = seed_case(session, ["x"])
     store = SqliteGraphStore(session)

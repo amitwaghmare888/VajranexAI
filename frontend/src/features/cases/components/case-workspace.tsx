@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 
 import { useMe } from '@/features/auth'
 import { EvidenceTab, TimelineTab } from '@/features/evidence'
+import { CaseGraph } from '@/features/graph'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -22,13 +23,15 @@ import { ReportView } from './report-view'
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'evidence', label: 'Evidence' },
+  { id: 'graph', label: 'Graph' },
   { id: 'claims', label: 'Claims' },
   { id: 'timeline', label: 'Timeline' },
   { id: 'report', label: 'Report' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
-/** Case workspace (Stitch `case_workspace`): header, tabs, Overview and Report. */
+/** Case workspace (Stitch `case_workspace`): header and tabs (Overview, Evidence, Graph,
+ * Claims, Timeline, Report). */
 export function CaseWorkspace({ caseId }: { caseId: string }) {
   const [params] = useSearchParams()
   const tab: TabId = TABS.find((t) => t.id === params.get('tab'))?.id ?? 'overview'
@@ -124,6 +127,8 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
         <EvidenceTab caseId={caseId} canEdit={canRun} />
       ) : tab === 'timeline' ? (
         <TimelineTab caseId={caseId} />
+      ) : tab === 'graph' ? (
+        <CaseGraph caseId={caseId} />
       ) : runs.isError || report.isError ? (
         <div role="alert" className="rounded-xl border bg-card px-5 py-4 text-sm">
           <p className="font-medium">The investigation data could not be loaded.</p>

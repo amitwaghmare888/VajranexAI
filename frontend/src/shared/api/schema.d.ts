@@ -214,26 +214,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/v1/cases/{case_id}/graph': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Case Graph
-     * @description Knowledge graph of the case as Cytoscape JSON (nodes and edges `data` objects).
-     */
-    get: operations['case_graph_api_v1_cases__case_id__graph_get']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/api/v1/cases/{case_id}/timeline': {
     parameters: {
       query?: never
@@ -399,6 +379,68 @@ export interface paths {
      *     inline, whatever it contains).
      */
     get: operations['download_file_api_v1_cases__case_id__evidence__evidence_id__file_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cases/{case_id}/graph': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Case Graph
+     * @description The case's graph (depth 1), plus cases sharing a real identifier with it (2) and with
+     *     those (3). 404 for unknown cases and other workspaces' cases.
+     */
+    get: operations['case_graph_api_v1_cases__case_id__graph_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/graph': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Workspace Graph
+     * @description Every node and edge of the workspace, capped at the 2,000 best-connected nodes.
+     */
+    get: operations['workspace_graph_api_v1_graph_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/graph/nodes/{key}/neighbourhood': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Node Neighbourhood
+     * @description Nodes within `depth` hops of `key` ("Phone:+919876543210"), with the edges between them.
+     *     404 for unknown keys and other workspaces' keys.
+     */
+    get: operations['node_neighbourhood_api_v1_graph_nodes__key__neighbourhood_get']
     put?: never
     post?: never
     delete?: never
@@ -613,13 +655,6 @@ export interface components {
       title: string
       /** Description */
       description?: string | null
-    }
-    /** CaseGraphOut */
-    CaseGraphOut: {
-      /** Nodes */
-      nodes: components['schemas']['GraphNodeOut'][]
-      /** Edges */
-      edges: components['schemas']['GraphEdgeOut'][]
     }
     /** CaseOut */
     CaseOut: {
@@ -981,39 +1016,54 @@ export interface components {
        */
       created_at: string
     }
-    /** GraphEdgeData */
-    GraphEdgeData: {
+    /** GraphEdgeOut */
+    GraphEdgeOut: {
       /** Id */
       id: string
       /** Source */
       source: string
       /** Target */
       target: string
-      /** Label */
-      label: string
-      /** Artifact Id */
-      artifact_id: string | null
-    }
-    /** GraphEdgeOut */
-    GraphEdgeOut: {
-      data: components['schemas']['GraphEdgeData']
-    }
-    /** GraphNodeData */
-    GraphNodeData: {
-      /** Id */
-      id: string
-      /** Label */
-      label: string
       /** Type */
       type: string
-      /** Value */
-      value: string
-      /** Case Count */
-      case_count: number
+      /** Artifact Id */
+      artifact_id: string | null
+      /** Case Ids */
+      case_ids: string[]
     }
     /** GraphNodeOut */
     GraphNodeOut: {
-      data: components['schemas']['GraphNodeData']
+      /** Key */
+      key: string
+      /** Type */
+      type: string
+      /** Label */
+      label: string
+      /** Value */
+      value: string
+      /** Degree */
+      degree: number
+      /** Risk */
+      risk: ('LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL') | null
+      /** Case Count */
+      case_count: number
+      /** Cross Case */
+      cross_case: boolean
+      /** Threat Intel */
+      threat_intel: components['schemas']['TiVerdictOut'][]
+      /** Case Id */
+      case_id: string | null
+    }
+    /** GraphOut */
+    GraphOut: {
+      /** Nodes */
+      nodes: components['schemas']['GraphNodeOut'][]
+      /** Edges */
+      edges: components['schemas']['GraphEdgeOut'][]
+      /** Truncated */
+      truncated: boolean
+      /** Total Nodes */
+      total_nodes: number
     }
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -1385,6 +1435,18 @@ export interface components {
       cache_hits: number
       /** Failures */
       failures: number
+    }
+    /** TiVerdictOut */
+    TiVerdictOut: {
+      /** Source */
+      source: string
+      /** Verdict */
+      verdict: string
+      /**
+       * Checked At
+       * Format: date-time
+       */
+      checked_at: string
     }
     /** TimelineHintOut */
     TimelineHintOut: {
@@ -1811,37 +1873,6 @@ export interface operations {
       }
     }
   }
-  case_graph_api_v1_cases__case_id__graph_get: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        case_id: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['CaseGraphOut']
-        }
-      }
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['HTTPValidationError']
-        }
-      }
-    }
-  }
   case_timeline_api_v1_cases__case_id__timeline_get: {
     parameters: {
       query?: never
@@ -2101,6 +2132,92 @@ export interface operations {
         }
         content: {
           'application/octet-stream': unknown
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  case_graph_api_v1_cases__case_id__graph_get: {
+    parameters: {
+      query?: {
+        depth?: number
+      }
+      header?: never
+      path: {
+        case_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GraphOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  workspace_graph_api_v1_graph_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GraphOut']
+        }
+      }
+    }
+  }
+  node_neighbourhood_api_v1_graph_nodes__key__neighbourhood_get: {
+    parameters: {
+      query?: {
+        depth?: number
+      }
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GraphOut']
         }
       }
       /** @description Validation Error */

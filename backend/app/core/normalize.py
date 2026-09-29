@@ -145,3 +145,12 @@ def mask_phone(value: str) -> str:
     national = digits[2:] if indian else digits
     prefix = "+91 " if indian else ("+" if value.lstrip().startswith("+") else "")
     return f"{prefix}{national[:2]}••• ••{national[-3:]}"
+
+
+def safe_label(entity_type: str, label: str) -> str:
+    """Display form for overviews and graphs: phones masked, links and domains defanged."""
+    if entity_type == "Phone":
+        return mask_phone(label)
+    if entity_type in ("URL", "Domain"):
+        return defang(label)
+    return label

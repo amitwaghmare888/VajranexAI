@@ -28,6 +28,7 @@ from app.services.case_service import CaseService
 from app.services.claims_service import ClaimsService
 from app.services.dashboard_service import DashboardService, SummaryCache
 from app.services.evidence_service import EvidenceService, UploadLimits
+from app.services.graph_service import GraphService
 from app.services.health_service import HealthService
 from app.services.integrations_service import IntegrationsService
 from app.services.investigation_service import InvestigationService
@@ -182,6 +183,13 @@ def get_case_service(session: SessionDep) -> CaseService:
 
 AuditServiceDep = Annotated[AuditService, Depends(get_audit_service)]
 CaseServiceDep = Annotated[CaseService, Depends(get_case_service)]
+
+
+def get_graph_service(session: SessionDep) -> GraphService:
+    return GraphService(session)
+
+
+GraphServiceDep = Annotated[GraphService, Depends(get_graph_service)]
 
 
 def get_worker(request: Request) -> InvestigationWorker:

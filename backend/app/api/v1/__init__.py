@@ -8,6 +8,7 @@ from app.api.v1.routers import (
     claims,
     dashboard,
     evidence,
+    graph,
     investigations,
     workspace,
 )
@@ -18,5 +19,6 @@ api_router.include_router(cases.router)
 api_router.include_router(claims.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(evidence.router)
+api_router.include_router(graph.router)
 api_router.include_router(investigations.router)
 api_router.include_router(workspace.router)

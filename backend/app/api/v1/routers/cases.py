@@ -13,7 +13,6 @@ from app.api.deps import (
 )
 from app.api.v1.dto.cases import (
     CaseCreateIn,
-    CaseGraphOut,
     CaseOut,
     CasePageOut,
     EvidenceCreateIn,
@@ -87,12 +86,6 @@ def add_evidence(
         principal, case_id, kind=body.kind, text=body.text, source_name=body.source_name, ip=ip
     )
     return EvidenceOut.of(evidence)
-
-
-@router.get("/{case_id}/graph")
-def case_graph(case_id: str, principal: CurrentPrincipal, cases: CaseServiceDep) -> CaseGraphOut:
-    """Knowledge graph of the case as Cytoscape JSON (nodes and edges `data` objects)."""
-    return CaseGraphOut.model_validate(cases.graph(principal.workspace_id, case_id))
 
 
 @router.get("/{case_id}/timeline")

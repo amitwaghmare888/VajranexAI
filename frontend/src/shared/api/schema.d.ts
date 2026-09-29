@@ -144,6 +144,47 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/campaigns': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Campaigns
+     * @description Campaigns of the workspace (highest risk first, then largest). Only cases at MEDIUM risk
+     *     or above take part, so benign cases never join one.
+     */
+    get: operations['list_campaigns_api_v1_campaigns_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/campaigns/{campaign_id}/graph': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Campaign Graph
+     * @description The member cases and the identifiers they share (SHARES), plus SIMILAR_TEXT links.
+     */
+    get: operations['campaign_graph_api_v1_campaigns__campaign_id__graph_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/cases': {
     parameters: {
       query?: never
@@ -777,6 +818,59 @@ export interface components {
        * @description One evidence file (20 MB at most)
        */
       file: string
+    }
+    /** CampaignCaseOut */
+    CampaignCaseOut: {
+      /** Id */
+      id: string
+      /** Reference */
+      reference: string
+      /** Title */
+      title: string
+      /** Risk Level */
+      risk_level: string | null
+      /** Current Stage */
+      current_stage: string | null
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+    }
+    /** CampaignOut */
+    CampaignOut: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+      /** Risk */
+      risk: string | null
+      /** Cases */
+      cases: components['schemas']['CampaignCaseOut'][]
+      /** Shared Identifiers */
+      shared_identifiers: components['schemas']['SharedIdentifierOut'][]
+      /** Identifier Links */
+      identifier_links: number
+      /** Text Links */
+      text_links: number
+      /** Dominant Stage */
+      dominant_stage: string | null
+      /** Stage Distribution */
+      stage_distribution: {
+        [key: string]: number
+      }
+      /**
+       * First Seen
+       * Format: date-time
+       */
+      first_seen: string
+      /**
+       * Last Seen
+       * Format: date-time
+       */
+      last_seen: string
+      /** Active Days */
+      active_days: number
     }
     /** CaseCreateIn */
     CaseCreateIn: {
@@ -1633,6 +1727,17 @@ export interface components {
       can_refresh: boolean
       account?: components['schemas']['AccountOut'] | null
     }
+    /** SharedIdentifierOut */
+    SharedIdentifierOut: {
+      /** Key */
+      key: string
+      /** Type */
+      type: string
+      /** Label */
+      label: string
+      /** Case Count */
+      case_count: number
+    }
     /**
      * SignupRequest
      * @description Create a new workspace and its first (admin) user.
@@ -2076,6 +2181,57 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['AccountOut']
+        }
+      }
+    }
+  }
+  list_campaigns_api_v1_campaigns_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CampaignOut'][]
+        }
+      }
+    }
+  }
+  campaign_graph_api_v1_campaigns__campaign_id__graph_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        campaign_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GraphOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
         }
       }
     }

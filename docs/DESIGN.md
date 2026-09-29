@@ -140,7 +140,7 @@ Every screen implements four states: loading (skeleton matching the final layout
 
 ### 9.1 App shell (all console screens) — built
 
-- Sidebar 240px: logo square "V", product name and the workspace name; tiny uppercase section label; nav items 32px (Dashboard, Cases, Quick Check, Watchlist, Campaigns, Settings), active item surface 3 with accent icon. Footer: avatar, name, mono role badge (menu with Settings and Sign out), then a status dot with "API online".
+- Sidebar 240px: logo square "V", product name and the workspace name; tiny uppercase section label; nav items 32px (Dashboard, Cases, Graph, Quick Check, Watchlist, Campaigns, Settings), active item surface 3 with accent icon. Footer: avatar, name, mono role badge (menu with Settings and Sign out), then a status dot with "API online".
 - Collapsed: 56px icon rail, 40px items, tooltip on hover, labels kept for screen readers. Ctrl+B or the top-bar button toggles; the choice is remembered per browser.
 - Top bar 48px, translucent material: sidebar toggle (tooltip with Ctrl B), breadcrumb "Workspace / Page", search field "Search cases, phones, URLs" with Ctrl K chip (opens the command palette), notifications menu, theme toggle. Every icon button has a tooltip.
 - Command palette: centred 640px, translucent, groups "Go to" and "Actions", keyboard legend in the footer.
@@ -156,8 +156,8 @@ Every screen implements four states: loading (skeleton matching the final layout
 - Header: "Dashboard", description naming the period, date-range dropdown showing the real dates ("Aug 29, 2026 – Sep 28, 2026") with Last 7, 30 and 90 days (kept in `?range=`, drives every card), primary "New case".
 - Row of four `StatCard`s: Open cases, High-risk cases, Confirmed claims, Cross-case links. Each has a sparkline (inline SVG, smooth line, dot on the latest value) and a delta ("+6 vs prev period", "No change vs prev period") in one colour per card, as in Stitch: open cases and confirmed claims green, high-risk orange, cross-case links accent. The sign carries the direction, so colour is never the only signal.
 - "Cases by fraud stage" (cases active in the period): fixed plot with three faint grid lines, bars scaled to the busiest stage (2px stub for zero), counts in mono above the bars. The busiest stage (earliest on a tie) is accent with the soft `--chart-glow` and highlighted count, code and label; the others are surface 3 with a top edge. Bars grow on mount (200ms, off under reduced motion); hover or focus shows count and share; each bar links to `/cases?stage=<id>`. Caption names the busiest stage.
-- "Most reused identifiers" (Top 4): type icon square, masked or defanged identifier in mono, copy button (full value, toast "Copied"), "N cases" chip, View link to `/cases?entity=<key>` (no entity profile page yet).
-- "Recent cases" table and "Live investigations" as before. The notifications bell shows no badge until a notifications API exists.
+- "Most reused identifiers" (Top 4): type icon square, masked or defanged identifier in mono, copy button (full value, toast "Copied"), "N cases" chip, View link to the entity profile (`/entities/<key>`).
+- "Recent cases" table and "Live investigations" as before. The notifications bell shows the unread count as a badge and lists notifications with read state (Sprint 3A).
 
 ### 9.4 Cases list (`cases`) — Sprint 1
 
@@ -181,9 +181,10 @@ Every screen implements four states: loading (skeleton matching the final layout
 - Live Overview: while a run is queued or running the page never shows the skeleton (only the very first load of the case does). The lifecycle card says "Waiting for stage classification" until the stage event arrives, then fills the reached stages 120ms apart and rings the current one. Claims, prediction and identifiers fade in with the report. On a re-run the previous results stay visible at 50% opacity with an "Updating…" badge on the lifecycle card until the new report replaces them. New case lands directly on this view.
 - Linked cases: title, mono ID, shared identifier chip; "Explore full graph".
 
-### 9.7 Case workspace, Graph tab (`case_workspace_knowledge_graph`) — Sprint 3
+### 9.7 Case workspace, Graph tab (`case_workspace_knowledge_graph`) — built (Sprint 3A)
 
-- Canvas (Cytoscape) with a floating toolbar: node search, Filter by type, layout select, fit, Cross-case links switch. Circular nodes coloured by entity type, 1px low-opacity edges with small relation labels, mono node labels, selected node with accent ring and highlighted edges. Zoom controls and mini-map bottom right, entity legend bottom left.
+- Built with react-force-graph-2d (canvas, live d3-force physics) instead of Cytoscape: Obsidian-style dragging (the rest reacts; pinned on drop, released by double-click), hover highlight with dimming, labels fading in with zoom, dashed ring for cross-case nodes, accent ring for watchlisted, red ring for a malicious verdict, relation labels on the selected node's links; toolbar with search and jump, type filter, depth, Local/Global, cross-case, labels and physics switches, Graph/List view. The same graph is the global Graph page and the entity profile's local graph.
+- Canvas with a floating toolbar: node search, Filter by type, layout select, fit, Cross-case links switch. Circular nodes coloured by entity type, 1px low-opacity edges with small relation labels, mono node labels, selected node with accent ring and highlighted edges. Zoom controls and mini-map bottom right, entity legend bottom left.
 - Inspector 360px: type chip and risk chip, entity value large in mono, "Appears in N cases" list, connected entities, supporting evidence excerpt with the match highlighted in accent subtle fill and SHA-256; actions "Open entity profile" (primary) and "Add to watchlist".
 
 ### 9.8 Case workspace, Claims tab (`case_workspace_claims`) — Sprint 3
@@ -197,15 +198,19 @@ Every screen implements four states: loading (skeleton matching the final layout
 - Result card: risk as `SeverityDot` at title size; "Likely stage" and "Likely next" `StagePill`s; Indicators list with bars and two-decimal mono values; detected identifiers as `EntityChip`s; "What to do" numbered advice and the national helpline line ("Lost money? Call 1930 immediately."); secondary "Open as full case".
 - Now: header and an empty state; the Check action is marked as coming.
 
-### 9.10 Watchlist (`watchlist`) — Sprint 3
+### 9.10 Watchlist (`watchlist`) — built (Sprint 3A)
 
 - Header with primary "Add identifier". Two `StatCard`s (Matches this week, Cases auto-flagged). Search with Type and Status filters.
 - Table: identifier with type icon in mono, type, status chip (Malicious in critical tint, Suspicious in medium tint), note, added-by avatar, last match, match count, row menu. Expandable row shows "Recent matches" case tiles and "View all N matches".
 
-### 9.11 Campaigns (`campaigns`) — Sprint 3
+### 9.11 Campaigns (`campaigns`) — built (Sprint 3A)
 
 - Header "Groups of cases linked by shared identifiers." Left column of campaign cards: title, risk chip, "N cases · N shared identifiers · active N days", compact S1 to S8 track with the current stage highlighted, shared identifiers as `EntityChip`s, "View campaign".
 - Right: "Campaign graph" card (case and identifier nodes with a legend) and "Member cases" list with mono IDs.
+
+### 9.11a Entity profile (`/entities/:key`) — built (Sprint 3A, no Stitch screen)
+
+- Header: safe label in mono, type, roles, risk, Copy value. Four stat cards (cases, first seen, last seen, threat-intel verdicts). Left: Watchlist card (status chip, note, Add or Edit), Cases table, Related claims, Threat intelligence. Right: local graph (1 or 2 hops) and evidence excerpts with the SHA-256.
 
 ### 9.12 Settings (`settings`) — navigation built, sections Sprint 2 and 4
 

@@ -1,7 +1,7 @@
 import { Copy, Globe, Link2, Mail, Phone, Server, Wallet, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
 
+import { copyToClipboard } from '@/shared/lib/copy'
 import { MonoText } from '@/shared/ui/mono-text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
@@ -14,13 +14,6 @@ const ICON: Partial<Record<string, LucideIcon>> = {
   Domain: Globe,
   Account: Wallet,
   IP: Server,
-}
-
-function copy(item: ReusedIdentifier) {
-  navigator.clipboard.writeText(item.value).then(
-    () => toast.success('Copied'),
-    () => toast.error('Could not copy to the clipboard'),
-  )
 }
 
 /** Identifiers shared by two or more cases active in the period (phones masked, links
@@ -70,7 +63,7 @@ function IdentifierRow({ item }: { item: ReusedIdentifier }) {
           <button
             type="button"
             onClick={() => {
-              copy(item)
+              copyToClipboard(item.value)
             }}
             aria-label={`Copy ${item.type}`}
             className="rounded p-0.5 text-tertiary opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:opacity-100"

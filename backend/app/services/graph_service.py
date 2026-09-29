@@ -84,12 +84,12 @@ class GraphService:
             frontier = self._store.linked_cases(workspace_id, frontier) - cases
             cases |= frontier
         edges = merge_edges(self._store.edges_of_cases(workspace_id, cases))
-        return self._view(workspace_id, _keys(edges), edges, keep=case_key(case_id))
+        return self.view(workspace_id, _keys(edges), edges, keep=case_key(case_id))
 
     def workspace_graph(self, workspace_id: str) -> GraphView:
         """Every node and edge of the workspace, capped at the best-connected nodes."""
         edges = merge_edges(self._store.all_edges(workspace_id))
-        return self._view(workspace_id, _keys(edges), edges)
+        return self.view(workspace_id, _keys(edges), edges)
 
     def neighbourhood(self, workspace_id: str, key: str, depth: int) -> GraphView:
         """Nodes within `depth` hops of `key`. Raises `NotFound` for unknown or foreign keys."""
@@ -98,21 +98,23 @@ class GraphService:
         # ponytail: reads the whole workspace graph; query hop by hop once workspaces outgrow it.
         edges = merge_edges(self._store.all_edges(workspace_id))
         keys = neighbourhood(edges, key, depth)
-        return self._view(workspace_id, keys, induced(keys, edges), keep=key)
+        return self.view(workspace_id, keys, induced(keys, edges), keep=key)
 
     def node(self, workspace_id: str, key: str, rows: list[KgEdge] | None = None) -> GraphNode:
         """One node as the graph shows it (degree over all its links; `rows` are its stored
         edges when the caller already has them). Raises `NotFound` for unknown or foreign keys."""
         if rows is None:
             rows = self._store.edges_touching(workspace_id, {key})
-        view = self._view(workspace_id, {key}, merge_edges(rows))
+        view = self.view(workspace_id, {key}, merge_edges(rows))
         if not view.nodes:
             raise NotFound("Entity not found")
         return view.nodes[0]
 
-    def _view(
+    def view(
         self, workspace_id: str, keys: set[str], edges: list[ViewEdge], keep: str | None = None
     ) -> GraphView:
+        """The given nodes (capped) with everything the UI draws; `edges` may be synthetic
+        (a campaign graph links cases to the identifiers they share)."""
         total = len(keys)
         keys, edges, truncated = capped(keys, edges, keep=keep)
         rows = self._store.nodes(workspace_id, keys)

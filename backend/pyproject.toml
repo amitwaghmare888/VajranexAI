@@ -112,7 +112,7 @@ layers = [
     "app.api",
     "app.services",
     # ':' marks siblings that may import each other (e.g. agents -> tools, orchestrator -> agents).
-    "app.repositories : app.infra : app.agents : app.tools : app.ml : app.decide : app.kg : app.orchestrator : app.corroboration : app.stages : app.report",
+    "app.repositories : app.infra : app.agents : app.tools : app.ml : app.decide : app.kg : app.orchestrator : app.corroboration : app.stages : app.report : app.campaigns",
     "app.core",
 ]
 
@@ -133,6 +133,7 @@ source_modules = [
     "app.corroboration",
     "app.stages",
     "app.report",
+    "app.campaigns",
 ]
 forbidden_modules = ["fastapi", "starlette"]
 

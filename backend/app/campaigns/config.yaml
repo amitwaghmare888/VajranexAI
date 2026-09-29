@@ -1,0 +1,25 @@
+# Campaign detection (campaign-intelligence skill). Read by app/campaigns/detection.py.
+
+# Identifier types whose reuse links two cases: things an operator controls and reuses across
+# victims. URLs are left out (their domain already links), IPs too (shared hosting links
+# unrelated sites), organisations and people always (two victims naming the same job portal
+# say nothing about a shared operator).
+link_types: [Phone, Account, Domain, Email]
+
+# Cases below this risk never join a campaign: a campaign groups fraud, and benign cases
+# (LOW risk, e.g. a genuine interview invite) must never be linked into one.
+min_risk: MEDIUM
+
+# TF-IDF cosine similarity of two cases' evidence text at or above which they are linked
+# (local, no model). On the golden campaign fixtures (tests/golden/campaigns) reworded copies of
+# one scam template score 0.54 to 0.80 and cases of different campaigns at most 0.10, so 0.45
+# separates them with margin on both sides.
+text_similarity_threshold: 0.45
+
+# Connected components larger than this are split by label propagation (a chain of weak links
+# must not fuse two campaigns). Rounds bound the propagation; it usually settles in 2 to 4.
+max_component_size: 12
+label_propagation_rounds: 20
+
+# A campaign has at least this many cases.
+min_campaign_size: 2

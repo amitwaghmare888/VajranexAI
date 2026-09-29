@@ -24,6 +24,7 @@ from app.infra.storage import EvidenceStore
 from app.repositories.models import Role
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService, Principal
+from app.services.campaign_service import CampaignService
 from app.services.case_service import CaseService
 from app.services.claims_service import ClaimsService
 from app.services.dashboard_service import DashboardService, SummaryCache
@@ -214,6 +215,13 @@ def get_notification_service(session: SessionDep) -> NotificationService:
 
 
 NotificationServiceDep = Annotated[NotificationService, Depends(get_notification_service)]
+
+
+def get_campaign_service(session: SessionDep) -> CampaignService:
+    return CampaignService(session)
+
+
+CampaignServiceDep = Annotated[CampaignService, Depends(get_campaign_service)]
 
 
 def get_worker(request: Request) -> InvestigationWorker:

@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api.v1.routers import (
     auth,
+    campaigns,
     cases,
     claims,
     dashboard,
@@ -17,6 +18,7 @@ from app.api.v1.routers import (
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth.router)
+api_router.include_router(campaigns.router)
 api_router.include_router(cases.router)
 api_router.include_router(claims.router)
 api_router.include_router(dashboard.router)

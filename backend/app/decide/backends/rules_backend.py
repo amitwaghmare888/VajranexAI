@@ -20,6 +20,7 @@ from app.decide.types import (
     noul_answer,
     score_answer,
 )
+from app.tools.negation import is_negated
 
 
 class RulesBackend:
@@ -105,14 +106,9 @@ def _matched_weights(state: str, cues: Iterable[rp.Cue]) -> list[float]:
 
 def _matches(state: str, cue: rp.Cue) -> bool:
     for match in cue.pattern.finditer(state):
-        if not cue.negatable or not _negated(state, match.start(), match.group(0)):
+        if not cue.negatable or not is_negated(state, match.start(), match.end()):
             return True
     return False
-
-
-def _negated(state: str, start: int, matched: str) -> bool:
-    before = state[max(0, start - rp.NEGATION_WINDOW) : start]
-    return bool(rp.NEGATION_INSIDE_RE.search(matched) or rp.NEGATION_BEFORE_RE.search(before))
 
 
 def _excess(p: float) -> float:

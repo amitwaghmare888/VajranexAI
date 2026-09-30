@@ -65,6 +65,11 @@
   --status-online: #16a34a;
   --status-degraded: #d97706;
   --status-offline: #dc2626;
+
+  /* Sign-in globe (decorative, auth pages only): nodes, secondary tint, lit trail */
+  --globe-node: #6366f1;
+  --globe-node-alt: #0ea5e9;
+  --globe-accent: #4338ca;
 }
 
 .dark {
@@ -113,6 +118,10 @@
   --status-online: #22c55e;
   --status-degraded: #f59e0b;
   --status-offline: #ef4444;
+
+  --globe-node: #6366f1;
+  --globe-node-alt: #7dd3fc;
+  --globe-accent: #a5b4fc;
 }
 
 /* shadcn/ui semantic variables, derived from the tokens above (both themes). */

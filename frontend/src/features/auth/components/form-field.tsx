@@ -1,5 +1,12 @@
-import { Eye, EyeOff } from 'lucide-react'
-import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { ArrowBigUpDash, Eye, EyeOff } from 'lucide-react'
+import {
+  useId,
+  useState,
+  type ComponentProps,
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 
 import { cn } from '@/shared/lib/utils'
 import { Input } from '@/shared/ui/input'
@@ -13,16 +20,20 @@ interface FormFieldProps extends ComponentProps<'input'> {
   hint?: ReactNode
 }
 
-/** Labelled input with inline error. Password inputs get a show/hide toggle. */
+/**
+ * Labelled 44px input with inline error. Password inputs get a show/hide toggle and a Caps Lock
+ * warning while the field has focus.
+ */
 export function FormField({ label, error, hint, type, className, ...inputProps }: FormFieldProps) {
   const id = useId()
   const [revealed, setRevealed] = useState(false)
+  const [capsLock, setCapsLock] = useState(false)
   const isPassword = type === 'password'
   const messageId = `${id}-message`
   const message = error ?? hint
 
   return (
-    <div className="grid gap-1.5">
+    <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
       <div className="relative">
         <Input
@@ -30,8 +41,20 @@ export function FormField({ label, error, hint, type, className, ...inputProps }
           type={isPassword && revealed ? 'text' : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
-          className={cn('h-10', isPassword && 'pr-10', className)}
+          className={cn('h-11 px-3', isPassword && 'pr-11', className)}
           {...inputProps}
+          onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+            if (isPassword) setCapsLock(event.getModifierState('CapsLock'))
+            inputProps.onKeyDown?.(event)
+          }}
+          onKeyUp={(event: KeyboardEvent<HTMLInputElement>) => {
+            if (isPassword) setCapsLock(event.getModifierState('CapsLock'))
+            inputProps.onKeyUp?.(event)
+          }}
+          onBlur={(event: FocusEvent<HTMLInputElement>) => {
+            setCapsLock(false)
+            inputProps.onBlur?.(event)
+          }}
         />
         {isPassword ? (
           <button
@@ -39,7 +62,7 @@ export function FormField({ label, error, hint, type, className, ...inputProps }
             onClick={() => {
               setRevealed((value) => !value)
             }}
-            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             aria-label={revealed ? 'Hide password' : 'Show password'}
             aria-pressed={revealed}
           >
@@ -51,6 +74,12 @@ export function FormField({ label, error, hint, type, className, ...inputProps }
           </button>
         ) : null}
       </div>
+      {capsLock ? (
+        <p role="status" className="flex items-center gap-1.5 text-xs text-foreground">
+          <ArrowBigUpDash className="size-3.5 text-muted-foreground" aria-hidden />
+          Caps Lock is on
+        </p>
+      ) : null}
       {message ? (
         <p
           id={messageId}

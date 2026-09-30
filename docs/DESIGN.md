@@ -46,11 +46,13 @@ Entity type colors (graph nodes and entity chips, muted versions on dark):
 
 ## 3. Typography Rules
 
-- UI font: Inter (variable). Do not use SF Pro.
-- Monospace: JetBrains Mono for hashes, case IDs, phone numbers, URLs, UPI IDs, confidence values and numeric table columns (tabular figures).
+- UI font: Geist (variable) for UI and headings, self-hosted via `@fontsource-variable/geist` (no Google Fonts or CDN, so it works offline). Do not use SF Pro.
+- Monospace: Geist Mono (variable, `@fontsource-variable/geist-mono`) for hashes, case IDs, phone numbers, URLs, UPI IDs, confidence values and numeric table columns (tabular figures).
 - Console scale: 12 (labels, meta), 13 (table body, secondary), 14 (body, controls), 16 (card titles), 20 (page titles), 28 (KPI numbers).
 - Weights: 400 body, 500 labels and table headers, 600 titles. Never 800 or 900 in the console.
 - Headings use slightly tight tracking (-0.01em). Uppercase only for tiny section labels (11px, +0.04em tracking, 500 weight, text secondary).
+- Auth headline (sign in, sign up): 40 to 44px, weight 600, tracking -0.02em, line height 1.1.
+- Canvas text (graph labels) uses the same mono stack as `--font-mono`.
 - Showcase scale (landing only): display 64 to 80px, weight 600, tracking -0.03em, line height 1.05; subheadline 20 to 22px, text secondary, max width 640px.
 - Numbers right-aligned in tables; confidence always shown with two decimals (0.93).
 

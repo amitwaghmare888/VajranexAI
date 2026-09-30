@@ -90,7 +90,7 @@ export function drawNode(
   const alpha = focused ? 1 : state.showLabels ? labelAlpha(scale, state.dense, state.sparse) : 0
   if (alpha > 0) {
     ctx.globalAlpha = (dim ? DIMMED : 1) * alpha
-    ctx.font = `${12 * px}px "JetBrains Mono Variable", ui-monospace, monospace`
+    ctx.font = `${12 * px}px "Geist Mono Variable", ui-monospace, monospace`
     ctx.textBaseline = 'middle'
     ctx.fillStyle = palette.label
     ctx.fillText(node.label, x + node.radius + 4 * px, y)
@@ -118,7 +118,7 @@ export function drawLinkLabel(
   const px = 1 / scale
   const x = ((source.x ?? 0) + (target.x ?? 0)) / 2
   const y = ((source.y ?? 0) + (target.y ?? 0)) / 2
-  ctx.font = `${10 * px}px "JetBrains Mono Variable", ui-monospace, monospace`
+  ctx.font = `${10 * px}px "Geist Mono Variable", ui-monospace, monospace`
   const width = ctx.measureText(link.type).width + 8 * px
   ctx.fillStyle = state.palette.surface
   ctx.fillRect(x - width / 2, y - 7 * px, width, 14 * px)

@@ -8,7 +8,7 @@ interface MonoTextProps extends ComponentProps<'span'> {
 }
 
 /**
- * Evidence text in JetBrains Mono with tabular figures: hashes, case IDs, phone numbers, URLs,
+ * Evidence text in Geist Mono with tabular figures: hashes, case IDs, phone numbers, URLs,
  * UPI IDs and confidence values. Always rendered as text, never as HTML.
  */
 export function MonoText({

@@ -57,7 +57,7 @@ export function SignUpForm() {
   })
 
   return (
-    <form onSubmit={(event) => void onSubmit(event)} className="space-y-4" noValidate>
+    <form onSubmit={(event) => void onSubmit(event)} className="space-y-5" noValidate>
       <FormField
         label="Full name"
         autoComplete="name"
@@ -90,7 +90,7 @@ export function SignUpForm() {
         {...register('password')}
       />
       {formError ? <FormAlert message={formError} /> : null}
-      <Button type="submit" className="h-10 w-full" disabled={isSubmitting}>
+      <Button type="submit" className="h-11 w-full" disabled={isSubmitting}>
         {isSubmitting ? (
           <>
             <LoaderCircle className="animate-spin" aria-hidden />

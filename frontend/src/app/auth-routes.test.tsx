@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -56,6 +56,39 @@ describe('auth routes', () => {
     await screen.findByRole('button', { name: 'Account menu for Asha Rao' })
     expect(router.state.location.pathname).toBe('/watchlist')
     expect(router.state.location.search).toBe('?filter=upi')
+  })
+
+  it('tells the story without a bullet list and reaches the form first by keyboard', async () => {
+    stubApi({ 'GET /api/v1/auth/session': signedOut })
+    renderAt('/sign-in')
+    const user = userEvent.setup()
+
+    expect(
+      await screen.findByRole('heading', { name: 'Every scam leaves a trail.' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Follow it across chats, numbers and links, and see the next move before it lands.',
+      ),
+    ).toBeInTheDocument()
+    // The Evidence Trace is decorative (aria-hidden), so no list is exposed to assistive tech.
+    expect(screen.queryAllByRole('list')).toHaveLength(0)
+
+    const email = screen.getByLabelText('Email')
+    await waitFor(() => {
+      expect(email).toHaveFocus()
+    })
+    const order = [
+      screen.getByLabelText('Password'),
+      screen.getByRole('button', { name: 'Show password' }),
+      screen.getByRole('button', { name: 'Sign in' }),
+      screen.getByRole('link', { name: 'Create an account' }),
+      screen.getByRole('button', { name: /Switch to (light|dark) theme/ }),
+    ]
+    for (const element of order) {
+      await user.tab()
+      expect(element).toHaveFocus()
+    }
   })
 
   it('validates inline before calling the API', async () => {

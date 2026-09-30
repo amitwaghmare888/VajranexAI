@@ -46,11 +46,13 @@ Entity type colors (graph nodes and entity chips, muted versions on dark):
 
 ## 3. Typography Rules
 
-- UI font: Inter (variable). Do not use SF Pro.
-- Monospace: JetBrains Mono for hashes, case IDs, phone numbers, URLs, UPI IDs, confidence values and numeric table columns (tabular figures).
+- UI font: Geist (variable) for UI and headings, self-hosted via `@fontsource-variable/geist` (no Google Fonts or CDN, so it works offline). Do not use SF Pro.
+- Monospace: Geist Mono (variable, `@fontsource-variable/geist-mono`) for hashes, case IDs, phone numbers, URLs, UPI IDs, confidence values and numeric table columns (tabular figures).
 - Console scale: 12 (labels, meta), 13 (table body, secondary), 14 (body, controls), 16 (card titles), 20 (page titles), 28 (KPI numbers).
 - Weights: 400 body, 500 labels and table headers, 600 titles. Never 800 or 900 in the console.
 - Headings use slightly tight tracking (-0.01em). Uppercase only for tiny section labels (11px, +0.04em tracking, 500 weight, text secondary).
+- Auth headline (sign in, sign up): 40 to 44px, weight 600, tracking -0.02em, line height 1.1.
+- Canvas text (graph labels) uses the same mono stack as `--font-mono`.
 - Showcase scale (landing only): display 64 to 80px, weight 600, tracking -0.03em, line height 1.05; subheadline 20 to 22px, text secondary, max width 640px.
 - Numbers right-aligned in tables; confidence always shown with two decimals (0.93).
 
@@ -147,8 +149,11 @@ Every screen implements four states: loading (skeleton matching the final layout
 
 ### 9.2 Sign in and Sign up (`sign_in_3d_graph`) — built
 
-- Split 55/45. Left brand panel (dark in both themes): logo, headline "See the whole fraud chain, not just the message.", three capability lines with accent icons, mono footer with the college credit, and the graph globe (2D canvas; see `features/auth/components/graph-globe.tsx`) placed toward the divider with a clear zone behind the headline.
-- Right: surface 1 panel, 400px form: title, one-line description, 40px inputs with sentence-case labels, password reveal, full-width primary button, hairline divider, link to the other page.
+- Split 55/45. Left story panel (`features/auth/components/story-panel.tsx`, from lg up), which follows the theme like the rest of the app: logo, headline "Every scam leaves a trail." (44px, 600, -0.02em), subline "Follow it across chats, numbers and links, and see the next move before it lands.", the Evidence Trace card, and a mono footer with the college credit. One sr-only sentence says what the product does; everything visual is `aria-hidden`.
+- Evidence Trace (`evidence-trace.tsx`, data in `lib/trace-scenarios.ts`): a card that plays one synthetic investigation in about 6 s (message excerpt with the highlighted phrase, masked or defanged identifiers as `EntityChip`s, linked campaign, top claim with `StatusChip` and `ConfidenceBar`, current stage and predicted next stage), rows staggered 120ms, then crossfades (300ms) to the next of three scenarios (fake job offer, SBI KYC phishing, crypto investment). All data is invented. Under reduced motion it shows the first scenario fully drawn and never changes.
+- Interactive globe (`graph-globe.tsx`, logic in `lib/globe-controller.ts`, `lib/globe-math.ts`, `lib/globe-renderer.ts`): 2D canvas, lazy-loaded in its own chunk after the form. Idle spin (one turn in about 50 s) resumes 3 s after the last interaction; drag spins it with momentum (0.006 rad per px, friction 0.95 per frame, no momentum if released after holding still for 80ms); pointer parallax tilts up to 12 degrees; nodes within 120px of the pointer glow. Each time the trace starts a scenario, a 5-node evidence trail lights across the visible front with a pulse travelling along it, staggered in step with the trace rows. A feathered CSS mask keeps the globe clear of the headline and trace. The loop pauses when the tab is hidden or the canvas is off-screen; under reduced motion it draws on demand (drag only). Pressing on the canvas never moves focus out of the form.
+- Panel depth: colours come from the `--globe-node`, `--globe-node-alt` and `--globe-accent` tokens (both themes, `styles/tokens.css`), a soft radial `--primary-subtle` glow behind the globe, fine SVG grain at 2.5 percent, and a gradient hairline divider on the right edge that fades in and out and is faintly accent-tinted at the middle.
+- Right: surface 1 panel, 400px form: 28px title, one-line description, 44px inputs with sentence-case labels, password reveal and a Caps Lock warning under password fields, full-width primary button, hairline divider, link to the other page. The theme toggle sits top right but comes last in the DOM, so the keyboard reaches the form first.
 - States: submit shows a spinner label; wrong credentials and rate limits show a form alert; unexpected failures show a toast with details. "Remember me" and "Forgot password" from the Stitch screen are not implemented (sessions last 7 days with rotation; password reset is out of scope for now).
 
 ### 9.3 Dashboard (`investigator_dashboard`, `dashboard_sidebar_collapsed`) — built

@@ -106,14 +106,77 @@ export function project(point: Vec3, camera: Camera): Projected {
 }
 
 /**
- * Exponential smoothing that behaves the same at any frame rate: moves `current` toward
- * `target` by the fraction a spring with `rate` (per second) covers in `dtSeconds`.
+ * Move `current` toward `target` by `perFrame` of the gap each 60 fps frame (0.06 = gentle),
+ * compounded for `frames` so a 120 Hz display eases at the same speed as a 60 Hz one.
  */
-export function easeToward(
-  current: number,
-  target: number,
-  rate: number,
-  dtSeconds: number,
+export function frameLerp(current: number, target: number, perFrame: number, frames: number) {
+  return target + (current - target) * (1 - perFrame) ** frames
+}
+
+/** Angular velocity after `frames` of friction (0.95 keeps 95 percent per frame). */
+export function decayVelocity(velocity: number, friction: number, frames: number): number {
+  return velocity * friction ** frames
+}
+
+/**
+ * Parallax tilt toward the pointer. `offset` is the pointer position across the panel from
+ * -1 to 1 (clamped); the result is in radians, at most `maxTilt` either way.
+ */
+export function parallaxTilt(offset: number, maxTilt: number): number {
+  return Math.max(-1, Math.min(1, offset)) * maxTilt
+}
+
+/**
+ * Glow for a node `distance` CSS pixels from the pointer: 1 on the pointer, easing smoothly
+ * (smoothstep) to 0 at `radius` and beyond.
+ */
+export function proximityFalloff(distance: number, radius: number): number {
+  const t = Math.max(0, Math.min(1, 1 - distance / radius))
+  return t * t * (3 - 2 * t)
+}
+
+/**
+ * A connected path of up to `length` nodes for the evidence trail: starts at `start` and
+ * walks the graph, preferring unvisited neighbours that `usable` accepts (the visible front
+ * of the globe). Deterministic for the same inputs.
+ */
+export function trailPath(
+  neighbours: readonly (readonly number[])[],
+  start: number,
+  length: number,
+  usable: (node: number) => boolean,
+): number[] {
+  const path = [start]
+  while (path.length < length) {
+    const last = path[path.length - 1] ?? start
+    const next = (neighbours[last] ?? []).find((n) => usable(n) && !path.includes(n))
+    if (next === undefined) break
+    path.push(next)
+  }
+  return path
+}
+
+/**
+ * Brightness (0 to 1) of trail node `index` at `elapsedMs` into the trail: each node lights
+ * `staggerMs` after the previous one (in step with the trace rows), holds, then every node
+ * fades out together between `holdMs` and `holdMs + fadeMs`.
+ */
+export function trailLight(
+  elapsedMs: number,
+  index: number,
+  timing: { staggerMs: number; riseMs: number; holdMs: number; fadeMs: number },
 ): number {
-  return current + (target - current) * (1 - Math.exp(-rate * dtSeconds))
+  const rise = Math.max(0, Math.min(1, (elapsedMs - index * timing.staggerMs) / timing.riseMs))
+  const fade = Math.max(0, Math.min(1, 1 - (elapsedMs - timing.holdMs) / timing.fadeMs))
+  return Math.min(rise, fade)
+}
+
+/** Neighbour lists per node from undirected edges. */
+export function adjacency(count: number, edges: readonly [number, number][]): number[][] {
+  const lists: number[][] = Array.from({ length: count }, () => [])
+  for (const [a, b] of edges) {
+    lists[a]?.push(b)
+    lists[b]?.push(a)
+  }
+  return lists
 }

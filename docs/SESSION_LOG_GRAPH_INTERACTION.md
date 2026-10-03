@@ -66,3 +66,82 @@ Other measurements, the same on dev and production builds:
 - Each of these is followed by about 5 s of motion, the fit jump at about 4 s and then a still graph, which matches "it resets, moves and stops" on every action.
 
 **Not found:** no periodic reset happened without input in 90 s on any page, build, device pixel ratio or data set (scratch and the developer's data), and no graph query polls. The 6 s period could not be reproduced without user input. It is most likely the cycle above (an action, a reset, about 5 s of motion and a fit jump), but this is an inference, not a measurement. Phase 2 removes every reset path found and adds an E2E that fails on any reset during 90 s of idle.
+
+## Phase 2: fixes
+
+All in `frontend/src/features/graph` unless noted. Every number is in the `PHYSICS` block in `lib/forces.ts`, with a comment.
+
+### Clicks, hover and drag (symptom 3)
+
+- **Own pointer handling** (`hooks/use-graph-pointer.ts`). force-graph's hit test (the 800 ms shadow canvas) and its click logic are switched off (`enablePointerInteraction` and `enableNodeDrag` false). Hover, click and drag now come from pointer handlers on the element around the canvas, and are hit-tested against the nodes' current positions, so a moving node is hit where it is drawn.
+- **Hit area** (`lib/layout.ts`): `hitRadius = max(node radius, 12 / zoom)` in graph units, so at least 12 CSS px at any zoom. `nodeAt` picks the nearest node whose hit area contains the pointer, so the nearest node wins where areas overlap. The spec asked for this in `nodePointerAreaPaint`. That paint feeds the shadow canvas, which lags and can only make the last-drawn node win, so the same rule is applied in the hit test instead, and the unused pointer paint was removed.
+- **Click versus drag:** a press that moves less than 4 px (`CLICK_TOLERANCE_PX`) is a click, even while nodes move. A press on a node never pans (`enablePanInteraction` is a function of the press). The pointer cursor is set over every node without a React render.
+- **Overlays:** the toolbar row, legend and controls containers are `pointer-events-none`. Only the toolbar itself, the zoom buttons and the mini-map are `pointer-events-auto`. The legend and the truncated-graph notice let clicks through. The toolbar now hugs its controls (`w-fit`) instead of spanning the canvas.
+- **Inspector:** `data-node-key` on the inspector, so the E2E checks exactly which node is selected (labels are not unique).
+
+### No freeze (symptom 1)
+
+- **A motion model we control** (`Motion` in `lib/forces.ts`). force-graph exposes neither d3's alpha nor alphaTarget, so the forces (links, charge, x/y) read `motion.energy`, and a `cooling` force, run last each tick, moves the energy toward its target: drag 0.3, ambient 0.01 or rest 0. force-graph's engine is kept ticking while the layout moves, and stops at rest (`restEnergy` 0.001, d3's alphaMin) 300 ms later, so redraws still pause when idle.
+- **Drag after any idle:** the drag raises the energy to 0.3 at once and keeps the engine awake on every move. In the E2E, after 90 s of idle, five leaves in turn pulled their neighbour 40 to 109 px.
+- **Long frames:** force-graph also stops the engine when one frame takes longer than its cooldown time. A 500 ms long task during the cool-down froze the layout at energy 0.043 (reproduced deterministically). The engine is now restarted whenever it stops before the layout is at rest (not under reduced motion, where the stop is intended).
+- **Pause only when unseen:** `pauseAnimation` only when the tab is hidden or the canvas's intersection ratio is 0, and resume at once. Hit tests do not depend on the render loop, so a click works immediately after a background tab.
+- **Fit once:** 80 warmup ticks before the first frame, then one fit to view on that frame. There is no fit jump at 4 s, and no fit on later engine stops; the Fit button is unchanged.
+
+### Ambient life
+
+- While the pointer is over the canvas, once the layout has cooled (energy at most 0.02), every free node wanders on its own slow loop (8 s) around the place it rested at. It is pulled by a spring (0.02) toward that place plus up to 3 graph units, and eases in over a quarter loop.
+- A first version pushed velocity directly. At ambient energy the other forces barely hold a leaf, and nodes slid up to 61 px in 15 s, so the wander is anchored instead.
+- The wander ends 10 s after the pointer leaves, when the tab is hidden, with the Physics switch off and under reduced motion. A drag or reheat lets go of the anchors, which are taken again once the layout cools.
+
+### No resets (symptom 2)
+
+- **Identity-preserving data** (`mergeForceData` in `lib/graph-model.ts`, `hooks/use-stable-data.ts`). New data is folded into the drawn data by key: node and link objects are reused, so x, y, vx, vy and pins carry over, and they take the new details. Only new nodes keep their seeded position. With the same keys, the previous object is returned and force-graph sees no new graph. This applies to the full data and again to the filtered data.
+- **Watchlist:** the ring comes from the API graph (`watchlisted` from `graph.nodes`), so a watchlist change redraws one ring and does not relayout.
+- **Loading:** `useLastDefined` keeps the graph on screen while another one loads (the Local/Global switch no longer shows the skeleton or unmounts the canvas). `useElementSize` ignores transient 0 sizes.
+- **Real content changes** (filter, depth, new nodes) keep every existing node object and reheat gently (energy 0.3) instead of reseeding.
+- **Queries:** no graph query polls; `refetchOnWindowFocus` is already off for every query in `app/query-client.ts`, so it was not repeated per query.
+
+### Test probe
+
+`window.__graphProbe()` moved to `lib/probe.ts`. It exists only when `import.meta.env.DEV` or `VITE_GRAPH_PROBE=1` (test builds). It reports nodes (screen position, hit radius in CSS px, pinned), the counts of canvas mounts, new data objects and automatic fits, and the energy. `pnpm build` now runs `scripts/check-bundle.mjs`, which fails when `__graphProbe` is in the bundle; it was checked to fail on a probe build.
+
+## Phase 3: tests
+
+- **Unit** (Vitest, 2 workers): 42 files, 198 tests passed.
+  - `graph-model.test.ts`: the merge keeps the same object for detail-only changes, carries x, y, vx, vy and pins by key, and seeds only new nodes.
+  - `layout.test.ts`: the 12 px screen-space hit radius at any zoom, nearest-wins, and the click-versus-drag threshold.
+  - `forces.test.ts`: forces driven by the motion energy and not the simulation alpha, cooling last and toward its target, and a bounded, slow wander only while ambient and cool.
+  - `force-graph-view.test.tsx`: a click with 3 px of movement selects; 12 px reach; the pointer cursor; no pan from a node; drag, release and Shift pin; double-click unpin; restart after a premature stop; no ambient under reduced motion.
+- **E2E** `e2e/graph-interaction.e2e.ts`, against a production build with `VITE_GRAPH_PROBE=1` (`vite preview`) and a fresh scratch database (`backend/var/graph-interaction-gates/vx.db`, the six cases investigated by `seedInteractionCases`), 1440x900:
+  - Case Graph tab and global Graph page: 90 s of idle with zero remounts, zero new data objects, one fit, and a largest jump of 0.01 px per second once at rest. Every visible node clicked at its centre with 2 px of pointer movement, before the idle, after it and after the drags. Hover after the idle (pointer cursor, highlight drawn). Five different leaves dragged 150 px.
+  - A 500 ms long task during the cool-down: the layout still reaches rest.
+  - Ambient: from rest, the pointer resting on the canvas for 15 s; 12 s after it leaves, nothing moves; a hidden tab for 10 s, then a click selects at once.
+- **Gate run** (fresh database, mains power, headless Edge, each spec once): graph-intel 2/2, graph-interaction 4/4, graph-physics 3/3. 9 passed.
+
+| Measurement | Before | After (gate run) |
+|---|---|---|
+| Nodes selected by a centre click with 2 px movement, settled (case / global) | 0 of 21 / 0 of 29 | all; 0 missed in 3 sweeps per page |
+| Same while the layout is still moving | 4 to 9 of 19 | 0 missed |
+| Remounts / new data objects / fits in 90 s idle | 0 / 0 / 1 (fit jumped every node about 140 px at 4 to 5 s) | 0 / 0 / 1 (on the first frame) |
+| Largest move after rest, per second | 0 px (frozen) | 0.01 px (case and global) |
+| Adding a watchlist entry | every node re-seeded, 722.6 px | data object unchanged; about 7 px view pan from the dialog toggling the page scrollbar (not a relayout) |
+| Leaving the tab and coming back / Local to Global | remount, re-seed, fit again | Local/Global keeps the canvas mounted; leaving the tab still remounts (the graph is not visible then) |
+| A 500 ms long task while cooling | (not measured before) | the layout still reaches rest (the first version of the fix froze at 0.043) |
+| Drag a leaf after 90 s idle: neighbour moved | 14.1 px in the physics session before its fix | 39.8 to 109.1 px (case and global, 5 leaves each) |
+| Ambient with the pointer resting (15 s) | none | at most 2.66 px drift, 0.043 px per frame; 0 px/frame 12 s after leaving |
+| graph-physics drags (Evidence moved) | 117.0 / 104.4 px | 115.3 / 107.9 px |
+| FPS, 2,000 nodes (graph-intel settling / idle / panning; graph-physics dragging) | (physics session) 37.2 dragging | 60.3 / 60.1 / 60.3; 60.4 dragging |
+
+Evidence in `.playwright-mcp/graph-interaction/` (gitignored, local only): `before/*.json` traces and 90 s videos; `after/case-graph-90s.webm`, `global-graph-90s.webm`, `long-task.webm`, `ambient-and-background-tab.webm`, and 1440 px screenshots of the case and campaign graphs in dark and light.
+
+The temporary instrumentation (`lib/trace.ts`, the query-cache subscriber and the measurement spec) was removed before the fix commits; it never reached a commit. All servers started in this session (backends on 8010 and 8011, Vite on 5173 and 5174, `vite preview` on 4173) were stopped and the ports confirmed free. The developer's database was only copied, never written.
+
+## Notes
+
+- `graph-intel` and `graph-physics` now find the canvas with `graphCanvas()` (`.force-graph-container canvas`): the mini-map is also a canvas and can render first, which made `locator('canvas').first()` racy.
+- During the session the laptop was on battery for one gate run: the 2,000-node test then ran at the browser's 30 fps cap (30.3 on a blank page, 30.3 dragging) and passed under its cap rule. The final gate run was on mains power.
+- Editing files with PowerShell `Get-Content`/`Set-Content` in Windows PowerShell 5.1 double-encoded UTF-8 (`·` became `Â·`) and added a BOM in some test files; they were repaired before any commit.
+
+## Next steps
+
+1. Open a PR from `fix/graph-interaction` to `main` and merge it with a merge commit.

@@ -41,6 +41,17 @@ def test_text_without_identifiers() -> None:
     assert extract_identifiers("Kal meeting 11 baje hai.") == []
 
 
+def test_bare_messaging_and_shortener_links() -> None:
+    """Task scams send bare Telegram and shortener links (QA-05)."""
+    text = "Join t.me/earnwithlikes now, form at bit.ly/3xYzAb or tasks.vip/join today."
+
+    assert [i.value for i in extract_identifiers(text) if i.type == "URL"] == [
+        "http://t.me/earnwithlikes",
+        "http://bit.ly/3xYzAb",
+        "http://tasks.vip/join",
+    ]
+
+
 def test_masked_account_numbers_are_not_accounts() -> None:
     for text in (
         "debited from your A/c XX4417 on 26-Sep-26",

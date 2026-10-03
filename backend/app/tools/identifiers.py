@@ -23,7 +23,10 @@ from app.tools.pii_mask import EMAIL_RE, IN_MOBILE_RE, UPI_RE
 _URL_RE = re.compile(
     r"(?:https?://|hxxps?://|www\.)[^\s<>\"']+"
     r"|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*"
-    r"\.(?:com|in|co\.in|net|org|co|xyz|top|info|online|site|link|app|io|shop|live|club)"
+    # Bare links (no scheme) only on these TLDs: common ones, Telegram (t.me), shorteners
+    # (bit.ly, goo.gl, cutt.ly) and cheap TLDs scam sites favour.
+    r"\.(?:com|in|co\.in|net|org|co|xyz|top|info|online|site|link|app|io|shop|live|club"
+    r"|me|ly|gl|cc|biz|vip|store|website|space|icu)"
     r"(?:/[^\s<>\"']*)?(?![a-z0-9@-])",
     re.IGNORECASE,
 )

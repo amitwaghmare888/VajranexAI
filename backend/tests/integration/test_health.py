@@ -147,7 +147,7 @@ def test_api_calls_on_an_unmigrated_database_say_how_to_fix_it(client: TestClien
 
     assert response.status_code == 503
     body = response.json()
-    assert body["code"] == "database_not_ready"
+    assert body["code"] == "database_not_migrated"
     assert "just migrate" in body["detail"]
 
 

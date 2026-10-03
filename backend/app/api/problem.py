@@ -12,7 +12,8 @@ from pydantic import BaseModel
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.errors import AppError, RateLimited
+from app.core.errors import AppError, DatabaseNotMigrated, RateLimited
+from app.infra.migrations import NOT_MIGRATED
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
@@ -121,13 +122,7 @@ async def _handle_database_error(request: Request, exc: Exception) -> JSONRespon
     if not _missing_table(exc):
         return await _handle_unexpected_error(request, exc)
     logger.error("database_not_migrated", error_type=type(exc).__name__)
-    return problem_response(
-        request,
-        status=503,
-        code="database_not_ready",
-        title="Database not ready",
-        detail="The database is not set up yet. Run `just migrate`, then try again.",
-    )
+    return await _handle_app_error(request, DatabaseNotMigrated(NOT_MIGRATED))
 
 
 async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:

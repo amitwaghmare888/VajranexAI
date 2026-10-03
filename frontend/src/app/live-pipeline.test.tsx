@@ -289,6 +289,25 @@ describe('Live pipeline', () => {
     expect(screen.getAllByText('No report: the investigation failed.')).toHaveLength(3)
   })
 
+  it('stops the running step when the run fails without it (server restart)', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource)
+    stubCase({ runs: [run('run-1', 'running')], report: null })
+
+    renderCase()
+    await screen.findByRole('list', { name: 'Investigation steps' })
+    const source = lastEventSource()
+    act(() => {
+      source.emit(1, 'run', 'started', 'Investigation started')
+      source.emit(2, 'agents', 'started', 'Running specialist agents')
+      source.emit(3, 'agents', 'progress', 'Waiting for LLM extraction')
+      source.emit(4, 'run', 'failed', 'Interrupted by a server restart')
+    })
+
+    expect(await screen.findByText('Interrupted by a server restart')).toBeInTheDocument()
+    expect(stepState('Specialist agents')).toContain('failed')
+    expect(screen.queryByText('Waiting for LLM extraction')).not.toBeInTheDocument()
+  })
+
   it('keeps the previous results dimmed while a re-run updates them', async () => {
     vi.stubGlobal('EventSource', FakeEventSource)
     const previous = report('run-1', 'Old claim from the first run', 'Old summary.')

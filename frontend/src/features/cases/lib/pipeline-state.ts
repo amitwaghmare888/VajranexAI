@@ -34,6 +34,9 @@ export interface PipelineView {
 
 /** Derive what the live pipeline shows from the run's events (replayed or live). */
 export function pipelineView(events: InvestigationEvent[]): PipelineView {
+  const runFinal = events.find((event) => event.node === 'run' && event.status !== 'started')
+  // A run that failed without its step's own final event (a server restart) stopped that step.
+  const runFailed = runFinal?.status === 'failed'
   const steps = PIPELINE_NODES.map(({ id, label }): StepView => {
     const mine = events.filter((event) => event.node === id)
     const last = mine.filter((event) => event.status !== 'progress').at(-1)
@@ -41,7 +44,7 @@ export function pipelineView(events: InvestigationEvent[]): PipelineView {
       ? 'queued'
       : last.status === 'succeeded'
         ? 'done'
-        : last.status === 'failed'
+        : last.status === 'failed' || runFailed
           ? 'failed'
           : 'running'
     const final = state === 'done' || state === 'failed' ? last : undefined
@@ -57,7 +60,7 @@ export function pipelineView(events: InvestigationEvent[]): PipelineView {
   })
   return {
     steps,
-    final: events.find((event) => event.node === 'run' && event.status !== 'started'),
+    final: runFinal,
     narrative: events.filter((event) => event.node === 'narrative').at(-1),
     stage:
       events.find((event) => event.node === 'classify_stage' && event.stage)?.stage ?? undefined,

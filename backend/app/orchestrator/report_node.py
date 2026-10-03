@@ -19,7 +19,7 @@ from app.core.schemas import (
 )
 from app.corroboration.engine import ClaimDraft
 from app.infra.llm import LlmClient
-from app.kg.store import SharedEntity
+from app.kg.store import GraphStore, SharedEntity
 from app.orchestrator.contracts import FollowUp, RunRequest
 from app.orchestrator.pipeline import Node, RunState
 from app.orchestrator.provenance import Provenance
@@ -175,7 +175,15 @@ def _update_case_summary(
     case.predicted_next_json = [
         {"stage": p.stage, "probability": p.probability} for p in predictions
     ]
-    case.linked_case_count = len(
-        {c for item in state.extras.get("shared_entities", []) for c in item.other_case_ids}
-    )
+    linked = {c for item in state.extras.get("shared_entities", []) for c in item.other_case_ids}
+    case.linked_case_count = len(linked)
     cases.touch(case)
+    # The cases this run links to gained a link too: refresh their counts.
+    store: GraphStore | None = state.extras.get("graph")
+    ws = state.request.workspace_id
+    for other_id in linked if store is not None else ():
+        other = cases.get(ws, other_id)
+        if other is not None and store is not None:
+            shared = store.shared_entities(ws, other_id)
+            other.linked_case_count = len({c for item in shared for c in item.other_case_ids})
+            session.add(other)

@@ -97,15 +97,33 @@ describe('AppShell', () => {
     const user = userEvent.setup()
     renderAt('/dashboard')
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Search cases, phones and URLs (Ctrl K)' }),
-    )
+    await user.click(await screen.findByRole('button', { name: 'Search cases and pages (Ctrl K)' }))
 
     const palette = within(await screen.findByRole('dialog'))
     for (const item of primaryNavigation) {
       expect(palette.getByRole('option', { name: item.title })).toBeInTheDocument()
     }
     expect(palette.getByRole('option', { name: /Toggle sidebar/ })).toBeInTheDocument()
+  })
+
+  it('finds a case by its title in the command palette and opens it (QA-12)', async () => {
+    stubApi({
+      'GET /api/v1/auth/session': sessionOf(),
+      'GET /health/ready': () => Response.json(readyBody),
+      'GET /api/v1/cases': () =>
+        Response.json({
+          items: [{ id: 'case-7', reference: 'VX-2026-0007', title: 'TechNova joining fee' }],
+          next_cursor: null,
+        }),
+    })
+    const user = userEvent.setup()
+    const router = renderAt('/dashboard')
+
+    await user.click(await screen.findByRole('button', { name: 'Search cases and pages (Ctrl K)' }))
+    await user.type(await screen.findByRole('combobox'), 'technova')
+    await user.click(await screen.findByRole('option', { name: /TechNova joining fee/ }))
+
+    expect(router.state.location.pathname).toBe('/cases/case-7')
   })
 
   it('routes to the Campaigns page', async () => {

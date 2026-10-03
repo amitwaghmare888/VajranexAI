@@ -53,7 +53,7 @@ export function GraphToolbar({
     <div
       role="toolbar"
       aria-label="Graph tools"
-      className="flex flex-wrap items-center gap-2 rounded-xl border material-popover p-2 shadow-lg shadow-black/10"
+      className="pointer-events-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border material-popover p-2 shadow-lg shadow-black/10"
     >
       <GraphSearch nodes={nodes} onJump={onJump} />
       <DropdownMenu>

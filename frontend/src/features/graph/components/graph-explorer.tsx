@@ -175,7 +175,8 @@ export function GraphExplorer(props: GraphExplorerProps) {
       ) : (
         <GraphList data={shown} selected={selected} onSelect={onSelect} />
       )}
-      <div className="absolute top-3 right-3 left-3">
+      {/* Overlays let pointer events through to the canvas except on their controls. */}
+      <div className="pointer-events-none absolute top-3 right-3 left-3">
         <GraphToolbar
           nodes={graph.nodes}
           types={types}
@@ -198,13 +199,13 @@ export function GraphExplorer(props: GraphExplorerProps) {
         <>
           <div
             className={cn(
-              'absolute bottom-3 left-3',
+              'pointer-events-none absolute bottom-3 left-3',
               compact ? 'max-w-[calc(100%-4.5rem)]' : 'max-w-[calc(100%-15rem)]',
             )}
           >
             <GraphLegend types={types} palette={palette} pinned={pins.pinned.size > 0} />
           </div>
-          <div className="absolute right-3 bottom-3">
+          <div className="pointer-events-none absolute right-3 bottom-3">
             <GraphControls
               graphRef={graphRef}
               nodes={shown.nodes}

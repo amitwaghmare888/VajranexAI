@@ -52,6 +52,15 @@ def test_bare_messaging_and_shortener_links() -> None:
     ]
 
 
+def test_a_balance_is_not_a_transaction() -> None:
+    """QA-27: a bank alert's "Avl Bal" was listed as a transaction."""
+    text = "Rs 1,250.00 debited from A/c XX4321. Avl Bal Rs 23,410.55. Balance: INR 900"
+
+    assert [i.value for i in extract_identifiers(text) if i.type == "Transaction"] == [
+        "INR 1250.00"
+    ]
+
+
 def test_masked_account_numbers_are_not_accounts() -> None:
     for text in (
         "debited from your A/c XX4417 on 26-Sep-26",

@@ -36,6 +36,7 @@ _AMOUNT_RE = re.compile(
     r"|(\d[\d,]*(?:\.\d{1,2})?)\s?(?:rupees|rupaye|रुपये)",
     re.IGNORECASE,
 )
+_BALANCE_BEFORE = re.compile(r"\b(?:bal|balance)\b\W*$", re.IGNORECASE)
 _TRAILING_PUNCT = ".,;:!?)]}'\""
 
 
@@ -86,6 +87,8 @@ def extract_identifiers(text: str) -> list[Identifier]:
     for m in IN_MOBILE_RE.finditer(text):
         add("Phone", normalize_phone(m.group(0)), m.start(), m.end())
     for m in _AMOUNT_RE.finditer(text):
+        if _BALANCE_BEFORE.search(text[max(0, m.start() - 16) : m.start()]):
+            continue  # an account balance ("Avl Bal Rs 23,410.55") is no transaction
         digits = (m.group(1) or m.group(2)).replace(",", "")
         add("Transaction", f"INR {digits}", m.start(), m.end())
     found.sort(key=lambda item: item.start)

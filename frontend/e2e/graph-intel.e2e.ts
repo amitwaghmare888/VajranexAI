@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { bigGraph, framesPerSecond, investigate, signIn } from './support.js'
+
 /**
  * Sprint 3A flow: two cases sharing a phone and a domain, the case Graph tab (drag a node, hover
  * highlight, search and jump, Local/Global, List view), the entity profile, Add to watchlist, a
@@ -8,11 +10,9 @@ import { expect, test, type Page } from '@playwright/test'
  * against a scratch database (see playwright.config.ts); E2E_SCREENSHOTS saves 1280px dark and
  * light screenshots of the new screens. All messages and identifiers are synthetic.
  */
-const email = process.env.E2E_EMAIL ?? 'investigator@vajranex.example'
-const password = process.env.E2E_PASSWORD ?? ''
 const shotDir = process.env.E2E_SCREENSHOTS
 const themes = ['dark', 'light'] as const
-const GRAPH_SETTLE_MS = 9_000 // cooldown (8 s) plus the fit animation
+const GRAPH_SETTLE_MS = 16_000 // cooldown (15 s) plus the fit animation
 
 const MESSAGES = [
   'Congratulations! You are selected for Data Entry Executive at TechNova Solutions Pvt Ltd. ' +
@@ -24,24 +24,6 @@ const MESSAGES = [
   'Urgent from TechNova HR: send the security deposit Rs 2500 before 6 pm to receive your ' +
     'joining kit. Confirm on WhatsApp +91 98765 43210.',
 ]
-
-async function signIn(page: Page) {
-  await page.goto('/sign-in')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/dashboard/)
-}
-
-async function investigate(page: Page, title: string, text: string): Promise<string> {
-  await page.goto('/cases/new')
-  await page.getByLabel('Case title').fill(title)
-  await page.getByLabel('Evidence text').fill(text)
-  await page.getByRole('button', { name: 'Run investigation' }).click()
-  await expect(page).toHaveURL(/\/cases\/[0-9a-f-]{36}$/)
-  await expect(page.getByText(/^Investigation complete/)).toBeVisible({ timeout: 90_000 })
-  return page.url()
-}
 
 async function shots(page: Page, name: string, settle = 0) {
   if (!shotDir) return
@@ -153,73 +135,6 @@ test('graph, entity profile, watchlist, notification and campaign', async ({ pag
 
   expect(errors).toEqual([])
 })
-
-/** A deterministic workspace graph: `n` nodes in rings of evidence around cases. */
-function bigGraph(n: number) {
-  const types = ['Phone', 'Domain', 'URL', 'Account', 'Email', 'Organization']
-  const nodes = Array.from({ length: n }, (_, i) => {
-    const type =
-      i % 20 === 0 ? 'Case' : i % 5 === 1 ? 'Evidence' : (types[i % types.length] ?? 'Phone')
-    return {
-      key: `${type}:n${String(i)}`,
-      type,
-      label: `${type.toLowerCase()}-${String(i)}`,
-      value: `n${String(i)}`,
-      degree: 2,
-      risk: null,
-      case_count: 1,
-      cross_case: i % 17 === 0,
-      threat_intel: [],
-      case_id: type === 'Case' ? `n${String(i)}` : null,
-      watchlist: null,
-    }
-  })
-  const edges = []
-  for (let i = 1; i < n; i++) {
-    const parent = i % 20 === 0 ? Math.max(0, i - 20) : i - (i % 20)
-    edges.push({
-      id: `e${String(i)}`,
-      source: nodes[i]?.key ?? '',
-      target: nodes[parent]?.key ?? '',
-      type: 'MENTIONS',
-      artifact_id: null,
-      case_ids: ['c'],
-    })
-    if (i % 3 === 0) {
-      const other = (i * 7919) % n
-      edges.push({
-        id: `x${String(i)}`,
-        source: nodes[i]?.key ?? '',
-        target: nodes[other]?.key ?? '',
-        type: 'MENTIONS',
-        artifact_id: null,
-        case_ids: ['c'],
-      })
-    }
-  }
-  return { nodes, edges, truncated: false, total_nodes: n }
-}
-
-async function framesPerSecond(page: Page, ms: number): Promise<number> {
-  return page.evaluate(
-    (duration) =>
-      new Promise<number>((resolve) => {
-        // The e2e tsconfig has no DOM lib; this runs in the page.
-        const { requestAnimationFrame } = globalThis as unknown as {
-          requestAnimationFrame: (callback: (now: number) => void) => number
-        }
-        let frames = 0
-        const start = performance.now()
-        const tick = (now: number) => {
-          frames += 1
-          if (now - start < duration) requestAnimationFrame(tick)
-          else resolve((frames * 1000) / (now - start))
-        }
-        requestAnimationFrame(tick)
-      }),
-    ms,
-  )
-}
 
 test('graph frame rate with 2,000 nodes', async ({ page }) => {
   const graph = bigGraph(2000)

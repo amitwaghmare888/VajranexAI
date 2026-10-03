@@ -1,5 +1,5 @@
 import { Moon, PanelLeft, Search, Sun } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, useMatches, useParams } from 'react-router'
 
 import { useCase } from '@/features/cases'
@@ -28,11 +28,21 @@ function useCurrentHandle(): RouteHandle | undefined {
   return isRouteHandle(handle) ? handle : undefined
 }
 
-/** A case page is titled by its reference (VX-2026-0001) once the case has loaded. */
+const APP_NAME = 'VAJRANEX AI'
+
+/** A case page is titled by its reference (VX-2026-0001) once the case has loaded. The same
+ * title names the browser tab ("Cases · VAJRANEX AI"). */
 function PageTitle({ fallback }: { fallback: string }) {
   const { caseId } = useParams()
   const { data } = useCase(caseId && caseId !== 'new' ? caseId : '')
-  return <>{caseId && data ? data.reference : fallback}</>
+  const title = caseId && data ? data.reference : fallback
+  useEffect(() => {
+    document.title = `${title} · ${APP_NAME}`
+    return () => {
+      document.title = APP_NAME
+    }
+  }, [title])
+  return <>{title}</>
 }
 
 /** Icon button with the tooltip DESIGN.md requires on every icon-only control. */

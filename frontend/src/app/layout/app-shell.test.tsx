@@ -47,6 +47,7 @@ describe('AppShell', () => {
     expect(nav.getByRole('link', { name: 'Cases' })).toHaveAttribute('aria-current', 'page')
     expect(await screen.findByRole('heading', { name: 'No cases yet' })).toBeInTheDocument()
     expect(await screen.findByText('API online')).toBeInTheDocument()
+    expect(document.title).toBe('Cases · VAJRANEX AI') // QA-19
   })
 
   it('shows the user menu with name, workspace and role, and signs out', async () => {

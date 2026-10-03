@@ -2,6 +2,7 @@
 
 import {
   bigGraph,
+  graphCanvas,
   framesPerSecond,
   graphNodes,
   investigate,
@@ -27,17 +28,12 @@ const MESSAGE =
   'or apply at technova-careers.in'
 
 async function shot(page: Page, name: string) {
-  if (shotDir)
-    await page
-      .locator('canvas')
-      .first()
-      .screenshot({ path: `${shotDir}/${name}.png` })
+  if (shotDir) await graphCanvas(page).screenshot({ path: `${shotDir}/${name}.png` })
 }
 
-/** Click a node once force-graph's hit-test canvas (redrawn at most every 800 ms) has caught up. */
+/** Click a node at its centre (hit-tested against its current position). */
 async function selectNode(page: Page, x: number, y: number) {
   await page.mouse.move(x, y)
-  await page.waitForTimeout(1000)
   await page.mouse.click(x, y)
   await expect(page.getByRole('complementary', { name: 'Node details' })).toBeVisible()
 }
@@ -59,7 +55,7 @@ test('dragging a leaf node pulls its hub; the released node rejoins the layout',
   await signIn(page)
   const url = await investigate(page, 'TechNova data entry offer', MESSAGE)
   await page.goto(`${url}?tab=graph`)
-  const canvas = page.locator('canvas').first()
+  const canvas = graphCanvas(page)
   await expect(canvas).toBeVisible()
   const box = await canvas.boundingBox()
   if (!box) throw new Error('no canvas')
@@ -135,7 +131,7 @@ test('under reduced motion a drag moves the neighbours and nothing animates afte
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await signIn(page)
   await page.goto('/graph') // the workspace graph holds the case from the first test
-  const canvas = page.locator('canvas').first()
+  const canvas = graphCanvas(page)
   await expect(canvas).toBeVisible()
   const box = await canvas.boundingBox()
   if (!box) throw new Error('no canvas')
@@ -174,7 +170,7 @@ test('frame rate while dragging a node of a 2,000-node graph', async ({ page }) 
   await page.route('**/api/v1/graph', (route) => route.fulfill({ json: graph }))
   await signIn(page)
   await page.goto('/graph')
-  const canvas = page.locator('canvas').first()
+  const canvas = graphCanvas(page)
   await expect(canvas).toBeVisible()
   const box = await canvas.boundingBox()
   if (!box) throw new Error('no canvas')

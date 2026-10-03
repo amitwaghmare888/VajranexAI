@@ -43,7 +43,7 @@ export function GraphControls({
   }
   return (
     <div className="flex items-end gap-2">
-      <div className="flex flex-col overflow-hidden rounded-lg border material-popover">
+      <div className="pointer-events-auto flex flex-col overflow-hidden rounded-lg border material-popover">
         <IconButton
           label="Zoom in"
           onClick={() => {
@@ -166,7 +166,7 @@ function MiniMap({
       height={MAP_HEIGHT}
       role="img"
       aria-label="Mini-map: click to move the view there"
-      className="cursor-pointer rounded-lg border material-popover"
+      className="pointer-events-auto cursor-pointer rounded-lg border material-popover"
       onClick={(event) => {
         const box = event.currentTarget.getBoundingClientRect()
         const { minX, minY, scale } = frame.current

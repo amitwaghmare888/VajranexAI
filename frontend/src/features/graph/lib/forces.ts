@@ -1,4 +1,4 @@
-import { forceCollide, forceManyBody, forceX, forceY } from 'd3-force-3d'
+import { type Force, forceCollide, forceManyBody, forceX, forceY } from 'd3-force-3d'
 
 import type { ForceLink, ForceNode } from './graph-model'
 
@@ -33,18 +33,69 @@ export const PHYSICS = {
    * neighbours follow a drag without bouncing. */
   velocityDecay: 0.3,
   reducedMotionVelocityDecay: 0.6,
-  /** How fast the simulation cools after a change; big graphs cool faster. */
+  /** How fast the layout's energy (d3's alpha, see `Motion`) moves toward its target each tick;
+   * big graphs cool faster. */
   alphaDecay: 0.015,
   denseAlphaDecay: 0.03,
-  /** Ticks computed before the first frame: big graphs skip settling from scratch, reduced
-   * motion computes the whole layout up front. */
-  denseWarmupTicks: 80,
+  /** Ticks computed before the first frame, so the first fit to view is close to the settled
+   * layout and never jumps later (energy 1 to about 0.3). Reduced motion computes the whole
+   * layout up front. */
+  warmupTicks: 80,
   reducedMotionWarmupTicks: 300,
-  /** The simulation stops (and stops using CPU) this long after the last drag or change. */
-  cooldownMs: 15_000,
-  /** The first fit to view, once the layout has mostly settled (about 4 s at 60 fps). */
-  fitAfterTicks: 240,
+  /** Energy while a node is dragged (d3 and force-graph use alphaTarget 0.3), also the reheat
+   * when the graph's content changes or a node is unpinned. */
+  dragEnergy: 0.3,
+  /** Ambient life while the pointer is over the canvas (alphaTarget 0.01): once the layout has
+   * cooled, every free node wanders around its resting place on its own slow loop, at most
+   * `ambientAmplitude` graph units away, one loop per `ambientPeriodTicks` (8 s at 60 fps),
+   * pulled along by a spring of `ambientPull`. The loop moves about 0.04 units per tick, well
+   * under 1 px per frame at any usual zoom. A push alone would not do: at this energy the
+   * other forces barely hold a leaf, and nodes slid tens of pixels. */
+  ambientEnergy: 0.01,
+  ambientAmplitude: 3,
+  ambientPeriodTicks: 480,
+  ambientPull: 0.02,
+  /** The ambient drift stops this long after the pointer leaves the canvas. */
+  ambientLingerMs: 10_000,
+  /** Below this energy, with nothing holding it up, the layout is at rest and the engine
+   * stops `stopDelayMs` later (redraws pause until the next change). d3's alphaMin: stopping
+   * earlier leaves the layout short of its equilibrium, and the ambient drift would then
+   * finish the settling as a visible slide. */
+  restEnergy: 0.001,
+  stopDelayMs: 300,
 } as const
+
+/**
+ * The layout's energy: d3's alpha, kept here because force-graph exposes neither alpha nor
+ * alphaTarget. The forces read `energy`; the `cooling` force moves it toward the target (drag,
+ * ambient or rest) every tick. Mutated in place by the view.
+ */
+export interface Motion {
+  energy: number
+  decay: number
+  dragging: boolean
+  ambient: boolean
+  tick: number
+}
+
+export function createMotion(): Motion {
+  return { energy: 1, decay: PHYSICS.alphaDecay, dragging: false, ambient: false, tick: 0 }
+}
+
+function targetOf(motion: Motion): number {
+  if (motion.dragging) return PHYSICS.dragEnergy
+  return motion.ambient ? PHYSICS.ambientEnergy : 0
+}
+
+/** Whether the engine must keep ticking: something holds the energy up, or it is not at rest. */
+export function isMoving(motion: Motion): boolean {
+  return targetOf(motion) > 0 || motion.energy > PHYSICS.restEnergy
+}
+
+/** Raise the energy to at least `energy` (a reheat that never cools a moving layout). */
+export function reheat(motion: Motion, energy: number): void {
+  motion.energy = Math.max(motion.energy, energy)
+}
 
 /** Rest length of a link: by relation, plus both node radii so big nodes keep their gap. */
 export function linkDistance(type: string, source: ForceNode, target: ForceNode): number {
@@ -87,7 +138,7 @@ interface Spring {
  * A spring per link with a constant strength and degree-capped shares (see `linkShares`).
  * Like d3's link force it resolves `source` and `target` ids to the node objects.
  */
-export function elasticLink(): ElasticLinkForce {
+export function elasticLink(motion?: Motion): ElasticLinkForce {
   let nodes: ForceNode[] = []
   let links: ForceLink[] = []
   let idOf = (node: ForceNode) => node.id
@@ -120,7 +171,8 @@ export function elasticLink(): ElasticLinkForce {
     })
   }
 
-  const force = ((alpha: number) => {
+  const force = ((d3Alpha: number) => {
+    const alpha = motion ? motion.energy : d3Alpha
     for (const { source, target, distance, sourceShare, targetShare } of springs) {
       let dx = (target.x ?? 0) + (target.vx ?? 0) - (source.x ?? 0) - (source.vx ?? 0)
       let dy = (target.y ?? 0) + (target.vy ?? 0) - (source.y ?? 0) - (source.vy ?? 0)
@@ -156,23 +208,84 @@ interface Simulation {
   d3Force(name: string, force?: unknown): unknown
 }
 
+/** A d3 force driven by `motion.energy` instead of the simulation's alpha (methods kept). */
+function driven<F extends Force<ForceNode>>(force: F, motion: Motion): F {
+  return Object.assign(() => {
+    force(motion.energy)
+  }, force)
+}
+
 /**
- * Replace force-graph's default forces with the `PHYSICS` ones: elastic links, charge with a
- * range, collision by node radius (not for `dense` graphs) and weak x/y centering instead of the
- * centre force. Safe to call again when `dense` changes: the links carry over.
+ * While the pointer rests over a cooled layout, every free node wanders on its own slow loop
+ * around the place it rested at when the wander began. A drag or reheat (energy above twice
+ * the ambient level) ends the wander; it starts again from the new resting places.
  */
-export function configureForces(graph: Simulation, dense = false): void {
+function ambientDrift(motion: Motion): Force<ForceNode> {
+  let nodes: ForceNode[] = []
+  let anchors: Map<ForceNode, { x: number; y: number }> | undefined
+  let started = 0
+  const force = () => {
+    if (!motion.ambient || motion.energy > 2 * PHYSICS.ambientEnergy) {
+      anchors = undefined
+      return
+    }
+    if (!anchors) {
+      anchors = new Map(nodes.map((node) => [node, { x: node.x ?? 0, y: node.y ?? 0 }]))
+      started = motion.tick
+    }
+    const angle = (2 * Math.PI * motion.tick) / PHYSICS.ambientPeriodTicks
+    // Eases in over a quarter loop, so the wander never starts with a step.
+    const reach =
+      PHYSICS.ambientAmplitude *
+      Math.min(1, (4 * (motion.tick - started)) / PHYSICS.ambientPeriodTicks)
+    nodes.forEach((node, i) => {
+      const anchor = anchors?.get(node)
+      if (!anchor) return
+      const phase = i * 2.39996 // golden angle: neighbours wander out of step
+      const x = anchor.x + reach * Math.sin(angle + phase)
+      const y = anchor.y + reach * Math.cos(angle + phase)
+      node.vx = (node.vx ?? 0) + (x - (node.x ?? 0)) * PHYSICS.ambientPull
+      node.vy = (node.vy ?? 0) + (y - (node.y ?? 0)) * PHYSICS.ambientPull
+    })
+  }
+  return Object.assign(force, {
+    initialize: (next: ForceNode[]) => {
+      nodes = next
+      anchors = undefined
+    },
+  })
+}
+
+/** Runs after the other forces each tick: moves the energy toward its target. */
+function cooling(motion: Motion): Force<ForceNode> {
+  return () => {
+    motion.tick += 1
+    motion.energy += (targetOf(motion) - motion.energy) * motion.decay
+  }
+}
+
+/**
+ * Replace force-graph's default forces with the `PHYSICS` ones, driven by `motion`: elastic
+ * links, charge with a range, collision by node radius (not for `dense` graphs), weak x/y
+ * centering instead of the centre force, the ambient drift and the cooling step. Safe to call
+ * again when `dense` changes: the links carry over.
+ */
+export function configureForces(graph: Simulation, motion: Motion, dense = false): void {
+  motion.decay = dense ? PHYSICS.denseAlphaDecay : PHYSICS.alphaDecay
   const previous = graph.d3Force('link') as { links?: () => ForceLink[] } | undefined
-  graph.d3Force('link', elasticLink().links(previous?.links?.() ?? []))
+  graph.d3Force('link', elasticLink(motion).links(previous?.links?.() ?? []))
   const charge = forceManyBody<ForceNode>()
     .strength(PHYSICS.charge)
     .distanceMax(PHYSICS.chargeDistanceMax)
-  graph.d3Force('charge', dense ? charge.theta(PHYSICS.denseTheta) : charge)
+  graph.d3Force('charge', driven(dense ? charge.theta(PHYSICS.denseTheta) : charge, motion))
   graph.d3Force(
     'collide',
     dense ? null : forceCollide<ForceNode>((node) => node.radius + PHYSICS.collidePadding),
   )
   graph.d3Force('center', null)
-  graph.d3Force('x', forceX<ForceNode>(0).strength(PHYSICS.centering))
-  graph.d3Force('y', forceY<ForceNode>(0).strength(PHYSICS.centering))
+  graph.d3Force('x', driven(forceX<ForceNode>(0).strength(PHYSICS.centering), motion))
+  graph.d3Force('y', driven(forceY<ForceNode>(0).strength(PHYSICS.centering), motion))
+  graph.d3Force('ambient', ambientDrift(motion))
+  graph.d3Force('cooling', null) // re-added so it stays last
+  graph.d3Force('cooling', cooling(motion))
 }

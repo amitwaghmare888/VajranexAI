@@ -54,6 +54,7 @@ export function GraphInspector({ graph, selected, onSelect, pins }: InspectorPro
   return (
     <aside
       aria-label="Node details"
+      data-node-key={node.key}
       className="flex h-full flex-col gap-5 overflow-y-auto rounded-xl border bg-card p-5"
     >
       <NodeHeader node={node} pins={pins} />

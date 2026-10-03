@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { bigGraph, framesPerSecond, investigate, signIn } from './support.js'
+import { bigGraph, framesPerSecond, graphCanvas, investigate, signIn } from './support.js'
 
 /**
  * Sprint 3A flow: two cases sharing a phone and a domain, the case Graph tab (drag a node, hover
@@ -39,7 +39,7 @@ async function shots(page: Page, name: string, settle = 0) {
 }
 
 async function canvasShot(page: Page): Promise<Buffer> {
-  return page.locator('canvas').first().screenshot()
+  return graphCanvas(page).screenshot()
 }
 
 test('graph, entity profile, watchlist, notification and campaign', async ({ page }) => {
@@ -55,7 +55,7 @@ test('graph, entity profile, watchlist, notification and campaign', async ({ pag
 
   // Case Graph tab: search and jump centres the phone node and selects it.
   await page.goto(`${second}?tab=graph`)
-  const canvas = page.locator('canvas').first()
+  const canvas = graphCanvas(page)
   await expect(canvas).toBeVisible()
   await page.getByRole('combobox', { name: 'Search nodes' }).fill('98')
   await page.keyboard.press('Enter')
@@ -94,7 +94,7 @@ test('graph, entity profile, watchlist, notification and campaign', async ({ pag
   // Global Graph page.
   await page.goto('/graph')
   await expect(page.getByRole('heading', { level: 1, name: 'Graph' })).toBeVisible()
-  await expect(page.locator('canvas').first()).toBeVisible()
+  await expect(graphCanvas(page)).toBeVisible()
   await shots(page, 'global-graph', GRAPH_SETTLE_MS)
 
   // Entity profile, then Add to watchlist.
@@ -141,7 +141,7 @@ test('graph frame rate with 2,000 nodes', async ({ page }) => {
   await page.route('**/api/v1/graph', (route) => route.fulfill({ json: graph }))
   await signIn(page)
   await page.goto('/graph')
-  const canvas = page.locator('canvas').first()
+  const canvas = graphCanvas(page)
   await expect(canvas).toBeVisible()
 
   const settling = await framesPerSecond(page, 4000)

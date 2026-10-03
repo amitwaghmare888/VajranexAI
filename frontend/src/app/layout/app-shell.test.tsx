@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { primaryNavigation } from '@/shared/config/navigation'
-import { readyBody, sessionOf, stubApi } from '@/test/fake-api'
+import { problem, readyBody, sessionOf, stubApi } from '@/test/fake-api'
 
 import { AppProviders } from '../providers'
 import { createQueryClient } from '../query-client'
@@ -125,6 +125,24 @@ describe('AppShell', () => {
     await user.click(await screen.findByRole('option', { name: /TechNova joining fee/ }))
 
     expect(router.state.location.pathname).toBe('/cases/case-7')
+  })
+
+  it('rechecks the API status as soon as a request fails (QA-23)', async () => {
+    let apiUp = true
+    stubApi({
+      'GET /api/v1/auth/session': sessionOf(),
+      'GET /health/ready': () =>
+        apiUp ? Response.json(readyBody) : problem(502, 'bad_gateway', 'Down'),
+      'GET /api/v1/campaigns': () => problem(502, 'bad_gateway', 'Down'),
+    })
+    renderAt('/dashboard')
+    expect(await screen.findByText('API online')).toBeInTheDocument()
+
+    apiUp = false
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Campaigns' }))
+
+    // Without waiting for the 30 s poll.
+    expect(await screen.findByText(/API (offline|unreachable|degraded)/)).toBeInTheDocument()
   })
 
   it('routes to the Campaigns page', async () => {

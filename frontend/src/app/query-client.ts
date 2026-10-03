@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 
 import { authKeys } from '@/features/auth'
+import { systemStatusKeys } from '@/features/system-status'
 import { ApiError } from '@/shared/api/problem'
 
 /** Server data is considered fresh for this long before a background refetch. */
@@ -25,9 +26,18 @@ export function createQueryClient(): QueryClient {
     if (error instanceof ApiError && error.status === HTTP_UNAUTHORIZED) {
       void client.invalidateQueries({ queryKey: authKeys.me })
     }
+    // A network failure or 5xx: recheck readiness now, not at the next 30 s poll (QA-23).
+    if (!(error instanceof ApiError) || error.status >= HTTP_SERVER_ERROR) {
+      void client.invalidateQueries({ queryKey: systemStatusKeys.readiness })
+    }
   }
   const client: QueryClient = new QueryClient({
-    queryCache: new QueryCache({ onError }),
+    queryCache: new QueryCache({
+      // The readiness query's own failure must not re-trigger it.
+      onError: (error, query) => {
+        if (query.queryKey[0] !== systemStatusKeys.readiness[0]) onError(error)
+      },
+    }),
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       queries: {

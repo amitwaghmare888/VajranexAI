@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import OperationalError, ProgrammingError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.errors import AppError, RateLimited
@@ -107,6 +108,28 @@ async def _handle_http_error(request: Request, exc: Exception) -> JSONResponse:
     )
 
 
+def _missing_table(exc: Exception) -> bool:
+    """A query hit a table that does not exist: the database was never migrated (SQLite says
+    "no such table", Postgres "relation ... does not exist")."""
+    text = str(exc).lower()
+    return isinstance(exc, (OperationalError, ProgrammingError)) and (
+        "no such table" in text or ("relation" in text and "does not exist" in text)
+    )
+
+
+async def _handle_database_error(request: Request, exc: Exception) -> JSONResponse:
+    if not _missing_table(exc):
+        return await _handle_unexpected_error(request, exc)
+    logger.error("database_not_migrated", error_type=type(exc).__name__)
+    return problem_response(
+        request,
+        status=503,
+        code="database_not_ready",
+        title="Database not ready",
+        detail="The database is not set up yet. Run `just migrate`, then try again.",
+    )
+
+
 async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     logger.exception("unhandled_error", error_type=type(exc).__name__)
     return problem_response(
@@ -123,4 +146,6 @@ def install_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _handle_app_error)
     app.add_exception_handler(RequestValidationError, _handle_validation_error)
     app.add_exception_handler(StarletteHTTPException, _handle_http_error)
+    app.add_exception_handler(OperationalError, _handle_database_error)
+    app.add_exception_handler(ProgrammingError, _handle_database_error)
     app.add_exception_handler(Exception, _handle_unexpected_error)

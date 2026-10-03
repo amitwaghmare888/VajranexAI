@@ -135,6 +135,22 @@ def test_ready_says_how_to_fix_a_database_that_is_not_migrated(client: TestClien
     }
 
 
+def test_api_calls_on_an_unmigrated_database_say_how_to_fix_it(client: TestClient) -> None:
+    """Signing in used to answer 500 "An unexpected error occurred" (QA-08)."""
+    token = client.get("/api/v1/auth/csrf").json()["csrf_token"]
+
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"email": "asha@example.com", "password": "correct horse battery"},
+        headers={"X-CSRF-Token": token},
+    )
+
+    assert response.status_code == 503
+    body = response.json()
+    assert body["code"] == "database_not_ready"
+    assert "just migrate" in body["detail"]
+
+
 def test_the_migration_check_recovers_once_the_database_is_migrated(
     app: FastAPI, client: TestClient
 ) -> None:

@@ -71,6 +71,33 @@ export function toForceData(graph: Graph): ForceData {
   }
 }
 
+/**
+ * Fold freshly mapped data into the layout already on screen. Nodes and links keep their
+ * objects by key (so position, velocity and pins carry over) and take the new details; only new
+ * nodes keep the seeded position from `toForceData`. When the keys are unchanged the previous
+ * object is returned, so force-graph sees no new graph and does not relayout. Mutates
+ * `previous`'s nodes and links, as force-graph does.
+ */
+export function mergeForceData(previous: ForceData | undefined, next: ForceData): ForceData {
+  if (!previous) return next
+  const oldNodes = new Map(previous.nodes.map((node) => [node.id, node]))
+  const oldLinks = new Map(previous.links.map((link) => [link.id, link]))
+  const nodes = next.nodes.map((node) => {
+    const old = oldNodes.get(node.id)
+    return old ? Object.assign(old, node, { x: old.x, y: old.y }) : node
+  })
+  const links = next.links.map((link) => {
+    const old = oldLinks.get(link.id)
+    return old ? Object.assign(old, link, { source: old.source, target: old.target }) : link
+  })
+  const same =
+    nodes.length === previous.nodes.length &&
+    links.length === previous.links.length &&
+    nodes.every((node) => oldNodes.has(node.id)) &&
+    links.every((link) => oldLinks.has(link.id))
+  return same ? previous : { nodes, links }
+}
+
 export interface GraphFilter {
   /** Node types to leave out (their links go too). */
   hiddenTypes: ReadonlySet<string>

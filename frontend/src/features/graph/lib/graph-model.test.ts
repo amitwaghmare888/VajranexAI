@@ -6,6 +6,7 @@ import {
   dropNode,
   filterGraph,
   highlightOf,
+  mergeForceData,
   nodeRadius,
   searchNodes,
   toForceData,
@@ -45,7 +46,11 @@ const GRAPH: Graph = {
   nodes: [
     node('Case:c1', { degree: 1 }),
     node('Evidence:e1', { degree: 3 }),
-    node('Phone:+919876543210', { label: '+91 98••• ••210', degree: 2, cross_case: true }),
+    node('Phone:+919876543210', {
+      label: '+91 98••• ••210',
+      degree: 2,
+      cross_case: true,
+    }),
     node('Domain:technova-careers.in', { label: 'technova-careers[.]in' }),
     node('Evidence:e2', { degree: 2 }),
     node('Case:c2'),
@@ -198,5 +203,53 @@ describe('dropNode', () => {
 
     dropNode(dropped, true)
     expect([dropped.fx, dropped.fy]).toEqual([dropped.x, dropped.y])
+  })
+})
+
+describe('mergeForceData', () => {
+  it('keeps the same data object when only node details changed', () => {
+    const previous = toForceData(GRAPH)
+    const phone = previous.nodes.find((n) => n.type === 'Phone')
+    if (!phone) throw new Error('fixture')
+    Object.assign(phone, { x: 300, y: -40, vx: 1.5, vy: -0.5 })
+    const watched = {
+      ...GRAPH,
+      nodes: GRAPH.nodes.map((n) =>
+        n.key === phone.key
+          ? { ...n, watchlist: { entry_id: 'w1', status: 'malicious', note: '' } }
+          : n,
+      ),
+    }
+
+    const merged = mergeForceData(previous, toForceData(watched))
+    expect(merged).toBe(previous)
+    expect(phone.watchlist?.entry_id).toBe('w1')
+    expect([phone.x, phone.y, phone.vx, phone.vy]).toEqual([300, -40, 1.5, -0.5])
+  })
+
+  it('carries positions over by key and seeds only new nodes', () => {
+    const previous = toForceData({
+      ...GRAPH,
+      nodes: GRAPH.nodes.slice(0, 4),
+      edges: GRAPH.edges.slice(0, 3),
+    })
+    const kept = previous.nodes[1]
+    if (!kept) throw new Error('fixture')
+    Object.assign(kept, { x: 500, y: 600, vx: 2, vy: 3, fx: 500, fy: 600 })
+    const next = toForceData(GRAPH)
+
+    const merged = mergeForceData(previous, next)
+    expect(merged).not.toBe(previous)
+    expect(merged.nodes).toHaveLength(GRAPH.nodes.length)
+    expect(merged.nodes[1]).toBe(kept) // the same object: position, velocity and pin carried over
+    expect([kept.x, kept.y, kept.vx, kept.vy, kept.fx]).toEqual([500, 600, 2, 3, 500])
+    const added = merged.nodes.find((n) => n.id === 'Evidence:e2')
+    expect(added).toBe(next.nodes.find((n) => n.id === 'Evidence:e2')) // seeded by toForceData
+    expect(merged.links.map((l) => l.id)).toEqual(GRAPH.edges.map((e) => e.id))
+  })
+
+  it('returns the new data when there is nothing to merge with', () => {
+    const next = toForceData(GRAPH)
+    expect(mergeForceData(undefined, next)).toBe(next)
   })
 })

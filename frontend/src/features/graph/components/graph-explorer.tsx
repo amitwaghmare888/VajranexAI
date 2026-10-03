@@ -9,6 +9,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 import { filterGraph, toForceData, typesIn } from '../lib/graph-model'
 import { useGraphPalette } from '../lib/palette'
+import { useLastDefined, useStableData } from '../hooks/use-stable-data'
 import { useElementSize } from '../lib/use-element-size'
 import { type Pins, usePins } from '../lib/use-pins'
 import type { Graph } from '../types'
@@ -54,7 +55,9 @@ export interface GraphExplorerProps {
  * inspector panel reads it).
  */
 export function GraphExplorer(props: GraphExplorerProps) {
-  const { graph, selected, onSelect, focusCaseId } = props
+  const { selected, onSelect, focusCaseId } = props
+  // A graph already on screen stays (and keeps its layout) while another one loads.
+  const graph = useLastDefined(props.graph)
   const [tools, setTools] = useState<ToolbarState>({
     hiddenTypes: new Set(),
     crossCase: true,
@@ -70,21 +73,26 @@ export function GraphExplorer(props: GraphExplorerProps) {
   const reducedMotion = useReducedMotion()
   const ownPins = usePins()
   const pins = props.pins ?? ownPins
-  const data = useMemo(() => (graph ? toForceData(graph) : { nodes: [], links: [] }), [graph])
-  const shown = useMemo(
-    () =>
-      filterGraph(data, {
-        hiddenTypes: tools.hiddenTypes,
-        crossCase: tools.crossCase || props.scope?.value === 'global',
-        focusCaseId,
-      }),
-    [data, tools.hiddenTypes, tools.crossCase, focusCaseId, props.scope?.value],
+  const data = useStableData(
+    useMemo(() => (graph ? toForceData(graph) : { nodes: [], links: [] }), [graph]),
+  )
+  const shown = useStableData(
+    useMemo(
+      () =>
+        filterGraph(data, {
+          hiddenTypes: tools.hiddenTypes,
+          crossCase: tools.crossCase || props.scope?.value === 'global',
+          focusCaseId,
+        }),
+      [data, tools.hiddenTypes, tools.crossCase, focusCaseId, props.scope?.value],
+    ),
   )
   const types = useMemo(() => typesIn(data.nodes), [data])
   const compact = size.height < COMPACT_HEIGHT || size.width < COMPACT_WIDTH
+  // From the API graph: a watchlist change redraws the ring without touching the layout.
   const watchlisted = useMemo(
-    () => new Set(data.nodes.filter((node) => node.watchlist).map((node) => node.id)),
-    [data],
+    () => new Set(graph?.nodes.filter((node) => node.watchlist).map((node) => node.key)),
+    [graph],
   )
   const bump = useCallback(() => {
     setVersion((v) => v + 1)

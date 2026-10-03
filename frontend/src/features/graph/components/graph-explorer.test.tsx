@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -146,7 +146,11 @@ describe('GraphExplorer', () => {
     )
     expect(screen.getByText('No graph yet')).toBeInTheDocument()
 
-    rerender(<GraphExplorer {...base} graph={undefined} isPending={false} isError />)
+    // A fresh explorer: one that already shows a graph keeps it when a refetch fails.
+    cleanup()
+    render(<GraphExplorer {...base} graph={undefined} isPending={false} isError />, {
+      wrapper: TooltipProvider,
+    })
     await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }))
     expect(onRetry).toHaveBeenCalled()
   })

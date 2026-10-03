@@ -16,6 +16,7 @@ from sqlmodel import Session, col, select
 
 from app.core.clock import as_utc
 from app.core.errors import NotFound
+from app.core.text import plural
 from app.infra.threat_intel import SOURCE_LABELS
 from app.repositories.audit_log import AuditLogRepository
 from app.repositories.cases import CaseRepository
@@ -175,7 +176,7 @@ def verdict_label(kind: str, payload: dict[str, Any]) -> str:
     if kind in ("company_mention", "brand_mention", "llm_organization"):
         return f"Names {payload.get('name', 'an organisation')}"
     if kind == "shared_entity":
-        return f"Seen in {len(payload.get('other_case_ids', []))} other case(s)"
+        return f"Seen in {plural(len(payload.get('other_case_ids', [])), 'other case')}"
     for key in ("reason", "detail", "indicator", "heuristic"):
         if payload.get(key):
             return str(payload[key])

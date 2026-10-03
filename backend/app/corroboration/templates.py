@@ -92,7 +92,7 @@ SIGNAL_TEMPLATES = (*SIGNAL_TEMPLATES, DOCUMENT_TEMPLATE)
 
 # Graph and entity templates (statement formats filled per item).
 IDENTIFIER_REUSE_ID = "identifier_reuse"
-IDENTIFIER_REUSE_STATEMENT = "{type} {label} also appears in {n} other case(s)"
+IDENTIFIER_REUSE_STATEMENT = "{type} {label} also appears in {cases}"
 # An identifier an investigator put on the workspace watchlist, found again in this case.
 WATCHLIST_CLAIM_ID = "watchlist_match"
 WATCHLIST_CLAIM_STATEMENT = "{type} {label} is on the watchlist as {status}"

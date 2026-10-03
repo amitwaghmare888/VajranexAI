@@ -18,6 +18,7 @@ from app.core.schemas import (
     SignalFamily,
     StageAssessment,
 )
+from app.core.text import plural
 from app.corroboration.engine import (
     BrandMention,
     LookalikeFact,
@@ -97,7 +98,10 @@ def agents_node(
             state.limitations.append(RULES_DECISION_LIMITATION)
         signals = sum(len(f.signals) for f in state.findings)
         entities = sum(len(f.entities) for f in state.findings)
-        return f"{len(state.findings)} finding(s): {signals} signals, {entities} entities"
+        return (
+            f"{plural(len(state.findings), 'finding')}: {plural(signals, 'signal')}, "
+            f"{plural(entities, 'entity', 'entities')}"
+        )
 
     return run
 

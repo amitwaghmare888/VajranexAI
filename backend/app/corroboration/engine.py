@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 from app.core.normalize import defang, organization_key, organization_name
 from app.core.schemas import ClaimStatus, Severity, Signal, SignalFamily, StageId
+from app.core.text import plural
 from app.corroboration.templates import (
     IDENTIFIER_REUSE_ID,
     IDENTIFIER_REUSE_STATEMENT,
@@ -232,7 +233,10 @@ def claims_from_reuse(facts: Sequence[ReuseFact]) -> list[ClaimDraft]:
             ClaimDraft(
                 template_id=IDENTIFIER_REUSE_ID,
                 statement=IDENTIFIER_REUSE_STATEMENT.format(
-                    type=fact.type, label=fact.label, n=fact.other_cases
+                    type=fact.type,
+                    # Links written as everywhere else in claims: defanged.
+                    label=defang(fact.label) if fact.type in ("URL", "Domain") else fact.label,
+                    cases=plural(fact.other_cases, "other case"),
                 ),
                 status=status_for(1, confidence),
                 severity="MEDIUM",

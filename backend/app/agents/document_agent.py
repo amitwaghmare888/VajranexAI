@@ -18,6 +18,7 @@ from app.agents.base import AgentContext
 from app.agents.text_agent import TextAgent
 from app.core.normalize import canonical_url, registered_domain
 from app.core.schemas import AgentFinding, Entity, EvidenceItem, Relation, Signal
+from app.core.text import plural
 from app.tools import pdf_meta
 
 EXTRACT_VERSION = "1"
@@ -61,8 +62,9 @@ class DocumentAgent:
             relations=relations,
             signals=signals,
             stage_hints=[],
-            summary=f"{result['pages']} page(s), {len(signals)} metadata anomalies, "
-            f"{len(result['links'])} embedded link(s)",
+            summary=f"{plural(result['pages'], 'page')}, "
+            f"{plural(len(signals), 'metadata anomaly', 'metadata anomalies')}, "
+            f"{plural(len(result['links']), 'embedded link')}",
         )
         if not text:
             return finding

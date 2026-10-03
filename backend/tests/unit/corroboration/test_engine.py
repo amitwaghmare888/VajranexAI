@@ -126,10 +126,18 @@ def test_identifier_reuse_claims() -> None:
         [ReuseFact("Phone", "+91 98765 43210", 1, "a1"), ReuseFact("Account", "x@okaxis", 3, "a2")]
     )
 
-    assert one.statement == "Phone +91 98765 43210 also appears in 1 other case(s)"
+    assert one.statement == "Phone +91 98765 43210 also appears in 1 other case"
     assert (one.confidence, one.status) == (0.6, "INFERRED")
     assert (three.confidence, three.status) == (0.8, "INFERRED")
     assert three.supports[0].family == "kg_cross_case"
+    assert three.statement == "Account x@okaxis also appears in 3 other cases"
+
+
+def test_reuse_claims_defang_links_like_every_other_claim() -> None:
+    """QA-28: the URL claim said hxxp://...[.]in but the domain reuse claim was raw."""
+    [domain] = claims_from_reuse([ReuseFact("Domain", "technova-careers.in", 2, "a1")])
+
+    assert domain.statement == "Domain technova-careers[.]in also appears in 2 other cases"
 
 
 def test_organisation_claims_are_context_and_merged_by_name() -> None:

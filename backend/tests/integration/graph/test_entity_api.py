@@ -39,7 +39,7 @@ def test_a_phone_profile_lists_cases_claims_and_evidence_excerpts(
         ws,
         second,
         [
-            ("Phone +91 98765 43210 also appears in 1 other case(s)", other_evidence),
+            ("Phone +91 98765 43210 also appears in 1 other case", other_evidence),
             ("Message requests a payment or fee", mention),
             ("Domain technova-careers.in is new", other_evidence),
         ],
@@ -57,7 +57,7 @@ def test_a_phone_profile_lists_cases_claims_and_evidence_excerpts(
     # One rests on the phone's extraction artifact, one names it; the domain claim does neither.
     assert sorted(c["statement"] for c in body["claims"]) == [
         "Message requests a payment or fee",
-        "Phone +91 98765 43210 also appears in 1 other case(s)",
+        "Phone +91 98765 43210 also appears in 1 other case",
     ]
     assert len(body["evidence"]) == 2
     excerpt = body["evidence"][0]["excerpt"]

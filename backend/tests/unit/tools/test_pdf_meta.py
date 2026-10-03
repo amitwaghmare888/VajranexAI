@@ -41,7 +41,7 @@ def test_late_edits_future_dates_and_stripped_metadata() -> None:
     stripped = anomalies({}, NOW)
 
     assert [(a.name, a.detail) for a in edited] == [
-        ("edited_after_creation", "The document was modified 10 day(s) after it was created.")
+        ("edited_after_creation", "The document was modified 10 days after it was created.")
     ]
     assert [a.name for a in future] == ["future_creation_date"]
     assert [(a.name, a.confidence) for a in stripped] == [("metadata_removed", 0.35)]

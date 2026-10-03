@@ -27,10 +27,14 @@ export const readyBody = {
   status: 'ready',
   checks: {
     database: { status: 'ok' },
-    llm_gateway: { status: 'disabled', detail: 'offline mode (LLM_ENABLED=false)', optional: true },
-    decision_model: {
+    llm_gateway: {
       status: 'disabled',
-      detail: 'rules backend (no model configured)',
+      detail: 'Off: LLM_ENABLED is false (offline mode)',
+      optional: true,
+    },
+    decision_model: {
+      status: 'ok',
+      detail: 'Keyword rules; no model to load',
       optional: true,
     },
   },

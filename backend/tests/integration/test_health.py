@@ -43,12 +43,12 @@ def test_ready_reports_database_ok_and_offline_optional_checks(
             "database": {"status": "ok"},
             "llm_gateway": {
                 "status": "disabled",
-                "detail": "offline mode (LLM_ENABLED=false)",
+                "detail": "Off: LLM_ENABLED is false (offline mode)",
                 "optional": True,
             },
             "decision_model": {
-                "status": "disabled",
-                "detail": "rules backend (no model configured)",
+                "status": "ok",
+                "detail": "Keyword rules; no model to load",
                 "optional": True,
             },
         },
@@ -57,7 +57,7 @@ def test_ready_reports_database_ok_and_offline_optional_checks(
 
 class _DownGateway:
     async def check(self) -> ProbeResult:
-        return ProbeResult("unavailable", "gateway unreachable (ConnectError)")
+        return ProbeResult("unavailable", "Gateway unreachable (ConnectError)")
 
 
 class _OkDatabase:
@@ -131,7 +131,7 @@ def test_ready_says_how_to_fix_a_database_that_is_not_migrated(client: TestClien
     assert response.status_code == 503
     assert response.json()["checks"]["database"] == {
         "status": "fail",
-        "detail": "database not migrated: run just migrate",
+        "detail": "Database not migrated: run just migrate",
     }
 
 

@@ -32,9 +32,7 @@ describe('SystemHealthPanel', () => {
     expect(row('Provenance database').getByText('Operational')).toBeInTheDocument()
     expect(row('LLM gateway (OmniRoute)').getByText('Off')).toBeInTheDocument()
     expect(row('LLM gateway (OmniRoute)').getByText('Optional')).toBeInTheDocument()
-    expect(
-      row('Decision model').getByText('rules backend (no model configured)'),
-    ).toBeInTheDocument()
+    expect(row('Decision model').getByText('Keyword rules; no model to load')).toBeInTheDocument()
   })
 
   it('shows unavailable and loaded dependencies with their detail', async () => {
@@ -44,7 +42,7 @@ describe('SystemHealthPanel', () => {
           status: 'ready',
           checks: {
             database: { status: 'ok' },
-            llm_gateway: { status: 'unavailable', detail: 'gateway timed out', optional: true },
+            llm_gateway: { status: 'unavailable', detail: 'Gateway timed out', optional: true },
             decision_model: {
               status: 'ok',
               detail: 'laya-multilingual @ e4e9ddf',
@@ -59,7 +57,7 @@ describe('SystemHealthPanel', () => {
     const gateway = await screen.findByText('LLM gateway (OmniRoute)')
     expect(gateway).toBeInTheDocument()
     expect(row('LLM gateway (OmniRoute)').getByText('Unavailable')).toBeInTheDocument()
-    expect(row('LLM gateway (OmniRoute)').getByText('gateway timed out')).toBeInTheDocument()
+    expect(row('LLM gateway (OmniRoute)').getByText('Gateway timed out')).toBeInTheDocument()
     expect(row('Decision model').getByText('Operational')).toBeInTheDocument()
     expect(row('Decision model').getByText('laya-multilingual @ e4e9ddf')).toBeInTheDocument()
   })

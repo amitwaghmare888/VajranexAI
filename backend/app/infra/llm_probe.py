@@ -50,7 +50,7 @@ class LlmGatewayProbe:
     async def check(self) -> ProbeResult:
         """Return the gateway status, probing at most once per `PROBE_CACHE_SECONDS`."""
         if not self._config.enabled:
-            return ProbeResult("disabled", "offline mode (LLM_ENABLED=false)")
+            return ProbeResult("disabled", "Off: LLM_ENABLED is false (offline mode)")
         async with self._lock:
             now = self._monotonic()
             if self._cached is not None and now - self._cached[0] < PROBE_CACHE_SECONDS:
@@ -74,11 +74,11 @@ class LlmGatewayProbe:
             ) as client:
                 response = await client.get("/models")
         except httpx2.TimeoutException:
-            return ProbeResult("unavailable", "gateway timed out")
+            return ProbeResult("unavailable", "Gateway timed out")
         except httpx2.HTTPError as exc:
-            return ProbeResult("unavailable", f"gateway unreachable ({type(exc).__name__})")
+            return ProbeResult("unavailable", f"Gateway unreachable ({type(exc).__name__})")
         if response.status_code in (401, 403):
-            return ProbeResult("unavailable", "gateway rejected the API key")
+            return ProbeResult("unavailable", "Gateway rejected the API key")
         if response.status_code != 200:
-            return ProbeResult("unavailable", f"gateway answered HTTP {response.status_code}")
-        return ProbeResult("ok", "gateway reachable")
+            return ProbeResult("unavailable", f"Gateway answered HTTP {response.status_code}")
+        return ProbeResult("ok", "Gateway reachable")

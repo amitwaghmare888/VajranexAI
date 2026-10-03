@@ -9,7 +9,7 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 ALEMBIC_DIR = Path(__file__).resolve().parents[2] / "alembic"
-NOT_MIGRATED = "database not migrated: run just migrate"
+NOT_MIGRATED = "Database not migrated: run just migrate"
 
 
 def head_revisions() -> frozenset[str]:

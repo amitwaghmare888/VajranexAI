@@ -13,6 +13,7 @@ import { apiOrigin } from '@/shared/api/client'
 import { formatBytes } from '@/shared/lib/format-bytes'
 import { defang } from '@/shared/lib/defang'
 import { MonoText } from '@/shared/ui/mono-text'
+import { plural } from '@/shared/lib/plural'
 
 import type { EvidenceItem } from '../types'
 import { SimulatedBadge } from './simulated-badge'
@@ -92,7 +93,7 @@ function detail(item: EvidenceItem, children: EvidenceItem[]): string {
   }
   const probe = meta.probe as Record<string, unknown> | undefined
   if (probe && 'error' in probe) parts.push('could not be parsed')
-  if (typeof probe?.pages === 'number') parts.push(`${String(probe.pages)} page(s)`)
+  if (typeof probe?.pages === 'number') parts.push(plural(probe.pages, 'page'))
   const when = item.occurred_at ?? item.created_at
   parts.push(`${item.occurred_at ? 'dated' : 'added'} ${DATE.format(new Date(when))}`)
   return parts.filter(Boolean).join(' · ')

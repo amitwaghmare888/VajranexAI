@@ -182,7 +182,7 @@ describe('Live pipeline', () => {
     act(() => {
       source.emit(1, 'run', 'started', 'Investigation started')
       source.emit(2, 'ingest', 'started', 'Verifying evidence hashes')
-      source.emit(3, 'ingest', 'succeeded', 'Verified 1 evidence item(s)', 15)
+      source.emit(3, 'ingest', 'succeeded', 'Verified 1 evidence item against their SHA-256', 15)
       source.emit(4, 'agents', 'started', 'Analysing evidence')
       source.emit(5, 'agents', 'progress', 'Scanning text', { done: 0, total: 1 })
     })
@@ -396,6 +396,6 @@ describe('Live pipeline', () => {
     expect(router.state.location.pathname).toBe(`/cases/${CASE.id}`)
     expect(screen.queryByLabelText('Loading case')).not.toBeInTheDocument()
     expect(screen.getByText('Queued, waiting for a free worker')).toBeInTheDocument()
-    expect(screen.getByText('1 evidence item(s)', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('1 evidence item', { exact: false })).toBeInTheDocument()
   })
 })

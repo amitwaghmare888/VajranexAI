@@ -1,5 +1,6 @@
 import { STAGES } from '@/shared/config/fraud'
 import { cn } from '@/shared/lib/utils'
+import { plural } from '@/shared/lib/plural'
 
 /** Compact S1 to S8 track: segments with member cases are filled, the dominant stage is
  * highlighted and named below. Counts are in the tooltip and screen-reader text. */
@@ -20,7 +21,7 @@ export function StageStrip({
           return (
             <li
               key={stage.id}
-              title={`${stage.label}: ${String(count)} case(s)`}
+              title={`${stage.label}: ${plural(count, 'case')}`}
               className="min-w-0"
             >
               <span
@@ -39,7 +40,8 @@ export function StageStrip({
                 )}
               />
               <span className="sr-only">
-                {stage.label}: {count} case(s){main ? ', most common' : ''}
+                {stage.label}: {plural(count, 'case')}
+                {main ? ', most common' : ''}
               </span>
             </li>
           )

@@ -268,10 +268,12 @@ describe('Case workspace', () => {
     expect(source.url).toContain('/api/v1/investigations/run-1/events')
     source.emit(1, 'run', 'started', 'Investigation started')
     source.emit(2, 'ingest', 'started', 'Verifying')
-    source.emit(3, 'ingest', 'succeeded', 'Verified 1 evidence item(s)')
+    source.emit(3, 'ingest', 'succeeded', 'Verified 1 evidence item against their SHA-256')
     source.emit(4, 'run', 'succeeded', 'Investigation complete')
 
-    expect(await screen.findByText('Verified 1 evidence item(s)')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Verified 1 evidence item against their SHA-256'),
+    ).toBeInTheDocument()
     expect(screen.getByText('Investigation complete')).toBeInTheDocument()
     expect(source.closed).toBe(true)
   })

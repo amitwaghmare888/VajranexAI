@@ -10,6 +10,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { filterGraph, toForceData, typesIn } from '../lib/graph-model'
 import { useGraphPalette } from '../lib/palette'
 import { useElementSize } from '../lib/use-element-size'
+import { type Pins, usePins } from '../lib/use-pins'
 import type { Graph } from '../types'
 import type { GraphHandle } from './force-graph-view'
 import { GraphControls, GraphLegend } from './graph-controls'
@@ -42,6 +43,8 @@ export interface GraphExplorerProps {
   depth?: GraphToolbarProps['depth']
   /** What to show when the graph has no nodes (message and action). */
   empty: { title: string; description: string; action?: ReactNode }
+  /** The pinned nodes, when the caller shares them with an inspector; otherwise kept here. */
+  pins?: Pins
   className?: string
 }
 
@@ -65,6 +68,8 @@ export function GraphExplorer(props: GraphExplorerProps) {
   const size = useElementSize(container)
   const palette = useGraphPalette()
   const reducedMotion = useReducedMotion()
+  const ownPins = usePins()
+  const pins = props.pins ?? ownPins
   const data = useMemo(() => (graph ? toForceData(graph) : { nodes: [], links: [] }), [graph])
   const shown = useMemo(
     () =>
@@ -151,6 +156,7 @@ export function GraphExplorer(props: GraphExplorerProps) {
                 physics={tools.physics}
                 reducedMotion={reducedMotion}
                 watchlisted={watchlisted}
+                pins={pins}
                 graphRef={graphRef}
                 container={container}
                 onViewChange={bump}
@@ -188,7 +194,7 @@ export function GraphExplorer(props: GraphExplorerProps) {
               compact ? 'max-w-[calc(100%-4.5rem)]' : 'max-w-[calc(100%-15rem)]',
             )}
           >
-            <GraphLegend types={types} palette={palette} />
+            <GraphLegend types={types} palette={palette} pinned={pins.pinned.size > 0} />
           </div>
           <div className="absolute right-3 bottom-3">
             <GraphControls

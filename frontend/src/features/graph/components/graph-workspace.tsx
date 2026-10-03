@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { useCaseGraph, useWorkspaceGraph } from '../api'
+import { usePins } from '../lib/use-pins'
 import { GraphExplorer } from './graph-explorer'
 import { GraphInspector } from './graph-inspector'
 import type { GraphScope } from './graph-toolbar'
@@ -17,6 +18,7 @@ export function CaseGraph({ caseId }: { caseId: string }) {
   const [scope, setScope] = useState<GraphScope>('local')
   const [depth, setDepth] = useState(DEFAULT_DEPTH)
   const [selected, setSelected] = useState<string | null>(null)
+  const pins = usePins()
   const local = useCaseGraph(caseId, depth, scope === 'local')
   const global = useWorkspaceGraph(scope === 'global')
   const query = scope === 'local' ? local : global
@@ -29,13 +31,14 @@ export function CaseGraph({ caseId }: { caseId: string }) {
         onRetry={() => void query.refetch()}
         selected={selected}
         onSelect={setSelected}
+        pins={pins}
         focusCaseId={caseId}
         scope={{ value: scope, onChange: setScope }}
         depth={{ value: depth, max: 3, onChange: setDepth, hint: 'case hops' }}
         empty={EMPTY}
       />
       <div className="h-[600px]">
-        <GraphInspector graph={query.data} selected={selected} onSelect={setSelected} />
+        <GraphInspector graph={query.data} selected={selected} onSelect={setSelected} pins={pins} />
       </div>
     </div>
   )
@@ -44,6 +47,7 @@ export function CaseGraph({ caseId }: { caseId: string }) {
 /** The workspace's global graph (every case, identifier and link) with the inspector. */
 export function WorkspaceGraph() {
   const [selected, setSelected] = useState<string | null>(null)
+  const pins = usePins()
   const query = useWorkspaceGraph()
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -54,6 +58,7 @@ export function WorkspaceGraph() {
         onRetry={() => void query.refetch()}
         selected={selected}
         onSelect={setSelected}
+        pins={pins}
         empty={{
           title: 'The workspace graph is empty',
           description: 'Investigated cases add their evidence, identifiers and links here.',
@@ -61,7 +66,7 @@ export function WorkspaceGraph() {
         className="h-[calc(100vh-11rem)] min-h-[520px]"
       />
       <div className="h-[calc(100vh-11rem)] min-h-[520px]">
-        <GraphInspector graph={query.data} selected={selected} onSelect={setSelected} />
+        <GraphInspector graph={query.data} selected={selected} onSelect={setSelected} pins={pins} />
       </div>
     </div>
   )

@@ -17,7 +17,9 @@ import { useEntityProfile } from '../api'
 import { entityPath } from '@/shared/lib/entity-path'
 import { endKey } from '../lib/graph-model'
 import { typeLabel, useGraphPalette } from '../lib/palette'
+import type { Pins } from '../lib/use-pins'
 import type { Graph, GraphNode } from '../types'
+import { PinButton } from './pin-button'
 
 const STRUCTURAL = new Set(['Case', 'Evidence'])
 const MAX_CASES = 5
@@ -26,14 +28,16 @@ interface InspectorProps {
   graph: Graph | undefined
   selected: string | null
   onSelect: (key: string) => void
+  /** The canvas's pinned nodes: adds the Pin / Unpin action. */
+  pins?: Pins
 }
 
 /**
  * Inspector for the selected node (360 px, right of the canvas): type and risk, the full value
  * with copy, the cases it appears in, connected entities, supporting evidence excerpts with the
- * evidence SHA-256, and the actions Open entity profile and Add to watchlist.
+ * evidence SHA-256, and the actions Pin, Open entity profile and Add to watchlist.
  */
-export function GraphInspector({ graph, selected, onSelect }: InspectorProps) {
+export function GraphInspector({ graph, selected, onSelect, pins }: InspectorProps) {
   const node = graph?.nodes.find((n) => n.key === selected)
   if (!graph || !node) {
     return (
@@ -52,7 +56,7 @@ export function GraphInspector({ graph, selected, onSelect }: InspectorProps) {
       aria-label="Node details"
       className="flex h-full flex-col gap-5 overflow-y-auto rounded-xl border bg-card p-5"
     >
-      <NodeHeader node={node} />
+      <NodeHeader node={node} pins={pins} />
       {STRUCTURAL.has(node.type) ? (
         <CaseLink node={node} graph={graph} />
       ) : (
@@ -74,7 +78,7 @@ export function GraphInspector({ graph, selected, onSelect }: InspectorProps) {
   )
 }
 
-function NodeHeader({ node }: { node: GraphNode }) {
+function NodeHeader({ node, pins }: { node: GraphNode; pins?: Pins }) {
   const palette = useGraphPalette()
   return (
     <div className="space-y-3">
@@ -97,6 +101,7 @@ function NodeHeader({ node }: { node: GraphNode }) {
             {v.source} · {v.verdict}
           </span>
         ))}
+        {pins && <PinButton nodeKey={node.key} pins={pins} />}
       </div>
       <div className="flex items-start gap-2">
         <MonoText className="min-w-0 text-lg leading-snug break-all text-foreground">

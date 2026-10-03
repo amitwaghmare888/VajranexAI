@@ -19,6 +19,8 @@ export interface DrawState {
   sparse: boolean
   /** Keys on the watchlist (accent ring). */
   watchlisted: ReadonlySet<string>
+  /** Keys the user pinned (pin marker). */
+  pinned: ReadonlySet<string>
 }
 
 /** `#rrggbb` with an alpha, for canvas strokes; other colour forms are returned as they are. */
@@ -87,6 +89,10 @@ export function drawNode(
       ring(ctx, node, node.radius + 1.5 * px, palette.critical, 1.5 * px)
   }
   if (node.id === state.selected) ring(ctx, node, node.radius + 7 * px, palette.accent, 2 * px)
+  if (state.pinned.has(node.id)) {
+    const offset = (node.radius + 10 * px) * Math.SQRT1_2 // outside the rings, top right
+    drawPin(ctx, x + offset, y - offset, px, palette)
+  }
   const alpha = focused ? 1 : state.showLabels ? labelAlpha(scale, state.dense, state.sparse) : 0
   if (alpha > 0) {
     ctx.globalAlpha = (dim ? DIMMED : 1) * alpha
@@ -96,6 +102,29 @@ export function drawNode(
     ctx.fillText(node.label, x + node.radius + 4 * px, y)
   }
   ctx.globalAlpha = 1
+}
+
+/** A small push pin (head and needle pointing at the node): the user pinned it there. */
+function drawPin(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  px: number,
+  palette: GraphPalette,
+) {
+  ctx.beginPath()
+  ctx.moveTo(x, y)
+  ctx.lineTo(x - 4 * px, y + 4 * px)
+  ctx.strokeStyle = palette.label
+  ctx.lineWidth = 1.5 * px
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.arc(x, y, 3.5 * px, 0, 2 * Math.PI)
+  ctx.fillStyle = palette.accent
+  ctx.fill()
+  ctx.strokeStyle = palette.surface
+  ctx.lineWidth = px
+  ctx.stroke()
 }
 
 /** Link colour: accent for the focused node's links, faint otherwise, fainter when dimmed. */

@@ -155,19 +155,32 @@ export function searchNodes<T extends GraphNode>(
 }
 
 /**
- * Pin every node where it is (`frozen`), or release them, leaving the nodes the user pinned by
- * dragging alone. Mutates the layout nodes, as force-graph expects.
+ * Fix the user's pinned nodes (and every node while the layout is `frozen`, physics off) where
+ * they are, and release the rest into the simulation. Mutates the layout nodes, as force-graph
+ * expects. Returns whether any node was released (the simulation then needs a reheat).
  */
-export function freezeLayout(
+export function applyPins(
   nodes: ForceNode[],
+  pinned: ReadonlySet<string>,
   frozen: boolean,
-  pinnedByUser: ReadonlySet<string>,
-) {
+): boolean {
+  let released = false
   for (const node of nodes) {
-    if (pinnedByUser.has(node.id)) continue
-    node.fx = frozen ? node.x : undefined
-    node.fy = frozen ? node.y : undefined
+    const fixed = frozen || pinned.has(node.id)
+    released ||= !fixed && node.fx !== undefined
+    node.fx = fixed ? (node.fx ?? node.x) : undefined
+    node.fy = fixed ? (node.fy ?? node.y) : undefined
   }
+  return released
+}
+
+/**
+ * A dragged node is dropped: it stays where it was dropped when `keep` (Shift+drag, already
+ * pinned, or physics off), otherwise it rejoins the simulation.
+ */
+export function dropNode(node: ForceNode, keep: boolean): void {
+  node.fx = keep ? node.x : undefined
+  node.fy = keep ? node.y : undefined
 }
 
 /** Node types present in the graph, in a stable display order. */

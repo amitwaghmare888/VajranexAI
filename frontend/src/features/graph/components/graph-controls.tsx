@@ -1,4 +1,4 @@
-import { Maximize, Minus, Plus } from 'lucide-react'
+import { Maximize, Minus, Pin, Plus } from 'lucide-react'
 import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
 
 import { Button } from '@/shared/ui/button'
@@ -178,13 +178,15 @@ function MiniMap({
   )
 }
 
-/** Entity colours and ring meanings (bottom left of the canvas). */
+/** Entity colours, ring meanings and, once a node is pinned, the pin (bottom left). */
 export function GraphLegend({
   types,
   palette,
+  pinned = false,
 }: {
   types: readonly string[]
   palette: GraphPalette
+  pinned?: boolean
 }) {
   return (
     <div className="flex max-w-md flex-wrap gap-x-3 gap-y-1 rounded-lg border material-popover px-3 py-2 text-xs text-muted-foreground">
@@ -213,6 +215,12 @@ export function GraphLegend({
         <span aria-hidden className="size-2.5 rounded-full border-2 border-primary" />
         On watchlist
       </span>
+      {pinned && (
+        <span className="flex items-center gap-1.5">
+          <Pin aria-hidden className="size-3 text-primary" />
+          Pinned
+        </span>
+      )}
     </div>
   )
 }

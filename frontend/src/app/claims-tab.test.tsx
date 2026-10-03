@@ -229,6 +229,22 @@ describe('Claims tab', () => {
     expect(await post?.json()).toEqual({ verdict: 'confirmed' })
   })
 
+  it('shows the recorded verdict in the claim list (QA-24)', async () => {
+    const feedback = {
+      verdict: 'rejected' as const,
+      user_name: 'Asha Rao',
+      created_at: '2026-09-28T09:00Z',
+    }
+    renderClaims({
+      claims: () => Response.json([CLAIMS[0], claim({ ...CLAIMS[1], feedback })]),
+    })
+
+    const inferred = within(await screen.findByRole('list', { name: 'inferred claims' }))
+    expect(inferred.getByText('Rejected')).toBeInTheDocument()
+    const confirmed = within(screen.getByRole('list', { name: 'confirmed claims' }))
+    expect(confirmed.queryByText('Rejected')).not.toBeInTheDocument()
+  })
+
   it('selects another claim and hides feedback buttons from viewers', async () => {
     renderClaims({ role: 'viewer' })
     const user = userEvent.setup()

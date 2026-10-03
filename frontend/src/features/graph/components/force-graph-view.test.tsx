@@ -1,13 +1,14 @@
 import { act, fireEvent, render } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { PHYSICS } from '../lib/forces'
-import { toForceData } from '../lib/graph-model'
+import { type ForceNode, toForceData } from '../lib/graph-model'
 import type { GraphPalette } from '../lib/palette'
 import type { Graph } from '../types'
 import ForceGraphView, { type GraphHandle } from './force-graph-view'
 
 // The canvas needs a real browser: the stub records the props force-graph would receive.
+// Screen and graph coordinates are the same (zoom 1, no pan).
 const stub = vi.hoisted(() => {
   const props: Record<string, unknown> = {}
   return {
@@ -20,6 +21,7 @@ const stub = vi.hoisted(() => {
       pauseAnimation: vi.fn(),
       resumeAnimation: vi.fn(),
       graph2ScreenCoords: vi.fn((x: number, y: number) => ({ x, y })),
+      screen2GraphCoords: vi.fn((x: number, y: number) => ({ x, y })),
     },
   }
 })
@@ -29,16 +31,14 @@ vi.mock('react-force-graph-2d', async () => {
     default: forwardRef(function ForceGraphStub(props: Record<string, unknown>, ref) {
       stub.props = props
       useImperativeHandle(ref, () => stub.handle)
-      return null
+      return <canvas data-testid="canvas" />
     }),
   }
 })
 
-function call(name: string, ...args: unknown[]) {
-  act(() => {
-    ;(stub.props[name] as (...a: unknown[]) => void)(...args)
-  })
-}
+beforeAll(() => {
+  Element.prototype.setPointerCapture = vi.fn() // not in jsdom
+})
 
 const GRAPH: Graph = {
   nodes: ['Evidence:e1', 'Phone:p1', 'Domain:d1'].map((key) => ({
@@ -68,6 +68,8 @@ const GRAPH: Graph = {
 
 function setup(overrides: { reducedMotion?: boolean } = {}) {
   const data = toForceData(GRAPH)
+  // Far apart, so each node's 12 px reach is its own.
+  data.nodes.forEach((node, i) => Object.assign(node, { x: 100 + 200 * i, y: 100 }))
   const props = {
     data,
     width: 800,
@@ -86,8 +88,35 @@ function setup(overrides: { reducedMotion?: boolean } = {}) {
   }
   const view = render(<ForceGraphView {...props} />)
   const phone = data.nodes.find((n) => n.type === 'Phone')
-  if (!phone) throw new Error('fixture')
-  return { props, view, phone }
+  const surface = view.getByTestId('canvas').parentElement // the element with the handlers
+  if (!phone || !surface) throw new Error('fixture')
+  return { props, view, phone, surface }
+}
+
+function call(name: string, ...args: unknown[]) {
+  act(() => {
+    ;(stub.props[name] as (...a: unknown[]) => void)(...args)
+  })
+}
+
+interface At {
+  x: number
+  y: number
+}
+const point = (at: At, extra: object = {}) => ({
+  clientX: at.x,
+  clientY: at.y,
+  button: 0,
+  pointerId: 1,
+  ...extra,
+})
+const centre = (node: ForceNode): At => ({ x: node.x ?? 0, y: node.y ?? 0 })
+
+/** Press at `from`, move through `to` and release there (Shift held on release when asked). */
+function press(surface: HTMLElement, from: At, to: At = from, shift = false) {
+  fireEvent.pointerDown(surface, point(from))
+  if (to !== from) fireEvent.pointerMove(surface, point(to))
+  fireEvent.pointerUp(surface, point(to, { shiftKey: shift }))
 }
 
 describe('ForceGraphView', () => {
@@ -95,10 +124,11 @@ describe('ForceGraphView', () => {
     const { props, view } = setup()
     expect(stub.props).toMatchObject({
       d3VelocityDecay: PHYSICS.velocityDecay,
-      d3AlphaDecay: PHYSICS.alphaDecay,
-      cooldownTime: PHYSICS.cooldownMs,
+      cooldownTime: PHYSICS.stopDelayMs,
       cooldownTicks: Infinity,
-      warmupTicks: 0,
+      warmupTicks: PHYSICS.warmupTicks,
+      enablePointerInteraction: false, // its hit canvas lags up to 800 ms
+      enableNodeDrag: false,
     })
     expect(stub.handle.d3Force).toHaveBeenCalledWith('center', null)
     const accessors = ['nodeCanvasObject', 'linkColor', 'linkWidth', 'linkCanvasObject']
@@ -108,22 +138,55 @@ describe('ForceGraphView', () => {
     expect(accessors.map((name) => stub.props[name])).toEqual(before)
   })
 
-  it('releases a dropped node into the simulation', () => {
-    const { props, phone } = setup()
-    phone.fx = 12 // force-graph fixes a node while it is dragged
-    phone.fy = 34
-    call('onNodeDragEnd', phone, { x: 0, y: 0 })
+  it('selects a node on click, even when the pointer moved a little', () => {
+    const { props, phone, surface } = setup()
+    press(surface, centre(phone), { x: (phone.x ?? 0) + 3, y: (phone.y ?? 0) + 1 })
+    expect(props.onSelect).toHaveBeenCalledWith('Phone:p1')
+  })
+
+  it('reaches small nodes 12 px from their centre and clears the selection elsewhere', () => {
+    const { props, phone, surface } = setup()
+    press(surface, { x: (phone.x ?? 0) + 11, y: phone.y ?? 0 })
+    expect(props.onSelect).toHaveBeenLastCalledWith('Phone:p1')
+    press(surface, { x: (phone.x ?? 0) + 60, y: phone.y ?? 0 })
+    expect(props.onSelect).toHaveBeenLastCalledWith(null)
+  })
+
+  it('shows a pointer over a node and keeps a press on a node from panning', () => {
+    const { phone, surface } = setup()
+    fireEvent.pointerMove(surface, point(centre(phone)))
+    expect(surface.style.cursor).toBe('pointer')
+    fireEvent.pointerDown(surface, point(centre(phone)))
+    expect((stub.props.enablePanInteraction as () => boolean)()).toBe(false)
+    fireEvent.pointerUp(surface, point(centre(phone)))
+    expect((stub.props.enablePanInteraction as () => boolean)()).toBe(true)
+  })
+
+  it('drags a node, reheats the layout and releases the node on drop', () => {
+    const { props, phone, surface } = setup()
+    stub.handle.d3ReheatSimulation.mockClear()
+    fireEvent.pointerDown(surface, point(centre(phone)))
+    fireEvent.pointerMove(surface, point({ x: 450, y: 180 }))
+    expect([phone.fx, phone.fy]).toEqual([450, 180])
+    expect(stub.handle.d3ReheatSimulation).toHaveBeenCalled()
+    fireEvent.pointerUp(surface, point({ x: 450, y: 180 }))
     expect([phone.fx, phone.fy]).toEqual([undefined, undefined])
+    expect(props.onSelect).not.toHaveBeenCalled() // a drag is not a click
     expect(props.pins.setPin).not.toHaveBeenCalled()
   })
 
   it('pins a node dropped with Shift held', () => {
-    const { props, phone } = setup()
-    fireEvent.keyDown(window, { key: 'Shift', shiftKey: true })
-    call('onNodeDragEnd', phone, { x: 0, y: 0 })
-    fireEvent.keyUp(window, { key: 'Shift', shiftKey: false })
+    const { props, phone, surface } = setup()
+    press(surface, centre(phone), { x: 330, y: 160 }, true)
     expect(props.pins.setPin).toHaveBeenCalledWith('Phone:p1', true)
-    expect([phone.fx, phone.fy]).toEqual([phone.x, phone.y])
+    expect([phone.fx, phone.fy]).toEqual([330, 160])
+  })
+
+  it('unpins on double-click', () => {
+    const { props, phone, surface } = setup()
+    press(surface, centre(phone))
+    press(surface, centre(phone))
+    expect(props.pins.setPin).toHaveBeenCalledWith('Phone:p1', false)
   })
 
   it('keeps pinned nodes fixed and releases them when unpinned', () => {
@@ -139,24 +202,47 @@ describe('ForceGraphView', () => {
     expect(stub.handle.d3ReheatSimulation).toHaveBeenCalled()
   })
 
-  it('selects on click and unpins on double-click', () => {
-    const { props, phone } = setup()
-    call('onNodeClick', phone)
-    expect(props.onSelect).toHaveBeenCalledWith('Phone:p1')
-    call('onNodeClick', phone)
-    expect(props.pins.setPin).toHaveBeenCalledWith('Phone:p1', false)
+  it('restarts the engine when it stops before the layout is at rest (a long frame)', () => {
+    const { view } = setup() // a new layout: energy 1
+    stub.handle.d3ReheatSimulation.mockClear()
+    call('onEngineStop')
+    expect(stub.handle.d3ReheatSimulation).toHaveBeenCalled()
+    view.unmount()
+
+    setup({ reducedMotion: true }) // the stop is the point: the layout was computed up front
+    stub.handle.d3ReheatSimulation.mockClear()
+    call('onEngineStop')
+    expect(stub.handle.d3ReheatSimulation).not.toHaveBeenCalled()
+  })
+
+  it('wakes the layout when the pointer comes over the canvas, but not under reduced motion', () => {
+    const { surface, view } = setup()
+    stub.handle.d3ReheatSimulation.mockClear()
+    fireEvent.pointerEnter(surface)
+    expect(stub.handle.d3ReheatSimulation).toHaveBeenCalled()
+    view.unmount()
+
+    const still = setup({ reducedMotion: true })
+    stub.handle.d3ReheatSimulation.mockClear()
+    fireEvent.pointerEnter(still.surface)
+    expect(stub.handle.d3ReheatSimulation).not.toHaveBeenCalled()
   })
 
   it('under reduced motion runs the simulation only while a node is dragged', () => {
-    const { phone } = setup({ reducedMotion: true })
+    const { phone, surface } = setup({ reducedMotion: true })
     expect(stub.props).toMatchObject({
       cooldownTicks: 0,
       warmupTicks: PHYSICS.reducedMotionWarmupTicks,
       d3VelocityDecay: PHYSICS.reducedMotionVelocityDecay,
     })
-    call('onNodeDrag', phone, { x: 5, y: 0 })
+    fireEvent.pointerDown(surface, point(centre(phone)))
+    act(() => {
+      fireEvent.pointerMove(surface, point({ x: 400, y: 100 }))
+    })
     expect(stub.props.cooldownTicks).toBe(Infinity)
-    call('onNodeDragEnd', phone, { x: 5, y: 0 })
+    act(() => {
+      fireEvent.pointerUp(surface, point({ x: 400, y: 100 }))
+    })
     expect(stub.props.cooldownTicks).toBe(0)
   })
 })

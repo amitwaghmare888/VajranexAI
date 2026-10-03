@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   configureForces,
+  createMotion,
   type ElasticLinkForce,
+  isMoving,
   elasticLink,
   linkDistance,
   linkShares,
@@ -48,7 +50,7 @@ describe('configureForces', () => {
         return graph
       },
     }
-    configureForces(graph)
+    configureForces(graph, createMotion())
     const hub = node('Evidence:e', 0)
 
     const charge = forces.get('charge') as ManyBodyForce<ForceNode>
@@ -75,8 +77,10 @@ describe('configureForces', () => {
         return force === undefined ? (forces.get(name) ?? { links: () => links }) : graph
       },
     }
-    configureForces(graph)
-    configureForces(graph, true)
+    const motion = createMotion()
+    configureForces(graph, motion)
+    configureForces(graph, motion, true)
+    expect(motion.decay).toBe(PHYSICS.denseAlphaDecay)
     expect(forces.get('collide')).toBeNull()
     expect((forces.get('charge') as ManyBodyForce<ForceNode>).theta()).toBe(PHYSICS.denseTheta)
     expect((forces.get('link') as ElasticLinkForce).links()).toBe(links)
@@ -115,5 +119,103 @@ describe('elastic links', () => {
     const d3 = (300 - rest) * 0.3 * (1 / 5) // strength 1 / min degree, bias 1 / (1 + 4) to the hub
     expect(hub.vx).toBeGreaterThan(d3)
     expect(dragged.vx).toBeLessThan(0) // pulled back toward the hub
+  })
+})
+
+/** A fake force-graph handle that records forces in the order d3 would run them. */
+function recorder() {
+  const forces = new Map<string, unknown>()
+  const graph = {
+    d3Force(name: string, force?: unknown) {
+      if (force === undefined) return forces.get(name)
+      forces.delete(name) // d3 drops a force set to null; a new one is added last
+      if (force !== null) forces.set(name, force)
+      return graph
+    },
+  }
+  return { forces, graph }
+}
+
+type Tick = (alpha: number) => void
+
+describe('motion', () => {
+  it('drives the forces with its own energy, not the simulation alpha', () => {
+    const { forces, graph } = recorder()
+    const motion = createMotion()
+    configureForces(graph, motion)
+    const nodes = [node('Evidence:e', 0), node('Phone:p', 30)]
+    const charge = forces.get('charge') as Tick & { initialize: (n: ForceNode[]) => void }
+    charge.initialize(nodes)
+    motion.energy = 0
+    charge(1) // force-graph reheats d3 to alpha 1; the energy decides
+    expect(nodes[0]?.vx).toBe(0)
+    motion.energy = 1
+    charge(1)
+    expect(nodes[0]?.vx).toBeLessThan(0) // pushed away from the phone
+  })
+
+  it('cools after every other force, toward the drag, ambient or rest target', () => {
+    const { forces, graph } = recorder()
+    const motion = createMotion()
+    configureForces(graph, motion)
+    expect([...forces.keys()].at(-1)).toBe('cooling')
+    const cool = forces.get('cooling') as Tick
+
+    cool(1)
+    expect(motion.energy).toBeCloseTo(1 - PHYSICS.alphaDecay)
+    motion.energy = 0
+    motion.dragging = true
+    cool(1)
+    expect(motion.energy).toBeCloseTo(PHYSICS.dragEnergy * PHYSICS.alphaDecay)
+    motion.dragging = false
+    motion.ambient = true
+    expect(isMoving(motion)).toBe(true)
+    motion.ambient = false
+    motion.energy = PHYSICS.restEnergy / 2
+    expect(isMoving(motion)).toBe(false)
+  })
+
+  it('wanders free nodes gently around their rest only while the layout is cool and pointed at', () => {
+    const { forces, graph } = recorder()
+    const motion = createMotion()
+    configureForces(graph, motion)
+    const nodes = [node('Evidence:e', 0), node('Phone:p', 30), node('Domain:d', 60)]
+    const rest = nodes.map((n) => ({ x: n.x ?? 0, y: n.y ?? 0 }))
+    const wander = forces.get('ambient') as Tick & { initialize: (n: ForceNode[]) => void }
+    const cool = forces.get('cooling') as Tick
+    wander.initialize(nodes)
+
+    /** Ticks with only the wander and cooling (d3's velocity decay and integration). */
+    const run = (ticks: number) => {
+      let fastest = 0
+      let farthest = 0
+      for (let t = 0; t < ticks; t++) {
+        wander(0)
+        cool(0)
+        for (const [i, n] of nodes.entries()) {
+          n.vx = (n.vx ?? 0) * (1 - PHYSICS.velocityDecay)
+          n.vy = (n.vy ?? 0) * (1 - PHYSICS.velocityDecay)
+          n.x = (n.x ?? 0) + n.vx
+          n.y = (n.y ?? 0) + n.vy
+          fastest = Math.max(fastest, Math.hypot(n.vx, n.vy))
+          const from = rest[i] ?? { x: 0, y: 0 }
+          farthest = Math.max(farthest, Math.hypot(n.x - from.x, n.y - from.y))
+        }
+      }
+      return { fastest, farthest }
+    }
+    motion.energy = PHYSICS.ambientEnergy
+    expect(run(100).fastest).toBe(0) // pointer away
+    motion.ambient = true
+    const { fastest, farthest } = run(3 * PHYSICS.ambientPeriodTicks)
+    expect(farthest).toBeGreaterThan(PHYSICS.ambientAmplitude / 2) // it does move
+    expect(farthest).toBeLessThanOrEqual(PHYSICS.ambientAmplitude + 0.5) // and stays near rest
+    expect(fastest).toBeLessThan(0.1) // graph units per tick: well under 1 px per frame
+
+    motion.dragging = true // a drag heats the layout: the wander lets go of the nodes
+    for (const n of nodes) Object.assign(n, { vx: 0, vy: 0 })
+    motion.energy = PHYSICS.dragEnergy
+    wander(0)
+    expect(nodes.every((n) => n.vx === 0 && n.vy === 0)).toBe(true)
   })
 })

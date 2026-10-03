@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle } from 'lucide-react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -81,8 +82,14 @@ export function WatchlistDialog({ open, onOpenChange, target, entry }: Watchlist
     },
   })
   const busy = add.isPending || update.isPending || remove.isPending
+  // Removing takes two clicks: the first asks for confirmation (QA-10).
+  const [confirmRemove, setConfirmRemove] = useState(false)
+  const changeOpen = (next: boolean) => {
+    setConfirmRemove(false)
+    onOpenChange(next)
+  }
   const close = () => {
-    onOpenChange(false)
+    changeOpen(false)
   }
 
   const submit = handleSubmit((values) => {
@@ -117,7 +124,7 @@ export function WatchlistDialog({ open, onOpenChange, target, entry }: Watchlist
   })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{entry ? 'Edit watchlist entry' : 'Add to watchlist'}</DialogTitle>
@@ -200,6 +207,11 @@ export function WatchlistDialog({ open, onOpenChange, target, entry }: Watchlist
             />
             {errors.note && <p className={FIELD_ERROR}>{errors.note.message}</p>}
           </div>
+          {confirmRemove && (
+            <p role="alert" className="rounded-lg border bg-surface-2 px-3 py-2 text-sm">
+              Remove this identifier? New cases containing it will no longer be flagged.
+            </p>
+          )}
         </form>
         <DialogFooter className="gap-2 sm:justify-between">
           {entry ? (
@@ -207,6 +219,10 @@ export function WatchlistDialog({ open, onOpenChange, target, entry }: Watchlist
               variant="destructive"
               disabled={busy}
               onClick={() => {
+                if (!confirmRemove) {
+                  setConfirmRemove(true)
+                  return
+                }
                 remove.mutate(entry.id, {
                   onSuccess: () => {
                     toast.success('Removed from the watchlist')
@@ -218,7 +234,7 @@ export function WatchlistDialog({ open, onOpenChange, target, entry }: Watchlist
                 })
               }}
             >
-              Remove from watchlist
+              {confirmRemove ? 'Confirm removal' : 'Remove from watchlist'}
             </Button>
           ) : (
             <span />

@@ -144,6 +144,27 @@ describe('Watchlist', () => {
     })
   })
 
+  it('asks for confirmation before removing an entry (QA-10)', async () => {
+    let deletes = 0
+    renderAt('/watchlist', {
+      'DELETE /api/v1/watchlist/w1': () => {
+        deletes += 1
+        return new Response(null, { status: 204 })
+      },
+    })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Edit +91 98••• ••210' }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit watchlist entry' })
+    await user.click(within(dialog).getByRole('button', { name: 'Remove from watchlist' }))
+    expect(deletes).toBe(0)
+    expect(within(dialog).getByText(/New cases containing it will no longer be flagged/))
+
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm removal' }))
+    await screen.findByText('Removed from the watchlist')
+    expect(deletes).toBe(1)
+  })
+
   it('is read-only for viewers', async () => {
     renderAt('/watchlist', {}, 'viewer')
 

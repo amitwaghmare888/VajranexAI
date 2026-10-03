@@ -252,6 +252,10 @@ describe('Case workspace', () => {
       screen.getByText('A payment identifier (UPI ID, account or amount) is present'),
     ).toBeInTheDocument()
     expect(screen.getByText('hr.technova@okaxis')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View the claim' })).toHaveAttribute(
+      'href',
+      `/cases/${CASE.id}?tab=claims`,
+    )
     // A linked identifier leads to its profile, which lists the other cases (QA-06).
     expect(screen.getByRole('link', { name: 'also in 1 other case' })).toHaveAttribute(
       'href',

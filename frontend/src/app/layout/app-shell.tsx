@@ -20,7 +20,8 @@ export function AppShell() {
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <CommandPaletteProvider>
         <AppSidebar />
-        <SidebarInset>
+        {/* min-w-0: a wide table scrolls inside its card instead of widening the page. */}
+        <SidebarInset className="min-w-0">
           <TopBar />
           <main id="main" className="mx-auto w-full max-w-300 flex-1 px-6 py-6">
             <Outlet />

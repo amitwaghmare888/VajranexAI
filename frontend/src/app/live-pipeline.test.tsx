@@ -229,9 +229,12 @@ describe('Live pipeline', () => {
     expect(screen.getByText('A payment was requested')).toBeInTheDocument()
     expect(screen.getByText('Template summary.')).toBeInTheDocument()
     expect(screen.getByText('Investigation complete in 1.9 s')).toBeInTheDocument()
-    // A run can match the watchlist: the bell is refreshed on the final event.
-    const bellLoads = api.requests.filter((r) => r.url.endsWith('/api/v1/notifications'))
-    expect(bellLoads.length).toBeGreaterThanOrEqual(2)
+    // A run can match the watchlist: the bell is refreshed on the final event (the refetch
+    // after the invalidation is asynchronous).
+    await waitFor(() => {
+      const bellLoads = api.requests.filter((r) => r.url.endsWith('/api/v1/notifications'))
+      expect(bellLoads.length).toBeGreaterThanOrEqual(2)
+    })
     expect(screen.queryByText('12 s')).not.toBeInTheDocument()
     expect(screen.getByText('Writing the narrative…')).toBeInTheDocument()
 

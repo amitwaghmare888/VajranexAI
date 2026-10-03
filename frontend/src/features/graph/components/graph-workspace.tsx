@@ -1,4 +1,9 @@
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
+
+import { cn } from '@/shared/lib/utils'
+import { Button } from '@/shared/ui/button'
 
 import { useCaseGraph, useWorkspaceGraph } from '../api'
 import { usePins } from '../lib/use-pins'
@@ -49,8 +54,10 @@ export function WorkspaceGraph() {
   const [selected, setSelected] = useState<string | null>(null)
   const pins = usePins()
   const query = useWorkspaceGraph()
+  // An empty workspace shows its empty state alone: there is nothing to inspect (QA-21).
+  const empty = query.data?.nodes.length === 0
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className={cn('grid gap-4', !empty && 'lg:grid-cols-[minmax(0,1fr)_360px]')}>
       <GraphExplorer
         graph={query.data}
         isPending={query.isPending}
@@ -62,12 +69,27 @@ export function WorkspaceGraph() {
         empty={{
           title: 'The workspace graph is empty',
           description: 'Investigated cases add their evidence, identifiers and links here.',
+          action: (
+            <Button asChild>
+              <Link to="/cases/new">
+                <Plus aria-hidden />
+                New case
+              </Link>
+            </Button>
+          ),
         }}
         className="h-[calc(100vh-11rem)] min-h-[520px]"
       />
-      <div className="h-[calc(100vh-11rem)] min-h-[520px]">
-        <GraphInspector graph={query.data} selected={selected} onSelect={setSelected} pins={pins} />
-      </div>
+      {!empty && (
+        <div className="h-[calc(100vh-11rem)] min-h-[520px]">
+          <GraphInspector
+            graph={query.data}
+            selected={selected}
+            onSelect={setSelected}
+            pins={pins}
+          />
+        </div>
+      )}
     </div>
   )
 }

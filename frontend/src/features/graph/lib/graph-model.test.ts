@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import type { Graph, GraphNode } from '../types'
 import {
+  applyPins,
+  dropNode,
   filterGraph,
-  freezeLayout,
   highlightOf,
   nodeRadius,
   searchNodes,
@@ -163,20 +164,39 @@ describe('searchNodes', () => {
   })
 })
 
-describe('freezeLayout', () => {
-  it('pins every node where it is and releases them, leaving user pins alone', () => {
+describe('applyPins', () => {
+  it('fixes user pins, freezes every node while physics is off and releases the rest', () => {
     const { nodes } = toForceData(GRAPH)
     const [first, second] = nodes
     if (!first || !second) throw new Error('fixture')
     second.fx = 7
     second.fy = 8
+    const pinned = new Set([second.id])
 
-    freezeLayout(nodes, true, new Set([second.id]))
+    expect(applyPins(nodes, pinned, true)).toBe(false)
     expect([first.fx, first.fy]).toEqual([first.x, first.y])
     expect([second.fx, second.fy]).toEqual([7, 8])
 
-    freezeLayout(nodes, false, new Set([second.id]))
+    expect(applyPins(nodes, pinned, false)).toBe(true) // the first node was released
     expect(first.fx).toBeUndefined()
     expect(second.fx).toBe(7)
+
+    expect(applyPins(nodes, new Set(), false)).toBe(true) // unpinned
+    expect([second.fx, second.fy]).toEqual([undefined, undefined])
+    expect(applyPins(nodes, new Set(), false)).toBe(false) // nothing left to release
+  })
+})
+
+describe('dropNode', () => {
+  it('releases a dropped node into the simulation unless it is kept', () => {
+    const [dropped] = toForceData(GRAPH).nodes
+    if (!dropped) throw new Error('fixture')
+    dropped.fx = 1 // force-graph fixes a node while it is dragged
+    dropped.fy = 2
+    dropNode(dropped, false)
+    expect([dropped.fx, dropped.fy]).toEqual([undefined, undefined])
+
+    dropNode(dropped, true)
+    expect([dropped.fx, dropped.fy]).toEqual([dropped.x, dropped.y])
   })
 })

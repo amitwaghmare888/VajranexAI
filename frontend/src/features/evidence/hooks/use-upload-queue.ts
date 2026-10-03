@@ -108,6 +108,7 @@ export function useUploadQueue() {
 }
 
 async function inspect(file: File): Promise<Partial<QueueItem>> {
+  if (file.size === 0) return { state: 'rejected', reason: 'The file is empty' }
   if (file.size > MAX_FILE_BYTES) return { state: 'rejected', reason: 'Larger than 20 MB' }
   const sniff = await sniffFile(file)
   if (!sniff) return { state: 'rejected', reason: 'Unsupported file type' }

@@ -132,12 +132,14 @@ describe('New case with files', () => {
     const user = userEvent.setup()
 
     await user.type(await screen.findByLabelText('Case title'), 'Fake job offer')
-    await user.upload(screen.getByLabelText('Choose evidence files'), [chat, exe])
+    const empty = new File([], 'empty.txt', { type: 'text/plain' })
+    await user.upload(screen.getByLabelText('Choose evidence files'), [chat, exe, empty])
 
     const files = within(screen.getByRole('list', { name: 'Files' }))
     expect(await files.findByText('Hashed')).toBeInTheDocument()
     expect(files.getByText('WhatsApp export')).toBeInTheDocument()
     expect(await files.findByText('Unsupported file type')).toBeInTheDocument()
+    expect(await files.findByText('The file is empty')).toBeInTheDocument() // QA-16
     const hash = files.getByText(/^SHA-256 /)
     chatSha = hash.getAttribute('title') ?? ''
     expect(chatSha).toMatch(/^[0-9a-f]{64}$/)

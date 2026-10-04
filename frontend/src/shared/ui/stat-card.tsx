@@ -42,7 +42,8 @@ export function StatCard({
         </div>
       ) : (
         <div className="mt-auto flex items-end justify-between gap-3 pt-3">
-          <div className="shrink-0">
+          {/* A delta stays on one line; a longer hint wraps in a narrow card (QA-09). */}
+          <div className={delta ? 'shrink-0' : 'min-w-0'}>
             <p className="text-[28px] leading-none font-semibold tracking-tight tabular-nums">
               {value}
             </p>
@@ -56,7 +57,7 @@ export function StatCard({
                 {delta.text}
               </p>
             ) : hint ? (
-              <p className="mt-1.5 text-xs leading-none text-muted-foreground">{hint}</p>
+              <p className="mt-1.5 text-xs leading-snug text-muted-foreground">{hint}</p>
             ) : null}
           </div>
           {/* The sparkline gives up width before the delta wraps. */}

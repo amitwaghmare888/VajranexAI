@@ -224,4 +224,28 @@ describe('Campaign page', () => {
       '/campaigns',
     )
   })
+
+  it('lists each pair of cases once, with everything they share', async () => {
+    const base = campaign('c1', 'TechNova', 'HIGH', 'S7_FINANCIAL_EXPLOITATION')
+    renderAt(
+      [
+        {
+          ...base,
+          links: [
+            { a: 'c1-2', b: 'c1-1', reason: 'identifier', label: '+91 98••• ••210', score: 1 },
+            { a: 'c1-1', b: 'c1-2', reason: 'identifier', label: 'hr.technova@okaxis', score: 1 },
+            { a: 'c1-1', b: 'c1-2', reason: 'text', label: null, score: 0.61 },
+          ],
+        },
+      ],
+      '/campaigns/c1',
+    )
+
+    const links = await screen.findByRole('list', { name: 'How the cases are linked' })
+    const [row, ...rest] = within(links).getAllByRole('listitem')
+    expect(rest).toHaveLength(0)
+    expect(row).toHaveTextContent(
+      'VX-2026-0142 and VX-2026-0128 share +91 98••• ••210, hr.technova@okaxis and carry similar messages 0.61',
+    )
+  })
 })

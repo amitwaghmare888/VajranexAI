@@ -105,7 +105,7 @@ Every behaviour fix has a test (golden, route, unit or E2E) that fails without i
 
   Dashboard "Most reused identifiers": the TechNova phone, UPI ID and domain (the hosting IP is gone). One campaign (T1, T2). (G2's "+91 1800 1234" phone comes from the made-up 8-digit toll-free number in the test message, not from a real 1800 number.)
 - After screenshots: `.playwright-mcp/qa/after/` (1440 px dark and light for every screen, 900 px for five pages with no page-wide scroll, and the visible fixes: integrations, palette, remove confirmation, claim verdict, empty graph). Zero console errors apart from the browser's own line for the deliberately missing case id (now one request per resource instead of two).
-- E2E: see the session log.
+- E2E: every spec once against a production test build: 12 of 12 pass (`golden-case` and `graph-intel` each on their own fresh database; details in the session log).
 
 ## Checked and working
 

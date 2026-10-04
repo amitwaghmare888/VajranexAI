@@ -22,7 +22,10 @@ One focused commit per finding (or pair of closely related findings), each with 
 
 - Gates, each as its own command: backend ruff, format, mypy, import contracts, pytest (`USE_FIXTURES=true`) 553 passed, 2 skipped; frontend eslint, tsc, prettier, Vitest (2 workers) 206 passed, production build with the bundle check.
 - Trial messages re-run on a fresh database (`backend/var/qa-verify`); results and after screenshots in the audit.
-- **E2E: not run yet.** Before the E2E run the laptop was on battery at 14 % (BatteryStatus 1, discharging), and the session rules require mains power for E2E. All servers were stopped. To run: on mains power, a fresh migrated and seeded scratch database, the backend with `USE_FIXTURES=true`, a test build (`VITE_GRAPH_PROBE=1 pnpm build`) served by `vite preview`, then each spec once with `E2E_BASE_URL=http://localhost:4173`.
+- **E2E** (production test build with `VITE_GRAPH_PROBE=1` on `vite preview`, headless Edge, mains power; the first attempt was postponed while the laptop was on battery at 14 %). Every spec ran once on a fresh database (`backend/var/qa-e2e`): 10 of 12 passed, including all graph-interaction and graph-physics specs and the new `narrow-layout.e2e.ts`. Two failed, neither from this branch's changes:
+  - `golden-case.e2e.ts`: `getByText('Message shows coordinated scam indicators')` also matched the overview narrative, which repeats the top claims (added after Sprint 1, when this spec last ran). The lookup is now exact, so it still requires the claim row. Re-run on a fresh database: passed.
+  - `graph-intel.e2e.ts`: it expects the phone in exactly 2 cases, but the golden case earlier in the same run uses that phone (the physics session log notes this spec needs its own database). Re-run on a fresh database: 2 of 2 passed (2,000 nodes: settling 59.7, idle 60.2, panning 55.1 fps).
+  - Result: 12 of 12 tests pass. All servers started in the session (backends on 8020, the slow-LLM stub on 8099, `vite preview` on 4173) were stopped and the ports confirmed free.
 
 ## Notes
 

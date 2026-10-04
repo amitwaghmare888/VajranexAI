@@ -22,6 +22,7 @@ const GraphPage = lazyNamed(() => import('@/pages/graph-page'), 'GraphPage')
 const QuickCheckPage = lazyNamed(() => import('@/pages/quick-check-page'), 'QuickCheckPage')
 const WatchlistPage = lazyNamed(() => import('@/pages/watchlist-page'), 'WatchlistPage')
 const CampaignsPage = lazyNamed(() => import('@/pages/campaigns-page'), 'CampaignsPage')
+const CampaignPage = lazyNamed(() => import('@/pages/campaign-page'), 'CampaignPage')
 const SettingsPage = lazyNamed(() => import('@/pages/settings-page'), 'SettingsPage')
 const NotFoundPage = lazyNamed(() => import('@/pages/not-found-page'), 'NotFoundPage')
 const SignInPage = lazyNamed(() => import('@/pages/sign-in-page'), 'SignInPage')
@@ -76,6 +77,10 @@ export const routes: RouteObject[] = [
           page('quick-check', 'Quick Check', <QuickCheckPage />),
           page('watchlist', 'Watchlist', <WatchlistPage />),
           page('campaigns', 'Campaigns', <CampaignsPage />),
+          page('campaigns/:campaignId', 'Campaign', <CampaignPage />, {
+            title: 'Campaigns',
+            to: '/campaigns',
+          }),
           page('settings', 'Settings', <SettingsPage />),
           page('*', 'Not found', <NotFoundPage />),
         ],

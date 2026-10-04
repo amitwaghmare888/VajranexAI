@@ -2,6 +2,7 @@ import { Moon, PanelLeft, Search, Sun } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { Link, useMatches, useParams } from 'react-router'
 
+import { useCampaign } from '@/features/campaigns'
 import { useCase } from '@/features/cases'
 import { useCommandPalette } from '@/features/command-palette'
 import { NotificationsMenu } from '@/features/notifications'
@@ -30,12 +31,15 @@ function useCurrentHandle(): RouteHandle | undefined {
 
 const APP_NAME = 'VAJRANEX AI'
 
-/** A case page is titled by its reference (VX-2026-0001) once the case has loaded. The same
- * title names the browser tab ("Cases · VAJRANEX AI"). */
+/** A case page is titled by its reference (VX-2026-0001) and a campaign page by the campaign's
+ * name, once loaded. The same title names the browser tab ("Cases · VAJRANEX AI"). */
 function PageTitle({ fallback }: { fallback: string }) {
-  const { caseId } = useParams()
+  const { caseId, campaignId = '' } = useParams()
   const { data } = useCase(caseId && caseId !== 'new' ? caseId : '')
-  const title = caseId && data ? data.reference : fallback
+  const { data: campaign } = useCampaign(campaignId)
+  const caseTitle = caseId ? data?.reference : undefined
+  const campaignTitle = campaignId ? campaign?.name : undefined
+  const title = caseTitle ?? campaignTitle ?? fallback
   useEffect(() => {
     document.title = `${title} · ${APP_NAME}`
     return () => {

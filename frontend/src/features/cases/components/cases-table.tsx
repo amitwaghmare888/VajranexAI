@@ -9,12 +9,16 @@ import type { CaseSummary } from '../types'
 
 const HEAD = 'h-8 px-3 text-left text-xs font-medium text-muted-foreground'
 
-/** Cases table (Stitch `cases`): 40px rows, sticky header, numbers right-aligned in mono. */
+/** Cases table (Stitch `cases`): 40px rows, header pinned to the card top, numbers right-aligned
+ * in mono. The card scrolls sideways in a narrow window, which makes it the header's sticky
+ * container: a page offset (top-12, under the top bar) pushed the header 48px down inside the
+ * card, below the first row. A header cannot stick to the page while its card scrolls sideways,
+ * so it stays at the top of the card. */
 export function CasesTable({ cases }: { cases: CaseSummary[] }) {
   return (
     <div className="overflow-x-auto rounded-xl border bg-card">
       <table className="w-full min-w-[880px] border-collapse text-[13px]">
-        <thead className="sticky top-12 z-10 rounded-t-xl bg-card">
+        <thead className="sticky top-0 z-10 bg-card">
           <tr className="border-b">
             <th className={HEAD}>Case</th>
             <th className={HEAD}>Risk</th>

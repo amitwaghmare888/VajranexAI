@@ -6,6 +6,7 @@ import { GraphExplorer } from '@/features/graph'
 import { toSeverity } from '@/shared/config/fraud'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { plural } from '@/shared/lib/plural'
 import { MonoText } from '@/shared/ui/mono-text'
 import { PageHeader } from '@/shared/ui/page-header'
 import { SeverityDot } from '@/shared/ui/severity-dot'
@@ -15,8 +16,9 @@ import { useCampaignGraph, useCampaigns } from '../api'
 import type { Campaign } from '../types'
 import { CampaignCard } from './campaign-card'
 
-/** Campaigns page (Stitch `campaigns`): campaign cards on the left; the selected campaign's
- * graph and member cases on the right. The selection is kept in `?campaign=`. */
+/** Campaigns page (Stitch `campaigns`): campaign cards on the left; a preview of the selected
+ * campaign (graph and member cases) on the right, kept in `?campaign=`. Each campaign opens on
+ * its own page (`/campaigns/:campaignId`). */
 export function CampaignsView() {
   const campaigns = useCampaigns()
   const [params, setParams] = useSearchParams()
@@ -86,7 +88,7 @@ export function CampaignsView() {
               key={campaign.id}
               campaign={campaign}
               selected={campaign.id === selected.id}
-              onView={() => {
+              onSelect={() => {
                 setParams({ campaign: campaign.id }, { replace: true })
               }}
             />
@@ -106,13 +108,21 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
       aria-label={`${campaign.name} details`}
       className="space-y-5 rounded-xl border bg-card p-5 lg:sticky lg:top-16"
     >
-      <div>
-        <h2 className="text-base font-semibold">Campaign graph</h2>
-        <p className="text-[13px] text-muted-foreground">
-          {campaign.cases.length} cases connected through {campaign.shared_identifiers.length}{' '}
-          shared identifier{campaign.shared_identifiers.length === 1 ? '' : 's'}
-          {campaign.text_links > 0 && ' and similar messages'}
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">Campaign graph</h2>
+          <p className="text-[13px] text-muted-foreground">
+            {plural(campaign.cases.length, 'case')} connected through{' '}
+            {plural(campaign.shared_identifiers.length, 'shared identifier')}
+            {campaign.text_links > 0 && ' and similar messages'}
+          </p>
+        </div>
+        <Link
+          to={`/campaigns/${campaign.id}`}
+          className="shrink-0 text-xs text-primary hover:underline"
+        >
+          Open campaign
+        </Link>
       </div>
       <GraphExplorer
         graph={graph.data}

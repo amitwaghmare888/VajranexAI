@@ -47,7 +47,7 @@ def test_cases_sharing_a_phone_form_a_named_campaign_with_a_graph(
     assert (link["reason"], link["label"], link["score"]) == ("identifier", "+91 98••• ••210", 1.0)
     member = campaign["cases"][0]
     assert {"predicted_next", "updated_at"} <= member.keys()
-    graph =api.get(f"/api/v1/campaigns/{campaign['id']}/graph").json()
+    graph = api.get(f"/api/v1/campaigns/{campaign['id']}/graph").json()
     assert {n["key"] for n in graph["nodes"]} == {
         f"Case:{first}",
         f"Case:{second}",

@@ -41,7 +41,13 @@ def test_cases_sharing_a_phone_form_a_named_campaign_with_a_graph(
         }
     ]
     assert (campaign["identifier_links"], campaign["active_days"]) == (1, 1)
-    graph = api.get(f"/api/v1/campaigns/{campaign['id']}/graph").json()
+    # How the cases are linked, pair by pair, for the campaign page.
+    [link] = campaign["links"]
+    assert {link["a"], link["b"]} == {first, second}
+    assert (link["reason"], link["label"], link["score"]) == ("identifier", "+91 98••• ••210", 1.0)
+    member = campaign["cases"][0]
+    assert {"predicted_next", "updated_at"} <= member.keys()
+    graph =api.get(f"/api/v1/campaigns/{campaign['id']}/graph").json()
     assert {n["key"] for n in graph["nodes"]} == {
         f"Case:{first}",
         f"Case:{second}",
@@ -62,6 +68,9 @@ def test_similar_messages_link_cases_without_a_shared_identifier(
 
     assert (campaign["text_links"], campaign["identifier_links"]) == (1, 0)
     assert campaign["name"] == "Cases with similar messages"
+    [link] = campaign["links"]
+    assert (link["reason"], link["label"]) == ("text", None)
+    assert 0 < link["score"] <= 1
     graph = api.get(f"/api/v1/campaigns/{campaign['id']}/graph").json()
     assert [e["type"] for e in graph["edges"]] == ["SIMILAR_TEXT"]
 

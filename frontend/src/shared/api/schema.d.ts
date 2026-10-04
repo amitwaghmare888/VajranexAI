@@ -831,11 +831,37 @@ export interface components {
       risk_level: string | null
       /** Current Stage */
       current_stage: string | null
+      /** Predicted Next */
+      predicted_next: components['schemas']['PredictedStageOut'][]
       /**
        * Created At
        * Format: date-time
        */
       created_at: string
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string
+    }
+    /**
+     * CampaignLinkOut
+     * @description Why two member cases are in the campaign.
+     */
+    CampaignLinkOut: {
+      /** A */
+      a: string
+      /** B */
+      b: string
+      /**
+       * Reason
+       * @enum {string}
+       */
+      reason: 'identifier' | 'text'
+      /** Label */
+      label: string | null
+      /** Score */
+      score: number
     }
     /** CampaignOut */
     CampaignOut: {
@@ -853,6 +879,8 @@ export interface components {
       identifier_links: number
       /** Text Links */
       text_links: number
+      /** Links */
+      links: components['schemas']['CampaignLinkOut'][]
       /** Dominant Stage */
       dominant_stage: string | null
       /** Stage Distribution */

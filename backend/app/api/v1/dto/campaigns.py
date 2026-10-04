@@ -1,7 +1,10 @@
 """Response bodies of `/api/v1/campaigns`."""
 
+from typing import Literal
+
 from pydantic import BaseModel
 
+from app.api.v1.dto.cases import PredictedStageOut
 from app.api.v1.dto.common import UtcDatetime
 from app.services.campaign_service import Campaign
 
@@ -12,7 +15,9 @@ class CampaignCaseOut(BaseModel):
     title: str
     risk_level: str | None
     current_stage: str | None
+    predicted_next: list[PredictedStageOut]
     created_at: UtcDatetime
+    updated_at: UtcDatetime
 
 
 class SharedIdentifierOut(BaseModel):
@@ -22,6 +27,18 @@ class SharedIdentifierOut(BaseModel):
     label: str
     # Member cases whose evidence mentions it.
     case_count: int
+
+
+class CampaignLinkOut(BaseModel):
+    """Why two member cases are in the campaign."""
+
+    a: str
+    b: str
+    reason: Literal["identifier", "text"]
+    # The shared identifier (masked or defanged) for identifier links; None for text links.
+    label: str | None
+    # 1.0 for a shared identifier, the TF-IDF cosine for similar messages.
+    score: float
 
 
 class CampaignOut(BaseModel):
@@ -36,6 +53,7 @@ class CampaignOut(BaseModel):
     # Case pairs linked by a shared identifier, and by similar evidence text (TF-IDF cosine).
     identifier_links: int
     text_links: int
+    links: list[CampaignLinkOut]
     # The most common current stage of the member cases, and the count per stage.
     dominant_stage: str | None
     stage_distribution: dict[str, int]
@@ -45,6 +63,7 @@ class CampaignOut(BaseModel):
 
     @classmethod
     def of(cls, campaign: Campaign) -> "CampaignOut":
+        labels = {s.key: s.label for s in campaign.shared_identifiers}
         return cls(
             id=campaign.id,
             name=campaign.name,
@@ -56,7 +75,11 @@ class CampaignOut(BaseModel):
                     title=c.title,
                     risk_level=c.risk_level,
                     current_stage=c.current_stage,
+                    predicted_next=[
+                        PredictedStageOut.model_validate(p) for p in c.predicted_next_json
+                    ],
                     created_at=c.created_at,
+                    updated_at=c.updated_at,
                 )
                 for c in campaign.cases
             ],
@@ -66,6 +89,16 @@ class CampaignOut(BaseModel):
             ],
             identifier_links=campaign.identifier_links,
             text_links=campaign.text_links,
+            links=[
+                CampaignLinkOut(
+                    a=link.a,
+                    b=link.b,
+                    reason=link.reason,
+                    label=labels.get(link.key) if link.key else None,
+                    score=round(link.score, 2),
+                )
+                for link in campaign.group.links
+            ],
             dominant_stage=campaign.dominant_stage,
             stage_distribution=campaign.stage_distribution,
             first_seen=campaign.first_seen,

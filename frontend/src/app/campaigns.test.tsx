@@ -33,7 +33,9 @@ function campaign(id: string, name: string, risk: string, stage: string): Campai
         title: 'Fake job offer',
         risk_level: risk,
         current_stage: stage,
+        predicted_next: [{ stage: 'S8_MONEY_MOVEMENT', probability: 0.7 }],
         created_at: '2026-09-01T10:00:00Z',
+        updated_at: '2026-09-02T10:00:00Z',
       },
       {
         id: `${id}-2`,
@@ -41,7 +43,9 @@ function campaign(id: string, name: string, risk: string, stage: string): Campai
         title: 'Joining fee request',
         risk_level: 'HIGH',
         current_stage: stage,
+        predicted_next: [],
         created_at: '2026-09-20T10:00:00Z',
+        updated_at: '2026-09-23T10:00:00Z',
       },
     ],
     shared_identifiers: [
@@ -49,6 +53,9 @@ function campaign(id: string, name: string, risk: string, stage: string): Campai
     ],
     identifier_links: 1,
     text_links: 0,
+    links: [
+      { a: `${id}-1`, b: `${id}-2`, reason: 'identifier', label: '+91 98••• ••210', score: 1 },
+    ],
     dominant_stage: stage,
     stage_distribution: { [stage]: 2 },
     first_seen: '2026-09-01T10:00:00Z',

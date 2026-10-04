@@ -144,7 +144,7 @@ Every screen implements four states: loading (skeleton matching the final layout
 
 - Sidebar 240px: logo square "V", product name and the workspace name; tiny uppercase section label; nav items 32px (Dashboard, Cases, Graph, Quick Check, Watchlist, Campaigns, Settings), active item surface 3 with accent icon. Footer: avatar, name, mono role badge (menu with Settings and Sign out), then a status dot with "API online".
 - Collapsed: 56px icon rail, 40px items, tooltip on hover, labels kept for screen readers. Ctrl+B or the top-bar button toggles; the choice is remembered per browser.
-- Top bar 48px, translucent material: sidebar toggle (tooltip with Ctrl B), breadcrumb "Workspace / Page", search field "Search cases, phones, URLs" with Ctrl K chip (opens the command palette), notifications menu, theme toggle. Every icon button has a tooltip.
+- Top bar 48px, translucent material: sidebar toggle (tooltip with Ctrl B), breadcrumb "Workspace / Page", search field "Search cases and pages" with Ctrl K chip (opens the command palette: pages, commands and recent cases), notifications menu, theme toggle. Every icon button has a tooltip.
 - Command palette: centred 640px, translucent, groups "Go to" and "Actions", keyboard legend in the footer.
 
 ### 9.2 Sign in and Sign up (`sign_in_3d_graph`) — built

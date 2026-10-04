@@ -25,6 +25,15 @@ from app.tools.pii_mask import UPI_RE
 WatchlistStatus = Literal["malicious", "suspicious"]
 RECENT_MATCHES = 3
 WEEK = timedelta(days=7)
+# How an invalid value is named in the error ("Not a valid phone number: check the value").
+_VALUE_NOUNS = {
+    "Phone": "phone number",
+    "Email": "email address",
+    "URL": "URL",
+    "Domain": "domain",
+    "Account": "UPI ID or account number",
+    "IP": "IP address",
+}
 
 
 def normalize_identifier(entity_type: str, raw: str) -> str | None:
@@ -135,7 +144,8 @@ class WatchlistService:
             raise ValidationFailed(f"Unsupported identifier type: {entity_type}")
         normalized = normalize_identifier(entity_type, value)
         if normalized is None:
-            raise ValidationFailed(f"Not a valid {entity_type.lower()}: check the value")
+            noun = _VALUE_NOUNS.get(entity_type, entity_type)
+            raise ValidationFailed(f"Not a valid {noun}: check the value")
         key = node_key(entity_type, normalized)
         if self._entries.by_keys(principal.workspace_id, [key]):
             raise Conflict("This identifier is already on the watchlist")

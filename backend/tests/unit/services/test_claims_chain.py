@@ -25,7 +25,5 @@ def test_verdict_labels() -> None:
     assert verdict_label("ti_verdict", {"verdict": "malicious", "score": 0.9}) == "Malicious · 0.90"
     assert verdict_label("pattern_match", {"reason": "Asks for a fee"}) == "Asks for a fee"
     assert verdict_label("telecom_event", {"event": "OTP_REQUEST"}) == "Simulated otp request"
-    assert (
-        verdict_label("shared_entity", {"other_case_ids": ["a", "b"]}) == "Seen in 2 other case(s)"
-    )
+    assert verdict_label("shared_entity", {"other_case_ids": ["a", "b"]}) == "Seen in 2 other cases"
     assert verdict_label("brand_mention", {"name": "SBI"}) == "Names SBI"

@@ -17,7 +17,7 @@ from sqlmodel import Session, col, func, select
 
 from app.core.clock import Clock, as_utc
 from app.core.normalize import safe_label
-from app.kg.store import LINK_IDENTIFIER_TYPES
+from app.kg.store import CROSS_CASE_TYPES
 from app.repositories.cases import CaseRepository
 from app.repositories.models import Case, Claim, InvestigationRun, KgEdge, KgNode
 from app.services.dashboard_kpis import (
@@ -181,7 +181,7 @@ class DashboardService:
         )
         cases: dict[str, set[str]] = defaultdict(set)
         for key, case_id in rows:
-            if key.split(":", 1)[0] in LINK_IDENTIFIER_TYPES:
+            if key.split(":", 1)[0] in CROSS_CASE_TYPES:
                 cases[key].add(case_id)
         return cases
 

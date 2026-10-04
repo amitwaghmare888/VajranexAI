@@ -228,7 +228,7 @@ PATTERNS: tuple[ScamPattern, ...] = (
     # --- VAJRANEX additions: Hindi ---
     _p(
         "hindi_payment",
-        r"(?:शुल्क|फीस|पैसे|भुगतान)\s*(?:\S+\s+){0,3}?(?:भेजें|भेजो|जमा करें|करें)",
+        r"(?:शुल्क|फीस|पैसे|भुगतान|रुपये)\s*(?:\S+\s+){0,3}?(?:भेजें|भेजो|भेजिए|जमा करें|करें)",
         "Asks for money (Hindi).",
         "HIGH",
         25,
@@ -281,6 +281,24 @@ PATTERNS: tuple[ScamPattern, ...] = (
         "Invokes an authority to intimidate or gain trust.",
         "MEDIUM",
         10,
+        "impersonation",
+        "S5_IMPERSONATION",
+    ),
+    _p(
+        "hindi_authority_claim",
+        r"पुलिस|सीबीआई|आरबीआई|कस्टम|इंस्पेक्टर|क्राइम ब्रांच|साइबर क्राइम|नारकोटिक्स",
+        "Invokes an authority to intimidate or gain trust (Hindi).",
+        "MEDIUM",
+        10,
+        "impersonation",
+        "S5_IMPERSONATION",
+    ),
+    _p(
+        "digital_arrest",
+        r"\bdigital\s+arrest\b|डिजिटल\s+(?:अरेस्ट|गिरफ्तारी)",
+        "Claims the victim is under 'digital arrest'; no agency arrests anyone over a call.",
+        "HIGH",
+        25,
         "impersonation",
         "S5_IMPERSONATION",
     ),

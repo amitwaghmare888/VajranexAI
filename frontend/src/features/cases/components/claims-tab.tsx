@@ -154,6 +154,15 @@ function ClaimRow({
         <StatusChip status={toClaimStatus(claim.status)} />
         <SeverityDot severity={toSeverity(claim.severity)} showLabel={false} />
         <span className="flex-1 break-words">{claim.statement}</span>
+        {claim.feedback && (
+          // The investigator's verdict, visible without opening the claim (QA-24).
+          <span
+            title={`${claim.feedback.verdict === 'confirmed' ? 'Confirmed' : 'Rejected'} by ${claim.feedback.user_name}`}
+            className="shrink-0 rounded-md border px-1.5 py-px text-xs text-muted-foreground"
+          >
+            {claim.feedback.verdict === 'confirmed' ? 'Confirmed' : 'Rejected'}
+          </span>
+        )}
       </button>
       <ConfidenceBar
         value={claim.confidence}

@@ -1,5 +1,5 @@
 import { Moon, PanelLeft, Search, Sun } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, useMatches, useParams } from 'react-router'
 
 import { useCase } from '@/features/cases'
@@ -28,11 +28,21 @@ function useCurrentHandle(): RouteHandle | undefined {
   return isRouteHandle(handle) ? handle : undefined
 }
 
-/** A case page is titled by its reference (VX-2026-0001) once the case has loaded. */
+const APP_NAME = 'VAJRANEX AI'
+
+/** A case page is titled by its reference (VX-2026-0001) once the case has loaded. The same
+ * title names the browser tab ("Cases · VAJRANEX AI"). */
 function PageTitle({ fallback }: { fallback: string }) {
   const { caseId } = useParams()
   const { data } = useCase(caseId && caseId !== 'new' ? caseId : '')
-  return <>{caseId && data ? data.reference : fallback}</>
+  const title = caseId && data ? data.reference : fallback
+  useEffect(() => {
+    document.title = `${title} · ${APP_NAME}`
+    return () => {
+      document.title = APP_NAME
+    }
+  }, [title])
+  return <>{title}</>
 }
 
 /** Icon button with the tooltip DESIGN.md requires on every icon-only control. */
@@ -113,11 +123,11 @@ export function TopBar() {
         <button
           type="button"
           onClick={openPalette}
-          aria-label="Search cases, phones and URLs (Ctrl K)"
+          aria-label="Search cases and pages (Ctrl K)"
           className="hidden h-8 w-80 items-center gap-2 rounded-lg border bg-surface-3 px-2.5 text-sm text-tertiary transition-colors duration-150 hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none md:flex"
         >
           <Search className="size-4 shrink-0" aria-hidden />
-          <span className="flex-1 truncate text-left">Search cases, phones, URLs</span>
+          <span className="flex-1 truncate text-left">Search cases and pages</span>
           <KbdGroup>
             <Kbd>Ctrl</Kbd>
             <Kbd>K</Kbd>

@@ -279,3 +279,26 @@ describe('Graph tab and page', () => {
     expect(screen.getByRole('table', { name: 'Nodes · 5' })).toBeInTheDocument()
   })
 })
+
+describe('Empty workspace graph', () => {
+  it('offers a first case and no idle inspector (QA-21)', async () => {
+    stubApi({
+      'GET /api/v1/auth/session': sessionOf(),
+      'GET /health/ready': () => Response.json(readyBody),
+      'GET /api/v1/graph': () =>
+        Response.json({ nodes: [], edges: [], truncated: false, total_nodes: 0 }),
+    })
+    const router = createMemoryRouter(routes, { initialEntries: ['/graph'] })
+    render(
+      <AppProviders queryClient={createQueryClient()}>
+        <RouterProvider router={router} />
+      </AppProviders>,
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'The workspace graph is empty' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'New case' })).toHaveAttribute('href', '/cases/new')
+    expect(screen.queryByText(/Select a node to see where it appears/)).not.toBeInTheDocument()
+  })
+})

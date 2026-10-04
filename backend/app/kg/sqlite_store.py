@@ -9,7 +9,7 @@ from collections import Counter, defaultdict
 
 from sqlmodel import Session, col, or_, select
 
-from app.kg.store import LINK_IDENTIFIER_TYPES, EdgeRow, NodeRow, SharedEntity, case_key
+from app.kg.store import CROSS_CASE_TYPES, EdgeRow, NodeRow, SharedEntity, case_key
 from app.repositories.models import KgEdge, KgNode, utcnow
 
 # Entity node types (everything except structural Case and Evidence nodes).
@@ -71,7 +71,7 @@ class SqliteGraphStore:
         mentioned = {
             e.dst_key
             for e in edges
-            if e.rel == "MENTIONS" and e.dst_key.split(":", 1)[0] in LINK_IDENTIFIER_TYPES
+            if e.rel == "MENTIONS" and e.dst_key.split(":", 1)[0] in CROSS_CASE_TYPES
         }
         cases_per_key = self.cases_mentioning(workspace_id, mentioned)
         shared = {k: sorted(c - {case_id}) for k, c in cases_per_key.items() if c - {case_id}}
@@ -135,7 +135,7 @@ class SqliteGraphStore:
         return list(self._session.exec(query))
 
     def linked_cases(self, workspace_id: str, case_ids: set[str]) -> set[str]:
-        """Other cases whose evidence mentions a real identifier (`LINK_IDENTIFIER_TYPES`) that
+        """Other cases whose evidence mentions a real identifier (`CROSS_CASE_TYPES`) that
         evidence of `case_ids` mentions too."""
         mentioned = {
             key
@@ -146,7 +146,7 @@ class SqliteGraphStore:
                     col(KgEdge.case_id).in_(case_ids),
                 )
             )
-            if key.split(":", 1)[0] in LINK_IDENTIFIER_TYPES
+            if key.split(":", 1)[0] in CROSS_CASE_TYPES
         }
         cases = self.cases_mentioning(workspace_id, mentioned).values()
         return {case for group in cases for case in group} - case_ids

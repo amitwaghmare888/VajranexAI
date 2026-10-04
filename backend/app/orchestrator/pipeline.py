@@ -19,6 +19,7 @@ from sqlmodel import Session
 from app.core.errors import ValidationFailed
 from app.core.hashing import sha256_bytes
 from app.core.schemas import AgentFinding, EvidenceItem
+from app.core.text import plural
 from app.infra.storage import EvidenceStore
 from app.orchestrator.contracts import Emit, FollowUp, RunRequest
 from app.orchestrator.provenance import Provenance
@@ -194,6 +195,10 @@ def ingest_node(store: EvidenceStore) -> Node:
             )
         if not state.evidence:
             raise ValidationFailed("The case has no evidence")
-        return f"Verified {len(state.evidence)} evidence item(s) against their SHA-256"
+        derived = sum(1 for item in state.evidence if item.parent_id)
+        # Derived items (chat messages, OCR text) are counted apart from the evidence added.
+        added = plural(len(state.evidence) - derived, "evidence item")
+        extra = f" and {plural(derived, 'derived item')}" if derived else ""
+        return f"Verified {added}{extra} against their SHA-256"
 
     return ingest

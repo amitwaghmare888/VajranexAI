@@ -12,6 +12,7 @@ import { PageHeader } from '@/shared/ui/page-header'
 import { SeverityDot } from '@/shared/ui/severity-dot'
 import { showErrorToast } from '@/shared/ui/error-toast'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { plural } from '@/shared/lib/plural'
 
 import { useCase, useCaseReport, useCaseRuns, useStartInvestigation } from '../api'
 import { useInvestigationEvents } from '../hooks/use-investigation-events'
@@ -91,7 +92,7 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
           <span className="flex flex-wrap gap-x-2 text-[13px] text-muted-foreground">
             <MonoText>{item.reference}</MonoText>
             <span>· Created {formatDate(item.created_at)}</span>
-            <span>· {item.evidence_count} evidence item(s)</span>
+            <span>· {plural(item.evidence_count, 'evidence item')}</span>
           </span>
         }
         actions={runButton}

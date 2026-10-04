@@ -19,6 +19,11 @@ const CHECK: Record<string, { label: string; tone: Tone }> = {
   unavailable: UNAVAILABLE,
   fail: { label: 'Failing', tone: 'degraded' },
 }
+// The decision model runs in the backend: "ok" means it is the one answering.
+const DECISION_CHECK: Record<string, { label: string; tone: Tone }> = {
+  ...CHECK,
+  ok: { label: 'Active', tone: 'online' },
+}
 const BACKEND: Record<string, string> = {
   rules: 'Rules backend',
   laya: 'Laya multilingual',
@@ -65,7 +70,7 @@ function IntegrationsCards({ data }: { data: Integrations }) {
           <span className="font-medium">
             {BACKEND[data.decision_backend_active] ?? data.decision_backend_active}
           </span>
-          <StatusText {...(CHECK[data.decision_model.status] ?? UNAVAILABLE)} />
+          <StatusText {...(DECISION_CHECK[data.decision_model.status] ?? UNAVAILABLE)} />
           {data.decision_backend_active !== 'llm' && (
             <span className="text-xs text-muted-foreground">Runs locally</span>
           )}

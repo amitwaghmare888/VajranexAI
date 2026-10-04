@@ -12,7 +12,7 @@ const HEAD = 'h-8 px-3 text-left text-xs font-medium text-muted-foreground'
 /** Cases table (Stitch `cases`): 40px rows, sticky header, numbers right-aligned in mono. */
 export function CasesTable({ cases }: { cases: CaseSummary[] }) {
   return (
-    <div className="rounded-xl border bg-card">
+    <div className="overflow-x-auto rounded-xl border bg-card">
       <table className="w-full min-w-[880px] border-collapse text-[13px]">
         <thead className="sticky top-12 z-10 rounded-t-xl bg-card">
           <tr className="border-b">

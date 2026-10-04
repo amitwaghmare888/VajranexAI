@@ -3,7 +3,7 @@
 Every node carries what the graph UI draws: a safe label (phones masked, links defanged), degree,
 risk, the number of cases whose evidence mentions it, whether it links cases, and its
 threat-intelligence verdicts. Cross-case links only follow real identifiers
-(`LINK_IDENTIFIER_TYPES`), never organisations or people. Every query is workspace-scoped.
+(`CROSS_CASE_TYPES`), never organisations, people or hosting IPs. Every query is workspace-scoped.
 """
 
 from collections import defaultdict
@@ -18,7 +18,7 @@ from app.core.schemas import Severity
 from app.infra.threat_intel import SOURCE_LABELS
 from app.kg.graph_view import ViewEdge, capped, degrees, induced, merge_edges, neighbourhood
 from app.kg.sqlite_store import SqliteGraphStore
-from app.kg.store import LINK_IDENTIFIER_TYPES, case_key
+from app.kg.store import CROSS_CASE_TYPES, LINK_IDENTIFIER_TYPES, case_key
 from app.repositories.artifacts import ArtifactRepository
 from app.repositories.base import get_many_scoped
 from app.repositories.cases import CaseRepository
@@ -179,7 +179,7 @@ class _Facts:
             degree=self.degree.get(row.key, 0),
             risk=self._risk(row, case, mentioned_in, verdicts),
             case_count=len(mentioned_in or self.in_edges.get(row.key, set())),
-            cross_case=row.type in LINK_IDENTIFIER_TYPES and len(mentioned_in) > 1,
+            cross_case=row.type in CROSS_CASE_TYPES and len(mentioned_in) > 1,
             threat_intel=verdicts,
             case_id=row.value if row.type == "Case" else None,
             watchlist=_mark(self.watchlist.get(row.key)),

@@ -64,14 +64,14 @@ async def test_lists_models_and_caches_the_result_for_a_minute() -> None:
 
 async def test_rejected_key_and_errors_report_unavailable() -> None:
     unauthorized = _probe(httpx2.MockTransport(lambda _r: httpx2.Response(401)))
-    assert (await unauthorized.check()).detail == "gateway rejected the API key"
+    assert (await unauthorized.check()).detail == "Gateway rejected the API key"
 
     def refuse(request: httpx2.Request) -> httpx2.Response:
         raise httpx2.ConnectError("refused", request=request)
 
     down = await _probe(httpx2.MockTransport(refuse)).check()
     assert down.status == "unavailable"
-    assert down.detail == "gateway unreachable (ConnectError)"
+    assert down.detail == "Gateway unreachable (ConnectError)"
 
     failing = await _probe(httpx2.MockTransport(lambda _r: httpx2.Response(500))).check()
-    assert (failing.status, failing.detail) == ("unavailable", "gateway answered HTTP 500")
+    assert (failing.status, failing.detail) == ("unavailable", "Gateway answered HTTP 500")

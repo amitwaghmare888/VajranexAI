@@ -67,11 +67,13 @@ export function CaseOverview({
       </Card>
       <Card
         title="Top claims"
-        className="lg:col-span-2 lg:row-span-2"
+        // self-start: sized to its claims, not stretched to the right column (QA-26).
+        className="lg:col-span-2 lg:row-span-2 lg:self-start"
         aside={
-          shown && (
+          shown &&
+          shown.claims.length > 0 && (
             <Link to="?tab=claims" className="text-xs text-primary hover:underline">
-              All {shown.claims.length} claims
+              {shown.claims.length === 1 ? 'View the claim' : `All ${shown.claims.length} claims`}
             </Link>
           )
         }

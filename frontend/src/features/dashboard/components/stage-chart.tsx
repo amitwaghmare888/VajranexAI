@@ -1,15 +1,14 @@
 import { Link } from 'react-router'
 
 import { STAGES, type StageInfo } from '@/shared/config/fraud'
+import { plural as pluralOf } from '@/shared/lib/plural'
 import { cn } from '@/shared/lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 // Tallest bar in px; the 112px plot area leaves room for the count above it.
 const BAR_MAX = 88
 
-function plural(count: number): string {
-  return `${String(count)} ${count === 1 ? 'case' : 'cases'}`
-}
+const plural = (count: number) => pluralOf(count, 'case')
 
 /** Cases per current stage, S1 to S8, among cases active in the period. Bars scale to the
  * busiest stage (the earliest on a tie), which is highlighted and named in the caption; each

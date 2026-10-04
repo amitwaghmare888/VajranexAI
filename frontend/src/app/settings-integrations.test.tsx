@@ -41,7 +41,7 @@ function integrations(offline = false): Schemas['IntegrationsOut'] {
     ],
     ai_gateway: { status: 'ok', detail: null },
     ai_gateway_endpoint: 'localhost:20128',
-    decision_model: { status: 'disabled', detail: 'rules backend (no model configured)' },
+    decision_model: { status: 'ok', detail: 'Keyword rules; no model to load' },
     decision_backend_configured: 'rules',
     decision_backend_active: 'rules',
   }
@@ -82,6 +82,9 @@ describe('Settings integrations and usage', () => {
     expect(row('URLhaus').getByText('42 of 500 this month')).toBeInTheDocument()
     expect(screen.getByText('localhost:20128')).toBeInTheDocument()
     expect(screen.getByText('Rules backend')).toBeInTheDocument()
+    // The rules backend answers every investigation: active, never "Off" (QA-11).
+    const decision = within(screen.getByRole('region', { name: 'Decision model' }))
+    expect(decision.getByText('Active')).toBeInTheDocument()
     expect(screen.getByText(/never shown here/)).toBeInTheDocument()
   })
 

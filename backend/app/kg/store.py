@@ -14,6 +14,10 @@ LABEL_MAX_LENGTH = 200
 # Only real identifiers link cases. Organisations (two applicants naming the same job portal),
 # people, amounts and structural nodes are common and say nothing about a shared operator.
 LINK_IDENTIFIER_TYPES = frozenset({"Phone", "Email", "URL", "Domain", "Account", "IP"})
+# Identifiers whose reuse links two cases. Hosting IPs are left out: a resolved IP is not in the
+# evidence, and shared hosting puts unrelated sites on one address (campaigns/config.yaml leaves
+# them out for the same reason).
+CROSS_CASE_TYPES = LINK_IDENTIFIER_TYPES - {"IP"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +56,7 @@ class GraphStore(Protocol):
         ...
 
     def shared_entities(self, workspace_id: str, case_id: str) -> list[SharedEntity]:
-        """Identifiers (`LINK_IDENTIFIER_TYPES`) of this case also mentioned by other cases."""
+        """Identifiers (`CROSS_CASE_TYPES`) of this case also mentioned by other cases."""
         ...
 
     def graph_features(self, workspace_id: str, case_id: str) -> dict[str, float]:

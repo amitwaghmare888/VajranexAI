@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 
+import { entityPath } from '@/shared/lib/entity-path'
+import { plural } from '@/shared/lib/plural'
 import { cn } from '@/shared/lib/utils'
 import { ConfidenceBar } from '@/shared/ui/confidence-bar'
 import { EntityChip } from '@/shared/ui/entity-chip'
@@ -134,7 +137,12 @@ export function Identifiers({ identifiers }: { identifiers: ReportIdentifier[] }
               threatIntel={item.threat_intel}
             />
             {others > 0 && (
-              <span className="text-xs text-muted-foreground">also in {others} other case(s)</span>
+              <Link
+                to={entityPath(`${item.type}:${item.value}`)}
+                className="rounded-sm text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                also in {plural(others, 'other case')}
+              </Link>
             )}
           </li>
         )

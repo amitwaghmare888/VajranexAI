@@ -74,11 +74,10 @@ export function UserMenu() {
               >
                 {initials(account.name)}
               </span>
-              <span className="flex min-w-0 flex-1 items-center gap-2 group-data-[collapsible=icon]:hidden">
+              {/* Role under the name, so the name keeps the full width (QA-18). */}
+              <span className="flex min-w-0 flex-1 flex-col leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="truncate text-sm font-medium text-foreground">{account.name}</span>
-                <span className="shrink-0 rounded-md border bg-surface-2 px-1.5 font-mono text-[11px] leading-4.5 text-muted-foreground">
-                  {role}
-                </span>
+                <span className="truncate text-xs text-muted-foreground">{role}</span>
               </span>
               <ChevronsUpDown
                 className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden"

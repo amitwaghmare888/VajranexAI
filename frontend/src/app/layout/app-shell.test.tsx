@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { primaryNavigation } from '@/shared/config/navigation'
-import { readyBody, sessionOf, stubApi } from '@/test/fake-api'
+import { problem, readyBody, sessionOf, stubApi } from '@/test/fake-api'
 
 import { AppProviders } from '../providers'
 import { createQueryClient } from '../query-client'
@@ -47,6 +47,7 @@ describe('AppShell', () => {
     expect(nav.getByRole('link', { name: 'Cases' })).toHaveAttribute('aria-current', 'page')
     expect(await screen.findByRole('heading', { name: 'No cases yet' })).toBeInTheDocument()
     expect(await screen.findByText('API online')).toBeInTheDocument()
+    expect(document.title).toBe('Cases · VAJRANEX AI') // QA-19
   })
 
   it('shows the user menu with name, workspace and role, and signs out', async () => {
@@ -97,15 +98,51 @@ describe('AppShell', () => {
     const user = userEvent.setup()
     renderAt('/dashboard')
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Search cases, phones and URLs (Ctrl K)' }),
-    )
+    await user.click(await screen.findByRole('button', { name: 'Search cases and pages (Ctrl K)' }))
 
     const palette = within(await screen.findByRole('dialog'))
     for (const item of primaryNavigation) {
       expect(palette.getByRole('option', { name: item.title })).toBeInTheDocument()
     }
     expect(palette.getByRole('option', { name: /Toggle sidebar/ })).toBeInTheDocument()
+  })
+
+  it('finds a case by its title in the command palette and opens it (QA-12)', async () => {
+    stubApi({
+      'GET /api/v1/auth/session': sessionOf(),
+      'GET /health/ready': () => Response.json(readyBody),
+      'GET /api/v1/cases': () =>
+        Response.json({
+          items: [{ id: 'case-7', reference: 'VX-2026-0007', title: 'TechNova joining fee' }],
+          next_cursor: null,
+        }),
+    })
+    const user = userEvent.setup()
+    const router = renderAt('/dashboard')
+
+    await user.click(await screen.findByRole('button', { name: 'Search cases and pages (Ctrl K)' }))
+    await user.type(await screen.findByRole('combobox'), 'technova')
+    await user.click(await screen.findByRole('option', { name: /TechNova joining fee/ }))
+
+    expect(router.state.location.pathname).toBe('/cases/case-7')
+  })
+
+  it('rechecks the API status as soon as a request fails (QA-23)', async () => {
+    let apiUp = true
+    stubApi({
+      'GET /api/v1/auth/session': sessionOf(),
+      'GET /health/ready': () =>
+        apiUp ? Response.json(readyBody) : problem(502, 'bad_gateway', 'Down'),
+      'GET /api/v1/campaigns': () => problem(502, 'bad_gateway', 'Down'),
+    })
+    renderAt('/dashboard')
+    expect(await screen.findByText('API online')).toBeInTheDocument()
+
+    apiUp = false
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Campaigns' }))
+
+    // Without waiting for the 30 s poll.
+    expect(await screen.findByText(/API (offline|unreachable|degraded)/)).toBeInTheDocument()
   })
 
   it('routes to the Campaigns page', async () => {

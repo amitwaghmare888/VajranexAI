@@ -182,7 +182,7 @@ describe('Live pipeline', () => {
     act(() => {
       source.emit(1, 'run', 'started', 'Investigation started')
       source.emit(2, 'ingest', 'started', 'Verifying evidence hashes')
-      source.emit(3, 'ingest', 'succeeded', 'Verified 1 evidence item(s)', 15)
+      source.emit(3, 'ingest', 'succeeded', 'Verified 1 evidence item against their SHA-256', 15)
       source.emit(4, 'agents', 'started', 'Analysing evidence')
       source.emit(5, 'agents', 'progress', 'Scanning text', { done: 0, total: 1 })
     })
@@ -289,6 +289,25 @@ describe('Live pipeline', () => {
     expect(screen.getAllByText('No report: the investigation failed.')).toHaveLength(3)
   })
 
+  it('stops the running step when the run fails without it (server restart)', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource)
+    stubCase({ runs: [run('run-1', 'running')], report: null })
+
+    renderCase()
+    await screen.findByRole('list', { name: 'Investigation steps' })
+    const source = lastEventSource()
+    act(() => {
+      source.emit(1, 'run', 'started', 'Investigation started')
+      source.emit(2, 'agents', 'started', 'Running specialist agents')
+      source.emit(3, 'agents', 'progress', 'Waiting for LLM extraction')
+      source.emit(4, 'run', 'failed', 'Interrupted by a server restart')
+    })
+
+    expect(await screen.findByText('Interrupted by a server restart')).toBeInTheDocument()
+    expect(stepState('Specialist agents')).toContain('failed')
+    expect(screen.queryByText('Waiting for LLM extraction')).not.toBeInTheDocument()
+  })
+
   it('keeps the previous results dimmed while a re-run updates them', async () => {
     vi.stubGlobal('EventSource', FakeEventSource)
     const previous = report('run-1', 'Old claim from the first run', 'Old summary.')
@@ -377,6 +396,6 @@ describe('Live pipeline', () => {
     expect(router.state.location.pathname).toBe(`/cases/${CASE.id}`)
     expect(screen.queryByLabelText('Loading case')).not.toBeInTheDocument()
     expect(screen.getByText('Queued, waiting for a free worker')).toBeInTheDocument()
-    expect(screen.getByText('1 evidence item(s)', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('1 evidence item', { exact: false })).toBeInTheDocument()
   })
 })

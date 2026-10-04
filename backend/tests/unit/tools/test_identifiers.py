@@ -41,6 +41,26 @@ def test_text_without_identifiers() -> None:
     assert extract_identifiers("Kal meeting 11 baje hai.") == []
 
 
+def test_bare_messaging_and_shortener_links() -> None:
+    """Task scams send bare Telegram and shortener links (QA-05)."""
+    text = "Join t.me/earnwithlikes now, form at bit.ly/3xYzAb or tasks.vip/join today."
+
+    assert [i.value for i in extract_identifiers(text) if i.type == "URL"] == [
+        "http://t.me/earnwithlikes",
+        "http://bit.ly/3xYzAb",
+        "http://tasks.vip/join",
+    ]
+
+
+def test_a_balance_is_not_a_transaction() -> None:
+    """QA-27: a bank alert's "Avl Bal" was listed as a transaction."""
+    text = "Rs 1,250.00 debited from A/c XX4321. Avl Bal Rs 23,410.55. Balance: INR 900"
+
+    assert [i.value for i in extract_identifiers(text) if i.type == "Transaction"] == [
+        "INR 1250.00"
+    ]
+
+
 def test_masked_account_numbers_are_not_accounts() -> None:
     for text in (
         "debited from your A/c XX4417 on 26-Sep-26",

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta, timezone
 
 from app.core.schemas import Severity
+from app.core.text import plural
 
 _PDF_DATE = re.compile(
     r"^D:(?P<y>\d{4})(?P<mo>\d{2})?(?P<d>\d{2})?(?P<h>\d{2})?(?P<mi>\d{2})?(?P<s>\d{2})?"
@@ -90,7 +91,7 @@ def anomalies(metadata: dict[str, str], now: datetime) -> list[DocumentAnomaly]:
         found.append(
             DocumentAnomaly(
                 "edited_after_creation",
-                f"The document was modified {days} day(s) after it was created.",
+                f"The document was modified {plural(days, 'day')} after it was created.",
                 "LOW",
                 0.4,
                 "ModDate",

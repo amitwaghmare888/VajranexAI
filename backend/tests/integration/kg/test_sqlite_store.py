@@ -130,6 +130,21 @@ def test_only_real_identifiers_link_cases(session: Session) -> None:
     assert store.graph_features(first.workspace_id, first.case_id)["shared_entity_count"] == 0
 
 
+def test_a_shared_hosting_ip_alone_does_not_link_cases(session: Session) -> None:
+    """Two unrelated phishing domains on one shared host (QA-02)."""
+    ip = Entity(type="IP", value="203.0.113.45", raw="203.0.113.45")
+    other = Entity(type="Domain", value="sbi-kyc-update.in", raw="sbi-kyc-update.in")
+    first = seed_case(session, ["a"])
+    second = seed_case(session, ["b"], workspace_id=first.workspace_id)
+    store = SqliteGraphStore(session)
+    for request, evidence, domain in ((first, "ev-1", DOMAIN), (second, "ev-2", other)):
+        nodes, edges = rows_for_finding(request.case_id, _finding(evidence, domain, ip))
+        store.upsert(request.workspace_id, request.case_id, nodes, edges)
+
+    assert store.shared_entities(first.workspace_id, first.case_id) == []
+    assert store.linked_cases(first.workspace_id, {first.case_id}) == set()
+
+
 def test_graph_features(session: Session) -> None:
     request = seed_case(session, ["x"])
     store = SqliteGraphStore(session)

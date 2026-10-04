@@ -96,7 +96,10 @@ NOUL_CUES: dict[str, tuple[Cue, ...]] = {
             0.55,
         ),
         cue(r"\b(?:officer|inspector|department|calling from|this is .{0,20} from)\b", 0.5),
+        # Digital-arrest calls name a police unit or agency rather than "police".
+        cue(r"\b(?:cyber crime|crime branch|narcotics|ncb|enforcement directorate)\b", 0.6),
         cue(r"बैंक|पुलिस|सरकार|आरबीआई|सीबीआई|कस्टम|अधिकारी", 0.6),
+        cue(r"इंस्पेक्टर|क्राइम ब्रांच|साइबर क्राइम|नारकोटिक्स|थाने", 0.6),
     ),
     "unrealistic_offer": (
         cue(
@@ -132,7 +135,8 @@ NOUL_CUES: dict[str, tuple[Cue, ...]] = {
             negatable=True,
         ),
         cue(r"\b(?:band ho jayega|block ho jayega|giraftar|jail ho|case darj|kat jayega)\b", 0.8),
-        cue(r"बंद हो जाएगा|ब्लॉक|गिरफ्तार|जेल|कानूनी कार्रवाई", 0.8),
+        cue(r"\b(?:digital arrest|money laundering|drugs (?:found|in))\b", 0.85),
+        cue(r"बंद हो जाएगा|ब्लॉक|गिरफ्तार|जेल|कानूनी कार्रवाई|अरेस्ट|ड्रग्स|मनी लॉन्ड्रिंग|वारंट", 0.8),
     ),
 }
 

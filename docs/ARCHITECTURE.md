@@ -59,7 +59,7 @@ See ADR 0002 for the reasoning.
 - **Rate limits.** Sign-in allows 5 attempts per minute per IP and email; sign-up allows 5 per minute per IP. Limited requests get 429 with `Retry-After`. Failures use generic messages.
 
 Health: `GET /health/live` (process up, no dependency checks) and `GET /health/ready` (200 when every required check passes, 503 with per-check detail otherwise).
-- Required: `database`: reachable and at the Alembic head (`infra/migrations.py`); otherwise `fail` with "database not migrated: run just migrate", and starting an investigation answers 503 `database_not_migrated`. `just dev` runs `just migrate` first.
+- Required: `database`: reachable and at the Alembic head (`infra/migrations.py`); otherwise `fail` with "Database not migrated: run just migrate", and starting an investigation (or any API call that hits a missing table) answers 503 `database_not_migrated`. `just dev` runs `just migrate` first.
 - Optional, marked `"optional": true`, never cause a 503 (offline mode is a supported state):
   - `llm_gateway`: `disabled` when `LLM_ENABLED=false`; otherwise `GET /v1/models` with a 5 s timeout, cached for 60 s, so readiness polling never spends quota.
   - `decision_model`: `disabled` for the rules backend, `ok` with checkpoint and short revision when Laya is loaded, `unavailable` (with the reason) when Laya could not load or the LLM gateway is down. The rules backend answers in both unavailable cases.

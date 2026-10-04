@@ -157,6 +157,48 @@ describe('auth routes', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
   })
 
+  it('sends the user to sign in when the session ends while they use the app', async () => {
+    let expired = false
+    const unauthorized = () => problem(401, 'unauthenticated', 'Your session has expired.')
+    const { requests } = stubApi({
+      'GET /api/v1/auth/session': () => (expired ? signedOut() : sessionOf()()),
+      'GET /api/v1/auth/csrf': () => Response.json({ csrf_token: 'tok' }),
+      'POST /api/v1/auth/refresh': unauthorized,
+      'GET /api/v1/watchlist': () =>
+        expired
+          ? unauthorized()
+          : Response.json({ items: [], matches_this_week: 0, cases_flagged: 0 }),
+      'GET /api/v1/notifications': () =>
+        expired ? unauthorized() : Response.json({ items: [], unread: 0 }),
+      'GET /health/ready': () => Response.json(readyBody),
+    })
+    const router = renderAt('/dashboard')
+    const user = userEvent.setup()
+    await screen.findByRole('button', { name: 'Account menu for Asha Rao' })
+
+    expired = true
+    await user.click(screen.getByRole('link', { name: 'Watchlist' }))
+
+    await screen.findByRole('heading', { name: 'Sign in' })
+    expect(router.state.location.search).toBe('?next=%2Fwatchlist')
+    // A 401 is not retried: one watchlist request, one refresh attempt.
+    expect(requests.filter((r) => r.url.endsWith('/api/v1/watchlist'))).toHaveLength(1)
+  })
+
+  it('does not retry a request the server answered with 404', async () => {
+    const { requests } = stubApi({
+      'GET /api/v1/auth/session': sessionOf(),
+      'GET /health/ready': () => Response.json(readyBody),
+    })
+    renderAt('/cases/00000000-0000-0000-0000-000000000000')
+
+    await screen.findByRole('heading', { name: 'Case not found' })
+    // The runs query has one observer: a retry (after TanStack's 1 s delay) would make this two.
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    const runs = requests.filter((r) => r.url.includes('-000000000000/investigations'))
+    expect(runs).toHaveLength(1)
+  })
+
   it('refreshes once when the access token expired but a refresh cookie exists', async () => {
     let refreshed = false
     const { requests } = stubApi({

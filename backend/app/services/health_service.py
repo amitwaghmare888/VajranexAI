@@ -118,9 +118,9 @@ def ocr_check(engine: OcrEngine | None) -> ComponentCheck:
 
 
 def decision_check(status: DecisionStatus, gateway: ProbeResult | None) -> ComponentCheck:
-    """Readiness of the configured decision backend; rules is always there, so it is `disabled`."""
+    """Readiness of the configured decision backend; rules needs no model and is always `ok`."""
     if status.configured == "rules":
-        return ComponentCheck("disabled", "rules backend (no model configured)", optional=True)
+        return ComponentCheck("ok", "Keyword rules; no model to load", optional=True)
     if status.configured == "laya":
         if status.active == "laya":
             revision = (status.revision or "")[:7]

@@ -39,7 +39,11 @@ def test_an_investigator_adds_changes_and_removes_an_entry(
 
     duplicate = api.post("/api/v1/watchlist", {**PHONE_ENTRY, "value": "09876543210"})
     assert duplicate.status_code == 409
-    assert api.post("/api/v1/watchlist", {**PHONE_ENTRY, "value": "not a phone"}).status_code == 422
+    invalid = api.post("/api/v1/watchlist", {**PHONE_ENTRY, "value": "not a phone"})
+    assert invalid.status_code == 422
+    assert invalid.json()["detail"] == "Not a valid phone number: check the value"
+    bad_url = api.post("/api/v1/watchlist", {**PHONE_ENTRY, "type": "URL", "value": "no url"})
+    assert bad_url.json()["detail"] == "Not a valid URL: check the value"  # QA-17
     assert api.post("/api/v1/watchlist", {**PHONE_ENTRY, "type": "Person"}).status_code == 422
 
     changed = api.patch(f"/api/v1/watchlist/{entry['id']}", {"status": "suspicious"}).json()

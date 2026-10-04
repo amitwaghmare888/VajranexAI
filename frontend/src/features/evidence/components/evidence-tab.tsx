@@ -3,6 +3,7 @@ import { FileSearch, LoaderCircle, Plus, RotateCw, ShieldCheck, Upload } from 'l
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { showErrorToast } from '@/shared/ui/error-toast'
@@ -25,7 +26,8 @@ export function EvidenceTab({ caseId, canEdit }: { caseId: string; canEdit: bool
   const evidence = useCaseEvidence(caseId)
   const top = evidence.data?.filter((item) => !item.parent_evidence_id) ?? []
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+    // Viewers have no add panel: the list takes the full width (QA-22).
+    <div className={cn('grid gap-4', canEdit && 'lg:grid-cols-[minmax(0,1fr)_380px]')}>
       <section className={CARD} aria-labelledby="evidence-list-title">
         <h2 id="evidence-list-title" className="text-base font-semibold">
           Evidence · {top.length}

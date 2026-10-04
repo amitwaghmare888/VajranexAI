@@ -12,6 +12,7 @@ import {
 import { formatBytes } from '@/shared/lib/format-bytes'
 import { Button } from '@/shared/ui/button'
 import { MonoText } from '@/shared/ui/mono-text'
+import { plural } from '@/shared/lib/plural'
 
 import type { QueueItem } from '../types'
 
@@ -71,8 +72,9 @@ export function UploadQueueList({
                 {item.result?.duplicate && <span>Already in the case</span>}
                 {item.result && item.result.derived_count > 0 && (
                   <span>
-                    {item.result.derived_count}{' '}
-                    {item.sniff?.kind === 'chat' ? 'messages' : 'derived item(s)'}
+                    {item.sniff?.kind === 'chat'
+                      ? plural(item.result.derived_count, 'message')
+                      : plural(item.result.derived_count, 'derived item')}
                   </span>
                 )}
               </p>

@@ -173,7 +173,7 @@ def test_start_is_refused_with_503_while_the_database_is_not_migrated(
     assert response.status_code == 503
     body = response.json()
     assert body["code"] == "database_not_migrated"
-    assert body["detail"] == "database not migrated: run just migrate"
+    assert body["detail"] == "Database not migrated: run just migrate"
     assert pipeline.requests == []
 
 

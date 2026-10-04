@@ -76,8 +76,14 @@ const REPORT: CaseReport = {
       label: 'hr.technova@okaxis',
       other_case_ids: [],
     },
+    {
+      type: 'Phone',
+      value: '+919876543210',
+      label: '+91 98765 43210',
+      other_case_ids: ['case-0141'],
+    },
   ],
-  entities_summary: { Account: 1 },
+  entities_summary: { Account: 1, Phone: 1 },
   recommended_actions: ['Do not pay any fee or deposit.'],
   limitations: ['LLM extraction was off (offline mode).'],
   narrative: 'Overall risk is high.',
@@ -246,6 +252,15 @@ describe('Case workspace', () => {
       screen.getByText('A payment identifier (UPI ID, account or amount) is present'),
     ).toBeInTheDocument()
     expect(screen.getByText('hr.technova@okaxis')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View the claim' })).toHaveAttribute(
+      'href',
+      `/cases/${CASE.id}?tab=claims`,
+    )
+    // A linked identifier leads to its profile, which lists the other cases (QA-06).
+    expect(screen.getByRole('link', { name: 'also in 1 other case' })).toHaveAttribute(
+      'href',
+      '/entities/Phone%3A%2B919876543210',
+    )
     // Reference in the header and the breadcrumb ("Cases / VX-2026-0142").
     const crumbs = screen.getByRole('navigation', { name: 'breadcrumb' })
     expect(within(crumbs).getByRole('link', { name: 'Cases' })).toHaveAttribute('href', '/cases')
@@ -257,10 +272,12 @@ describe('Case workspace', () => {
     expect(source.url).toContain('/api/v1/investigations/run-1/events')
     source.emit(1, 'run', 'started', 'Investigation started')
     source.emit(2, 'ingest', 'started', 'Verifying')
-    source.emit(3, 'ingest', 'succeeded', 'Verified 1 evidence item(s)')
+    source.emit(3, 'ingest', 'succeeded', 'Verified 1 evidence item against their SHA-256')
     source.emit(4, 'run', 'succeeded', 'Investigation complete')
 
-    expect(await screen.findByText('Verified 1 evidence item(s)')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Verified 1 evidence item against their SHA-256'),
+    ).toBeInTheDocument()
     expect(screen.getByText('Investigation complete')).toBeInTheDocument()
     expect(source.closed).toBe(true)
   })

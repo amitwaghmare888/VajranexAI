@@ -45,7 +45,9 @@ def main() -> None:
         "counts": dict(sorted(counts.items())),
         "assignment": assignment,
     }
-    SPLIT_FILE.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", "utf-8")
+    SPLIT_FILE.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", "utf-8", newline="\n"
+    )
     print(f"wrote {SPLIT_FILE.name}: {dict(sorted(counts.items()))}")
 
 

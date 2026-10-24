@@ -76,7 +76,9 @@ def write_fixtures(listing: dict[str, Any], folder: Path) -> Path:
             body = {"matches": matches} if verdict == "malicious" else {}
             safe_browsing[url] = {"status": 200, "body": body}
     for name, data in (("virustotal", virustotal), ("safe_browsing", safe_browsing)):
-        (folder / f"{name}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+        (folder / f"{name}.json").write_text(
+            json.dumps(data, indent=2), encoding="utf-8", newline="\n"
+        )
     return folder
 
 
@@ -87,7 +89,7 @@ def load_listing(path: Path = TI_LISTING_FILE) -> dict[str, Any]:
 
 def main() -> None:
     listing = make_listing()
-    TI_LISTING_FILE.write_text(json.dumps(listing, indent=2) + "\n", encoding="utf-8")
+    TI_LISTING_FILE.write_text(json.dumps(listing, indent=2) + "\n", encoding="utf-8", newline="\n")
     verdicts = [e["verdict"] for e in listing["urls"].values()]
     print(
         f"wrote {TI_LISTING_FILE.name}: {verdicts.count('malicious')} malicious, "

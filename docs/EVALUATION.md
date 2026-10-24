@@ -48,9 +48,9 @@ in lifecycle order, which is how the system defines it):
 |---|---|
 | S1 Initial contact | makes an unsolicited approach: an offer, a selection, a win, a "problem" with the victim's account or parcel |
 | S2 Social engineering | applies pressure or builds false trust: urgency, secrecy, unrealistic returns, moving to WhatsApp or Telegram |
-| S3 Phishing delivery | delivers a link, app or QR code meant to deceive or harvest |
+| S3 Phishing delivery | delivers a link, app or QR code meant to deceive or harvest (a WhatsApp or Telegram group link is S2, moving off-platform) |
 | S4 Credential harvest | asks for an OTP, PIN, password, card, KYC or Aadhaar/PAN details |
-| S5 Impersonation | poses as a named bank, agency, police, courier, utility or company |
+| S5 Impersonation | claims to speak for a real bank, government agency, police, courier, utility or well-known company (a company the scammer invented is not impersonation) |
 | S6 Account takeover | tries to gain control of an account, device or number (remote-access app, SIM swap, linked device) |
 | S7 Financial exploitation | asks the victim to pay (fee, fine, deposit, tax, charge) |
 | S8 Money movement | moves the money on: "safe account" transfers, mule accounts, splitting or forwarding funds |
@@ -64,19 +64,22 @@ message names an organisation; context). A claim of any other template, or one a
 message other than `organization_named`, counts as incorrect.
 
 ### 2.2 Stage sequences
-Each sequence is a chat (`sender`, `text`, `stage` per message; victim replies have no stage). It is
-investigated prefix by prefix as one pasted chat. For a prefix ending at message k:
+Each sequence is a chat (`sender`, `text`, `stages` per message: the stages that message shows;
+victim replies have none). It is investigated prefix by prefix as one pasted chat. For a prefix
+ending at message k:
 - truth reached = the stages of messages 1..k; truth current = the latest of them in lifecycle order;
-- truth next = the stage of the first later message whose stage is not yet reached (prefixes with
-  no such message are not scored for next stage);
-- a prefix is scored only when message k carries a stage (the scammer just acted).
+- truth next = the stages of the first later message that shows a stage not yet reached (only those
+  new stages); prefixes with no such message are not scored for next stage. Top-1 is correct when
+  the first prediction is in that set, top-2 when either of the two is;
+- a prefix is scored only when message k shows a stage (the scammer just acted).
 
 ### 2.3 UCI SMS Spam Collection
 Almeida, Hidalgo and Yamakami (2011), UCI Machine Learning Repository, CC BY 4.0. Used for binary
 detection only. Limitations stated with every number: English only, mostly 2000s UK SMS, and
 spam is not fraud (a promotional message is spam but no fraud stage applies). The VAJRANEX pipeline
-is run on a fixed stratified sample of the UCI test part (seed below) because each run writes a full
-provenance record; baselines are reported on both the full test part and the sample.
+and both baselines run on the whole UCI test part. (The first draft of this design used a sample,
+because each run writes a full provenance record; a probe before any evaluation run measured
+about 0.1 s per offline investigation, so the sample was dropped. No result was looked at.)
 
 ### 2.4 Threat-intelligence fixtures
 Modes C and D need threat-intelligence answers without network or keys. `ti_listing.json` lists

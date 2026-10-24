@@ -1,0 +1,172 @@
+{
+  "seed": 20261024,
+  "coverage": 0.5,
+  "urls": {
+    "http://amazon-gift-claim.xyz/win": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://axis-pan-link.co/form": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://bit.ly/icici-rwd77": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://bluedart-redeliver.in/app.apk": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal"
+      ]
+    },
+    "http://flipkart-refund.help/upi": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal"
+      ]
+    },
+    "http://hdfc-netbank-kyc.in/login": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://incometax-refund-gov.in/claim": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://indiapost-in.help/track": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal",
+        "safe_browsing"
+      ]
+    },
+    "http://jaldi-cash.top/app": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal",
+        "safe_browsing"
+      ]
+    },
+    "http://mseb-billupdate.in/pay": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://paisa-turant.top/loan.apk": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://paytm-kyc-renew.in/update": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://rupeefast-loan.top/app.apk": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal"
+      ]
+    },
+    "http://sbi-kyc-update.in/login": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal",
+        "safe_browsing"
+      ]
+    },
+    "http://sbi-kyc-verify.top/update": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal"
+      ]
+    },
+    "http://sbi-yono-kyc.in/update": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal",
+        "safe_browsing"
+      ]
+    },
+    "http://t.me/likeearn_task8": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://t.me/reviewpaise_grp": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://t.me/taskhub_earn": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://tcs-joining-form.in/apply": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal",
+        "safe_browsing"
+      ]
+    },
+    "http://technova-careers.in/apply": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://technova-careers.in/verify": {
+      "verdict": null,
+      "sources": []
+    },
+    "http://testsafebrowsing.appspot.com/s/phishing.html": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal"
+      ]
+    },
+    "https://coinmax-trade.in/app": {
+      "verdict": null,
+      "sources": []
+    },
+    "https://flipkart-spinwin.top/claim": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal"
+      ]
+    },
+    "https://indiapost-redelivery.top/pay": {
+      "verdict": null,
+      "sources": []
+    },
+    "https://infosys-careers-onboard.in/verify": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal",
+        "safe_browsing"
+      ]
+    },
+    "https://primeacad-trade.in/download": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal",
+        "safe_browsing"
+      ]
+    },
+    "https://primegains-pro.in/app": {
+      "verdict": "malicious",
+      "sources": [
+        "virustotal",
+        "safe_browsing"
+      ]
+    },
+    "https://www.amazon.in/gp/your-account/order-history": {
+      "verdict": "clean",
+      "sources": [
+        "virustotal",
+        "safe_browsing"
+      ]
+    },
+    "https://www.indiapost.gov.in/": {
+      "verdict": "clean",
+      "sources": [
+        "virustotal",
+        "safe_browsing"
+      ]
+    }
+  }
+}

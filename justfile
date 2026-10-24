@@ -42,7 +42,7 @@ e2e:
 lint:
     uv --directory backend run ruff check .
     uv --directory backend run ruff format --check .
-    uv --directory backend run mypy app
+    uv --directory backend run mypy app eval
     uv --directory backend run lint-imports
     pnpm --dir frontend lint
     pnpm --dir frontend typecheck
@@ -75,6 +75,10 @@ seed: migrate
 demo:
     @echo "demo: not implemented yet (Sprint 4: 'just demo' must work offline)."
 
-# Run evaluation and ablation (stub until Sprint 5)
+# Download the UCI SMS Spam Collection for the evaluation (network, once; gitignored)
+eval-data:
+    uv --directory backend run python -m eval.uci
+
+# Run the evaluation and ablation offline on the test split (docs/EVALUATION.md); writes backend/eval/results
 eval:
-    @echo "eval: not implemented yet (Sprint 5: evaluation and ablation)."
+    uv --directory backend run --group eval python -m eval.run

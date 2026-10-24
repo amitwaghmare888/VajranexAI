@@ -1,0 +1,8 @@
+key,name,precision,recall,f1,accuracy,current_stage_accuracy,reached_macro_f1,next_top1,next_top2,confirmed_correct,uci_f1
+A,A. Pattern rules only,0.9615,0.625,0.7576,0.7377,0.05,0.0784,0.02,0.04,,0.1861
+B,B. A + decision layer (rules backend),0.9429,0.825,0.88,0.8525,0.175,0.1668,0.12,0.14,,0.251
+C,C. B + threat intelligence (fixtures),0.95,0.95,0.95,0.9344,0.175,0.2755,0.2,0.28,,0.251
+D_isolated,D without cross-case (own workspace),0.9444,0.85,0.8947,0.8689,0.3,0.3154,0.12,0.26,,0.1893
+D,D. Full system,0.9444,0.85,0.8947,0.8689,0.3,0.3154,0.12,0.26,1.0,0.1893
+keyword,Baseline: keyword filter,0.75,0.3,0.4286,0.4754,,,,,,0.7197
+naive_bayes,Baseline: Naive Bayes (UCI dev),0.7333,0.55,0.6286,0.5738,,,,,,0.9382

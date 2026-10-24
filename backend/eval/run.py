@@ -11,6 +11,7 @@ not run, with the reason; everything else still runs.
 import argparse
 import asyncio
 import logging
+import os
 import shutil
 import sys
 import tempfile
@@ -43,6 +44,11 @@ NOT_RUN = "not run"
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Before numpy loads (scikit-learn and matplotlib import it lazily): OpenBLAS reserves a
+    # buffer per thread at import and can fail to allocate them on a laptop; one thread is
+    # plenty for a small Naive Bayes, and results do not depend on it.
+    for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ.setdefault(name, "1")
     args = _parser().parse_args(argv)
     structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(logging.WARNING))
     out = Path(args.out) if args.out else RESULTS / ("dev" if args.split == "dev" else "")

@@ -1,5 +1,7 @@
 """Claims need provenance support; anomalies cite artifacts; the audit log is append-only."""
 
+from datetime import timedelta
+
 import pytest
 from sqlmodel import Session
 
@@ -160,6 +162,10 @@ def test_audit_log_records_and_lists_newest_first(session: Session, chain: Chain
         actor_user_id=ACTOR_USER_ID,
         ip="203.0.113.7",
     )
+    # Back-to-back inserts can share a timestamp (the Windows clock ticks every ~15.6 ms), and the
+    # id tie-break is a random UUID, so make the order explicit.
+    viewed.created_at -= timedelta(seconds=1)
+    session.flush()
     exported = repo.record(
         action="export",
         target_type="case",

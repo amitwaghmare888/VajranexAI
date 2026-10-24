@@ -7,6 +7,12 @@ classification:
   reached_threshold: 0.5
   # Agent stage hints are unconfirmed observations: weighted like an INFERRED claim.
   hint_weight: 0.6
+  # Per-stage overrides of hint_weight. S3 (Sprint 5, QA-29, dev split only): a brand look-alike
+  # link is local evidence that a phishing link was delivered, but its hint (0.75) scored
+  # 0.6 x 0.75 = 0.45 and missed the threshold whenever threat intelligence could not answer.
+  # Dev split, TI unreachable: S3 recall 0.25 -> 1.00 (precision 1.00 -> 1.00), reached macro F1
+  # 0.278 -> 0.353; other stages unchanged. See docs/EVALUATION.md, section 7.
+  stage_hint_weights: {S3_PHISHING_DELIVERY: 0.7}
   claim_weights: {CONFIRMED: 1.0, INFERRED: 0.6, CONTEXT: 0.2}
   # Scores add up across hints and claims; the reported stage confidence is capped so an
   # uncalibrated sum never reads as certainty.

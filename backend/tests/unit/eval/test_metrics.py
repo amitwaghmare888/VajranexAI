@@ -24,12 +24,14 @@ def test_binary_with_no_positive_prediction_has_no_precision() -> None:
 
     assert result["precision"] is None
     assert result["recall"] == 0.0
-    assert result["f1"] is None
+    assert result["f1"] == 0.0  # a positive class never predicted scores 0, not n/a
 
 
-def test_f1_of_zero_precision_and_recall_is_zero() -> None:
+def test_f1_is_na_only_without_truth_and_prediction() -> None:
     assert metrics.f1(0.0, 0.0) == 0.0
-    assert metrics.f1(None, 0.5) is None
+    assert metrics.f1(None, 0.0) == 0.0
+    assert metrics.f1(0.0, None) == 0.0
+    assert metrics.f1(None, None) is None
 
 
 def test_binary_by_group_splits_per_value() -> None:
@@ -58,10 +60,10 @@ def test_accuracy_matches_none_with_none() -> None:
 
 
 def test_set_precision_recall_per_label_and_macro() -> None:
-    truth = [{"S1", "S2"}, {"S7"}, set()]
+    truth = [{"S1", "S2"}, {"S7"}, {"S6"}]
     pred = [{"S1"}, {"S7", "S2"}, {"S2"}]
 
-    result = metrics.set_precision_recall(truth, pred, ["S1", "S2", "S7", "S8"])
+    result = metrics.set_precision_recall(truth, pred, ["S1", "S2", "S7", "S8", "S6"])
 
     per = result["per_label"]
     assert (per["S1"]["precision"], per["S1"]["recall"]) == (1.0, 1.0)
@@ -70,10 +72,12 @@ def test_set_precision_recall_per_label_and_macro() -> None:
     assert per["S2"]["predicted"] == 2
     assert per["S8"]["precision"] is None
     assert per["S8"]["recall"] is None
-    # S8 has no F1, so the macro average is over S1, S2 and S7.
-    assert result["macro_f1"] == pytest.approx(0.6667)
+    assert per["S8"]["f1"] is None
+    assert (per["S6"]["precision"], per["S6"]["recall"], per["S6"]["f1"]) == (None, 0.0, 0.0)
+    # S8 (no truth, no prediction) has no F1; S6 (never predicted) counts as 0: (1+0+1+0)/4.
+    assert result["macro_f1"] == 0.5
     assert result["micro_precision"] == 0.5  # 2 of 4 predictions
-    assert result["micro_recall"] == pytest.approx(0.6667)  # 2 of 3 truths
+    assert result["micro_recall"] == 0.5  # 2 of 4 truths
 
 
 def test_top_k_accuracy_counts_any_hit_in_the_first_k() -> None:

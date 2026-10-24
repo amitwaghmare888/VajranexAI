@@ -19,10 +19,12 @@ def ratio(numerator: float, denominator: float) -> float | None:
 
 
 def f1(precision: float | None, recall: float | None) -> float | None:
-    """Harmonic mean; None when either part is n/a, 0.0 when both are zero."""
-    if precision is None or recall is None:
+    """Harmonic mean. None only when both parts are n/a (no truth and no prediction). When one
+    part is n/a the other is necessarily 0 (truth never predicted, or predictions with no truth),
+    so F1 is 0: a stage the system never names still counts against the macro average."""
+    if precision is None and recall is None:
         return None
-    if precision + recall == 0:
+    if precision is None or recall is None or precision + recall == 0:
         return 0.0
     return round(2 * precision * recall / (precision + recall), DIGITS)
 

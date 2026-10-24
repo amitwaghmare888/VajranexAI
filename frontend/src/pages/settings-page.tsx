@@ -2,6 +2,7 @@ import {
   Activity,
   BarChart3,
   Building2,
+  FlaskConical,
   KeyRound,
   Lock,
   User,
@@ -11,6 +12,7 @@ import {
 import { Link, useSearchParams } from 'react-router'
 
 import { useMe, type Role } from '@/features/auth'
+import { EvaluationSection } from '@/features/evaluation'
 import { IntegrationsSection, OfflineModeSection, UsageSection } from '@/features/settings'
 import { SystemHealthPanel } from '@/features/system-status'
 import { cn } from '@/shared/lib/utils'
@@ -44,6 +46,7 @@ const SECTIONS: readonly Section[] = [
   { id: 'offline', label: 'Offline mode', icon: WifiOff },
   { id: 'usage', label: 'Usage', icon: BarChart3 },
   { id: 'health', label: 'System health', icon: Activity },
+  { id: 'evaluation', label: 'Evaluation', icon: FlaskConical },
   {
     id: 'security',
     label: 'Security',
@@ -61,6 +64,7 @@ const BUILT: Partial<Record<string, () => React.JSX.Element>> = {
   integrations: IntegrationsSection,
   offline: OfflineModeSection,
   usage: UsageSection,
+  evaluation: EvaluationSection,
 }
 const ROLE_LABEL: Record<Role, string> = {
   admin: 'Admin',
@@ -113,7 +117,7 @@ export function SettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Settings"
-        description="Profile, workspace, integrations and system health."
+        description="Profile, workspace, integrations, system health and evaluation results."
       />
       <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
         <nav aria-label="Settings sections">

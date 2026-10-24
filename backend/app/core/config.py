@@ -115,6 +115,8 @@ class Settings(BaseSettings):
     # "not configured"; USE_FIXTURES answers from recorded responses (tests, offline demos).
     threat_intel_enabled: bool = False
     use_fixtures: bool = False
+    # Where `just eval` writes its results; the Evaluation page reads `summary.json` from here.
+    eval_results_dir: Path = BACKEND_ROOT / "eval" / "results"
     ti_fixtures_dir: Path = BACKEND_ROOT / "tests" / "fixtures" / "threat_intel"
     virustotal_api_key: SecretStr = SecretStr("")
     google_safe_browsing_api_key: SecretStr = SecretStr("")

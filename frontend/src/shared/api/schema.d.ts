@@ -363,6 +363,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/evaluation': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Latest Evaluation
+     * @description Headline ablation and baseline table, risk distribution, stage and next-stage scores,
+     *     campaign scores and latency from the latest `just eval` run. 404 when there is none.
+     */
+    get: operations['latest_evaluation_api_v1_evaluation_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/cases/{case_id}/evidence/files': {
     parameters: {
       query?: never
@@ -900,6 +921,15 @@ export interface components {
       /** Active Days */
       active_days: number
     }
+    /** CampaignScoreOut */
+    CampaignScoreOut: {
+      /** Variant */
+      variant: string
+      /** Precision */
+      precision: number | null
+      /** Recall */
+      recall: number | null
+    }
     /** CaseCreateIn */
     CaseCreateIn: {
       /** Title */
@@ -1217,6 +1247,71 @@ export interface components {
       /** Evidence */
       evidence: components['schemas']['EntityEvidenceOut'][]
     }
+    /** EvaluationOut */
+    EvaluationOut: {
+      /** Split */
+      split: string
+      /** Seed */
+      seed: number
+      /** Messages */
+      messages: number
+      /** Scam */
+      scam: number
+      /** Genuine */
+      genuine: number
+      /** Sequences */
+      sequences: number | null
+      /** Prefixes */
+      prefixes: number | null
+      /** Uci Test Messages */
+      uci_test_messages: number | null
+      /** Headline */
+      headline: components['schemas']['EvaluationRowOut'][]
+      /** Risk */
+      risk: components['schemas']['RiskCountsOut'][]
+      /** Stages */
+      stages: components['schemas']['StageScoreOut'][]
+      /** Next Stage */
+      next_stage: components['schemas']['NextStageScoreOut'][]
+      /** Campaigns */
+      campaigns: components['schemas']['CampaignScoreOut'][]
+      /** Latency Median S */
+      latency_median_s: number | null
+      /** Latency P95 S */
+      latency_p95_s: number | null
+      /** Notes */
+      notes: string[]
+    }
+    /**
+     * EvaluationRowOut
+     * @description One ablation mode or baseline. A None rate is "n/a" (zero denominator or not measured).
+     */
+    EvaluationRowOut: {
+      /** Key */
+      key: string
+      /** Name */
+      name: string
+      /** Precision */
+      precision: number | null
+      /** Recall */
+      recall: number | null
+      /** F1 */
+      f1: number | null
+      /** Accuracy */
+      accuracy: number | null
+      /** Current Stage Accuracy */
+      current_stage_accuracy: number | null
+      /** Reached Macro F1 */
+      reached_macro_f1: number | null
+      /** Next Top1 */
+      next_top1: number | null
+      /** Next Top2 */
+      next_top2: number | null
+      /** Confirmed Correct */
+      confirmed_correct: number | null
+      /** Uci F1 */
+      uci_f1: number | null
+    }
     /** EvidenceCreateIn */
     EvidenceCreateIn: {
       /**
@@ -1477,6 +1572,15 @@ export interface components {
       /** Password */
       password: string
     }
+    /** NextStageScoreOut */
+    NextStageScoreOut: {
+      /** Name */
+      name: string
+      /** Top1 */
+      top1: number | null
+      /** Top2 */
+      top2: number | null
+    }
     /** NotificationOut */
     NotificationOut: {
       /** Id */
@@ -1720,6 +1824,19 @@ export interface components {
       /** Case Count */
       case_count: number
     }
+    /** RiskCountsOut */
+    RiskCountsOut: {
+      /** Label */
+      label: string
+      /** Low */
+      low: number
+      /** Medium */
+      medium: number
+      /** High */
+      high: number
+      /** Critical */
+      critical: number
+    }
     /** RunningInvestigationOut */
     RunningInvestigationOut: {
       /** Run Id */
@@ -1782,6 +1899,19 @@ export interface components {
       password: string
       /** Workspace Name */
       workspace_name: string
+    }
+    /** StageScoreOut */
+    StageScoreOut: {
+      /** Stage */
+      stage: string
+      /** Precision */
+      precision: number | null
+      /** Recall */
+      recall: number | null
+      /** F1 */
+      f1: number | null
+      /** Support */
+      support: number
     }
     /** TelecomSimulationIn */
     TelecomSimulationIn: {
@@ -2594,6 +2724,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  latest_evaluation_api_v1_evaluation_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EvaluationOut']
         }
       }
     }

@@ -9,6 +9,7 @@ from app.api.v1.routers import (
     claims,
     dashboard,
     entities,
+    evaluation,
     evidence,
     graph,
     investigations,
@@ -23,6 +24,7 @@ api_router.include_router(cases.router)
 api_router.include_router(claims.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(entities.router)
+api_router.include_router(evaluation.router)
 api_router.include_router(evidence.router)
 api_router.include_router(graph.router)
 api_router.include_router(investigations.router)

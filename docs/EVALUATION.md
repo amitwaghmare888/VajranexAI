@@ -368,7 +368,10 @@ Patterns across the misses:
   prior P1 does not exist yet.
 - **Rules decision backend, not Laya.** The decision layer ran on its keyword rules backend, which
   shares the lexical family with the pattern rules and so can never confirm a claim. Laya or the
-  LLM backend would be an independent family and could change B, C and D substantially.
+  LLM backend would be an independent family and could change B, C and D substantially. The
+  planned decision-layer comparison (rules against Laya raw and calibrated, and the LLM) was not
+  run: the Laya checkpoint does not fit the evaluation laptop's memory, and the LLM backend needs
+  API keys. It stays future work (section 13).
 - **No LLM.** LLM extraction, another independent family, was off for reproducibility.
 - **Threat-intelligence fixtures.** C and D assume the feeds know half of the scam links
   (`ti_listing.json`). C's gain over B follows from that assumption; with live feeds it could be

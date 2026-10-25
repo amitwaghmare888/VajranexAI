@@ -128,7 +128,7 @@ test('printable report: every section, A4 pages, nothing cut off', async ({ page
     'Evidence',
     'Limitations',
   ]) {
-    await expect(page.getByRole('heading', { level: 2, name: title })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible()
   }
   await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeHidden()
   const cutOff = await page.evaluate(() => {

@@ -16,6 +16,19 @@ def test_config_loads_and_every_prior_row_sums_to_one() -> None:
     assert config.claim_weights == {"CONFIRMED": 1.0, "INFERRED": 0.6, "CONTEXT": 0.2}
 
 
+def test_a_lookalike_link_hint_alone_reaches_phishing_delivery() -> None:
+    """QA-29: the brand look-alike heuristic's S3 hint (0.75) is weighted 0.7 for S3, so it
+    reaches the stage without a threat-intelligence verdict; other stages keep 0.6."""
+    assessment = classify(
+        [hint("S3_PHISHING_DELIVERY", 0.75, "a1"), hint("S2_SOCIAL_ENGINEERING", 0.75, "a2")], []
+    )
+
+    assert load_config().stage_hint_weights == {"S3_PHISHING_DELIVERY": 0.7}
+    # 0.7 x 0.75 = 0.525 reaches 0.5 (shown rounded); 0.6 x 0.75 = 0.45 does not.
+    assert assessment.scores == {"S2_SOCIAL_ENGINEERING": 0.45, "S3_PHISHING_DELIVERY": 0.52}
+    assert assessment.reached == ["S3_PHISHING_DELIVERY"]
+
+
 def test_latest_reached_stage_in_lifecycle_order_is_current() -> None:
     assessment = classify(
         [

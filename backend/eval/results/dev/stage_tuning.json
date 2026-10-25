@@ -1,0 +1,402 @@
+{
+  "split": "dev",
+  "messages": 41,
+  "conditions": {
+    "fixtures": {
+      "before (hint_weight 0.6, threshold 0.5)": {
+        "reached_macro_f1": 0.3348,
+        "reached_micro_f1": 0.3621,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 0.8571,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.8571,
+          "support": 4,
+          "predicted": 3
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": false
+        }
+      },
+      "global hint_weight 0.67": {
+        "reached_macro_f1": 0.361,
+        "reached_micro_f1": 0.3898,
+        "per_stage_f1": {
+          "S1": 0.2143,
+          "S2": 0.2307,
+          "S3": 1.0,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "predicted": 4
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": true
+        }
+      },
+      "reached_threshold 0.45": {
+        "reached_macro_f1": 0.364,
+        "reached_micro_f1": 0.4034,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 0.8571,
+          "S4": 0.6154,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.64,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.8571,
+          "support": 4,
+          "predicted": 3
+        },
+        "current_accuracy_scam": 0.4615,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": false
+        }
+      },
+      "S3 hint weight 0.7": {
+        "reached_macro_f1": 0.3527,
+        "reached_micro_f1": 0.3761,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 1.0,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "predicted": 4
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": true
+        }
+      },
+      "S3 hint weight 0.8": {
+        "reached_macro_f1": 0.3527,
+        "reached_micro_f1": 0.3761,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 1.0,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "predicted": 4
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": true
+        }
+      },
+      "brand look-alike claim also counts for S3": {
+        "reached_macro_f1": 0.3527,
+        "reached_micro_f1": 0.3761,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 1.0,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "predicted": 4
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": true
+        }
+      },
+      "adopted (stages/config.yaml)": {
+        "reached_macro_f1": 0.3527,
+        "reached_micro_f1": 0.3761,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 1.0,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "predicted": 4
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": true
+        }
+      }
+    },
+    "unreachable": {
+      "before (hint_weight 0.6, threshold 0.5)": {
+        "reached_macro_f1": 0.2777,
+        "reached_micro_f1": 0.3333,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 0.4,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 0.25,
+          "f1": 0.4,
+          "support": 4,
+          "predicted": 1
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": false,
+          "s-ref-04": false
+        }
+      },
+      "global hint_weight 0.67": {
+        "reached_macro_f1": 0.361,
+        "reached_micro_f1": 0.3898,
+        "per_stage_f1": {
+          "S1": 0.2143,
+          "S2": 0.2307,
+          "S3": 1.0,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "predicted": 4
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": true
+        }
+      },
+      "reached_threshold 0.45": {
+        "reached_macro_f1": 0.3069,
+        "reached_micro_f1": 0.3761,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 0.4,
+          "S4": 0.6154,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.64,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 0.25,
+          "f1": 0.4,
+          "support": 4,
+          "predicted": 1
+        },
+        "current_accuracy_scam": 0.4615,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": false,
+          "s-ref-04": false
+        }
+      },
+      "S3 hint weight 0.7": {
+        "reached_macro_f1": 0.3527,
+        "reached_micro_f1": 0.3761,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 1.0,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "predicted": 4
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": true
+        }
+      },
+      "S3 hint weight 0.8": {
+        "reached_macro_f1": 0.3527,
+        "reached_micro_f1": 0.3761,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 1.0,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "predicted": 4
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": true
+        }
+      },
+      "brand look-alike claim also counts for S3": {
+        "reached_macro_f1": 0.3348,
+        "reached_micro_f1": 0.3621,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 0.8571,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.8571,
+          "support": 4,
+          "predicted": 3
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": true
+        }
+      },
+      "adopted (stages/config.yaml)": {
+        "reached_macro_f1": 0.3527,
+        "reached_micro_f1": 0.3761,
+        "per_stage_f1": {
+          "S1": 0.1481,
+          "S2": 0.2307,
+          "S3": 1.0,
+          "S4": 0.5,
+          "S5": 0.4211,
+          "S6": 0.0,
+          "S7": 0.5217,
+          "S8": 0.0
+        },
+        "s3": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "predicted": 4
+        },
+        "current_accuracy_scam": 0.3846,
+        "genuine_with_a_stage": 2,
+        "lookalike_items_reaching_s3": {
+          "s-kyc-04": true,
+          "s-lot-06": true,
+          "s-ref-04": true
+        }
+      }
+    }
+  }
+}

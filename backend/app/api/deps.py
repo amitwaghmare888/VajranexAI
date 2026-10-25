@@ -29,6 +29,7 @@ from app.services.case_service import CaseService
 from app.services.claims_service import ClaimsService
 from app.services.dashboard_service import DashboardService, SummaryCache
 from app.services.entity_service import EntityService
+from app.services.evaluation_service import EvaluationService
 from app.services.evidence_service import EvidenceService, UploadLimits
 from app.services.graph_service import GraphService
 from app.services.health_service import HealthService
@@ -255,6 +256,13 @@ def get_dashboard_service(
 
 
 DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]
+
+
+def get_evaluation_service(settings: SettingsDep) -> EvaluationService:
+    return EvaluationService(settings.eval_results_dir)
+
+
+EvaluationServiceDep = Annotated[EvaluationService, Depends(get_evaluation_service)]
 
 
 def get_evidence_service(

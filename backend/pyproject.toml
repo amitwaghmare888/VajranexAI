@@ -34,6 +34,10 @@ dev = [
     "python-dotenv>=1.2.3",
     "ruff>=0.16.8",
 ]
+eval = [
+    "matplotlib>=3.11.2",
+    "scikit-learn>=1.9.1",
+]
 ml = [
     "laya==0.3.20",
 ]
@@ -76,6 +80,12 @@ python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
 warn_unreachable = true
+
+# Eval-only libraries (dependency group `eval`): optional at type-check time, scikit-learn has no
+# type information.
+[[tool.mypy.overrides]]
+module = ["sklearn", "sklearn.*", "matplotlib", "matplotlib.*"]
+ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
@@ -136,6 +146,12 @@ source_modules = [
     "app.campaigns",
 ]
 forbidden_modules = ["fastapi", "starlette"]
+
+[[tool.importlinter.contracts]]
+name = "The app never imports the evaluation code or its eval-only dependencies"
+type = "forbidden"
+source_modules = ["app"]
+forbidden_modules = ["eval", "sklearn", "matplotlib"]
 
 [[tool.importlinter.contracts]]
 name = "Routers stay thin: no direct repository or infra access"

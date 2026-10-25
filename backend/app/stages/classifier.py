@@ -29,6 +29,7 @@ class Boost(BaseModel):
 class StageConfig(BaseModel):
     reached_threshold: float
     hint_weight: float
+    stage_hint_weights: dict[StageId, float] = Field(default_factory=dict)
     claim_weights: dict[ClaimStatus, float]
     max_confidence: float = Field(gt=0, le=1)
     lambda_: float
@@ -52,6 +53,7 @@ def load_config(path: Path = CONFIG_FILE) -> StageConfig:
     return StageConfig(
         reached_threshold=classification["reached_threshold"],
         hint_weight=classification["hint_weight"],
+        stage_hint_weights=classification.get("stage_hint_weights", {}),
         claim_weights=classification["claim_weights"],
         max_confidence=classification["max_confidence"],
         lambda_=prediction["lambda"],
@@ -91,7 +93,8 @@ def classify(
     for hint in hints:
         if set(hint.artifact_ids) <= claimed.get(hint.stage, set()):
             continue
-        scores[hint.stage] = scores.get(hint.stage, 0.0) + config.hint_weight * hint.confidence
+        weight = config.stage_hint_weights.get(hint.stage, config.hint_weight)
+        scores[hint.stage] = scores.get(hint.stage, 0.0) + weight * hint.confidence
         evidence.setdefault(hint.stage, []).extend(hint.artifact_ids)
         reasons.setdefault(hint.stage, []).append(hint.reason)
     for claim in claims:

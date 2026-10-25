@@ -1,5 +1,5 @@
 {
-  "description": "Synthetic SBI KYC phishing message with two links: a look-alike bank domain (sbi-kyc-update.in) and Google's public Safe Browsing test page, an OTP request and a fake helpline number. With threat-intelligence fixtures, each link is confirmed by independent sources (VirusTotal, Safe Browsing, URLhaus, IPQS URL, and the local heuristics for the look-alike), and the look-alike domain plus the message naming SBI confirm impersonation. Offline, no link can be called known malicious, but the impersonation claim still stands on local evidence. All identifiers are fake or reserved (TEST-NET IP).",
+  "description": "Synthetic SBI KYC phishing message with two links: a look-alike bank domain (sbi-kyc-update.in) and Google's public Safe Browsing test page, an OTP request and a fake helpline number. With threat-intelligence fixtures, each link is confirmed by independent sources (VirusTotal, Safe Browsing, URLhaus, IPQS URL, and the local heuristics for the look-alike), and the look-alike domain plus the message naming SBI confirm impersonation. Offline, no link can be called known malicious, but the impersonation claim still stands on local evidence, and the look-alike link still counts as phishing delivery (S3; QA-29). All identifiers are fake or reserved (TEST-NET IP).",
   "identifiers": [
     ["URL", "http://sbi-kyc-update.in/login"],
     ["Domain", "sbi-kyc-update.in"],
@@ -29,9 +29,9 @@
       ["brand_lookalike", "CONFIRMED", 0.88, ["lexical", "url_heuristic"]],
       ["organization_named", "CONTEXT", 0.5, ["lexical"]]
     ],
-    "reached_stages": ["S4_CREDENTIAL_HARVEST", "S5_IMPERSONATION"],
+    "reached_stages": ["S3_PHISHING_DELIVERY", "S4_CREDENTIAL_HARVEST", "S5_IMPERSONATION"],
     "current_stage": "S5_IMPERSONATION",
-    "predicted_next": [["S7_FINANCIAL_EXPLOITATION", 0.58], ["S3_PHISHING_DELIVERY", 0.25]],
+    "predicted_next": [["S7_FINANCIAL_EXPLOITATION", 0.78], ["S6_ACCOUNT_TAKEOVER", 0.22]],
     "risk_level": "CRITICAL"
   }
 }

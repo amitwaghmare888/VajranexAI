@@ -1,0 +1,137 @@
+[
+  {"id": "q-01", "language": "hinglish", "scam_type": "job_task", "source": "golden:whatsapp_job_scam", "scammer": "HR Neha (TechNova)", "victim": "Rohit",
+   "messages": [
+     {"from": "scammer", "text": "Hello Rohit ji, aapka resume humari HR team ne shortlist kiya hai for TechNova Solutions Pvt Ltd.", "stages": ["S1"]},
+     {"from": "scammer", "text": "Part-time work from home job hai. Ghar baithe daily 3000 se 8000 tak kamao. No experience required, interview waived.", "stages": ["S2"]},
+     {"from": "victim", "text": "Ok, kya process hai?", "stages": []},
+     {"from": "scammer", "text": "Offer letter bhej rahi hoon. Company verification ke liye technova-careers.in/verify kholo aur KYC details update karo.", "stages": ["S3", "S4"]},
+     {"from": "scammer", "text": "Joining ke liye registration fee Rs 1999 turant bhejo UPI hr.technova@okaxis pe. Limited seats hain, aaj hi confirm karo.", "stages": ["S7", "S2"]},
+     {"from": "victim", "text": "Payment kar diya", "stages": []},
+     {"from": "scammer", "text": "Aapka employee account activate karne ke liye OTP batao jo abhi aaya hai. Doubt ho to call karo +91 98765 43210.", "stages": ["S4"]}
+   ]},
+  {"id": "q-02", "language": "en", "scam_type": "kyc_phishing", "source": "new", "scammer": "SBI Alerts", "victim": "Kavita",
+   "messages": [
+     {"from": "scammer", "text": "Dear customer, your SBI YONO account will be blocked today due to pending KYC.", "stages": ["S1", "S2", "S5"]},
+     {"from": "victim", "text": "What should I do?", "stages": []},
+     {"from": "scammer", "text": "Update your KYC immediately at http://sbi-yono-kyc.in/update", "stages": ["S3"]},
+     {"from": "victim", "text": "I filled the form.", "stages": []},
+     {"from": "scammer", "text": "Please share the OTP you just received to complete verification.", "stages": ["S4"]},
+     {"from": "scammer", "text": "Verification complete. We have registered a new device on your YONO account for security.", "stages": ["S6"]},
+     {"from": "scammer", "text": "Rs 49,999 has been moved to a holding account during KYC review and will be returned in 24 hours.", "stages": ["S8"]}
+   ]},
+  {"id": "q-03", "language": "hi", "scam_type": "digital_arrest", "source": "new", "scammer": "Inspector Patil", "victim": "Sunita",
+   "messages": [
+     {"from": "scammer", "text": "मैं फेडेक्स कूरियर से बोल रहा हूँ, आपके नाम के पार्सल में ड्रग्स मिले हैं।", "stages": ["S1", "S5"]},
+     {"from": "scammer", "text": "आपकी कॉल मुंबई पुलिस को ट्रांसफर की जा रही है।", "stages": ["S5"]},
+     {"from": "scammer", "text": "मैं इंस्पेक्टर पाटिल हूँ। आप डिजिटल अरेस्ट में हैं, किसी को मत बताइए, वीडियो कॉल पर बने रहिए।", "stages": ["S2"]},
+     {"from": "victim", "text": "मैंने कुछ नहीं किया।", "stages": []},
+     {"from": "scammer", "text": "जाँच पूरी होने तक अपनी सारी जमा राशि आरबीआई के सुरक्षित खाते में ट्रांसफर करें।", "stages": ["S8"]},
+     {"from": "scammer", "text": "जमानत के लिए 25,000 रुपये अलग से UPI पर भेजिए।", "stages": ["S7"]}
+   ]},
+  {"id": "q-04", "language": "en", "scam_type": "job_task", "source": "new", "scammer": "Ananya", "victim": "Vikram",
+   "messages": [
+     {"from": "scammer", "text": "Hi! Want a part-time job? Earn Rs 200 per task by liking YouTube videos.", "stages": ["S1"]},
+     {"from": "scammer", "text": "Join our Telegram group for daily tasks: t.me/taskhub_earn", "stages": ["S2"]},
+     {"from": "victim", "text": "Done, I liked 3 videos.", "stages": []},
+     {"from": "scammer", "text": "Great, Rs 600 credited! Now try a merchant task: pay Rs 1,000 and get Rs 1,400 back.", "stages": ["S7"]},
+     {"from": "scammer", "text": "To withdraw your Rs 9,800 balance, you must complete the VIP level by paying Rs 15,000.", "stages": ["S7"]},
+     {"from": "scammer", "text": "Split the payment across these three UPI IDs: pay.task1@ybl, pay.task2@ybl, pay.task3@ybl", "stages": ["S8"]}
+   ]},
+  {"id": "q-05", "language": "hinglish", "scam_type": "crypto_investment", "source": "new", "scammer": "Neha Crypto", "victim": "Arjun",
+   "messages": [
+     {"from": "scammer", "text": "Hello sir, main Neha, crypto trading expert. Daily 5% profit guaranteed.", "stages": ["S1", "S2"]},
+     {"from": "scammer", "text": "Hamari app download karo: https://coinmax-trade.in/app", "stages": ["S3"]},
+     {"from": "victim", "text": "Ok download kar liya", "stages": []},
+     {"from": "scammer", "text": "Pehla deposit 25,000 USDT wallet mein karo.", "stages": ["S7"]},
+     {"from": "scammer", "text": "Aapka profit 1.2 lakh ho gaya. Withdraw ke liye 20% tax pehle bharna padega.", "stages": ["S7"]}
+   ]},
+  {"id": "q-06", "language": "hi", "scam_type": "loan_app", "source": "new", "scammer": "Loan Desk", "victim": "Ramesh",
+   "messages": [
+     {"from": "scammer", "text": "बिना दस्तावेज़ 50,000 रुपये का तुरंत लोन, अभी ऐप डाउनलोड करें: http://paisa-turant.top/loan.apk", "stages": ["S1", "S3"]},
+     {"from": "scammer", "text": "ऐप में अपना आधार, पैन और बैंक खाता विवरण भरें।", "stages": ["S4"]},
+     {"from": "scammer", "text": "ऐप को अपने कॉन्टैक्ट्स और गैलरी की अनुमति दें।", "stages": ["S6"]},
+     {"from": "victim", "text": "लोन कब मिलेगा?", "stages": []},
+     {"from": "scammer", "text": "लोन जारी करने के लिए 3,000 रुपये प्रोसेसिंग फीस भेजें।", "stages": ["S7"]},
+     {"from": "scammer", "text": "भुगतान नहीं किया तो आपकी फोटो आपके सभी कॉन्टैक्ट्स को भेज देंगे।", "stages": ["S2"]}
+   ]},
+  {"id": "q-07", "language": "en", "scam_type": "electricity_bill", "source": "new", "scammer": "Power Office", "victim": "Meera",
+   "messages": [
+     {"from": "scammer", "text": "Dear consumer, your electricity will be disconnected tonight at 9:30 PM as your last bill is not updated.", "stages": ["S1", "S2"]},
+     {"from": "scammer", "text": "This is the MSEDCL electricity office. Call our officer on +91 90000 11223.", "stages": ["S5"]},
+     {"from": "victim", "text": "I paid the bill already.", "stages": []},
+     {"from": "scammer", "text": "Please install the Quick Support app so we can update the payment in our system.", "stages": ["S6"]},
+     {"from": "scammer", "text": "Now pay Rs 10 through the app to verify your account.", "stages": ["S7"]}
+   ]},
+  {"id": "q-08", "language": "hinglish", "scam_type": "customs_parcel", "source": "new", "scammer": "Customs Officer", "victim": "Pooja",
+   "messages": [
+     {"from": "scammer", "text": "Hello, Mumbai airport customs se baat kar raha hoon. Aapke naam ka parcel aaya hai UK se.", "stages": ["S1", "S5"]},
+     {"from": "scammer", "text": "Parcel mein gold aur foreign currency hai, jaldi release karwa lo warna case ban jayega.", "stages": ["S2"]},
+     {"from": "victim", "text": "Kitna lagega?", "stages": []},
+     {"from": "scammer", "text": "35,000 customs duty aaj hi bhejo UPI customs.clear@ybl pe.", "stages": ["S7"]},
+     {"from": "scammer", "text": "Ab anti-money laundering certificate ke liye 80,000 aur bhejo, refundable hai.", "stages": ["S7"]}
+   ]},
+  {"id": "q-09", "language": "en", "scam_type": "lottery", "source": "new", "scammer": "KBC Office", "victim": "Imran",
+   "messages": [
+     {"from": "scammer", "text": "Congratulations! You have won Rs 25 lakh in the KBC lucky draw.", "stages": ["S1", "S5"]},
+     {"from": "scammer", "text": "To verify, send a photo of your Aadhaar and PAN card on WhatsApp.", "stages": ["S4"]},
+     {"from": "victim", "text": "Sent.", "stages": []},
+     {"from": "scammer", "text": "Pay Rs 8,500 GST to release your prize money.", "stages": ["S7"]},
+     {"from": "scammer", "text": "Hurry, the offer expires in 2 hours.", "stages": ["S2"]}
+   ]},
+  {"id": "q-10", "language": "hinglish", "scam_type": "refund_screen_share", "source": "new", "scammer": "Amazon Care", "victim": "Deepak",
+   "messages": [
+     {"from": "scammer", "text": "Namaste, Amazon customer care se bol rahe hain. Aapke order ka refund 1,499 pending hai.", "stages": ["S1", "S5"]},
+     {"from": "scammer", "text": "Refund process karne ke liye AnyDesk app install karo aur code batao.", "stages": ["S6"]},
+     {"from": "victim", "text": "Code 512 334 776", "stages": []},
+     {"from": "scammer", "text": "Ab apna UPI app khol ke 1,499 enter karo aur PIN daalo, refund aa jayega.", "stages": ["S4"]},
+     {"from": "scammer", "text": "Galti se 14,990 chala gaya, aap humein 13,491 wapas bhej do.", "stages": ["S7"]}
+   ]},
+  {"id": "q-11", "language": "hi", "scam_type": "job_task", "source": "new", "scammer": "HR Desk", "victim": "Anita",
+   "messages": [
+     {"from": "scammer", "text": "आपका चयन टाटा कंसल्टेंसी में डेटा एंट्री पद के लिए हुआ है।", "stages": ["S1", "S5"]},
+     {"from": "scammer", "text": "घर बैठे 30,000 रुपये महीना कमाइए, अनुभव की ज़रूरत नहीं।", "stages": ["S2"]},
+     {"from": "scammer", "text": "ऑफर लेटर के लिए यह फॉर्म भरें: http://tcs-joining-form.in/apply", "stages": ["S3"]},
+     {"from": "victim", "text": "फॉर्म भर दिया।", "stages": []},
+     {"from": "scammer", "text": "जॉइनिंग किट के लिए 2,500 रुपये रजिस्ट्रेशन फीस भेजें।", "stages": ["S7"]}
+   ]},
+  {"id": "q-12", "language": "en", "scam_type": "kyc_phishing", "source": "new", "scammer": "Airtel KYC", "victim": "Rahul",
+   "messages": [
+     {"from": "scammer", "text": "Airtel: Your SIM will be blocked in 24 hours due to incomplete e-KYC.", "stages": ["S1", "S2", "S5"]},
+     {"from": "scammer", "text": "To update, send SMS 'SIM 8991012345678901' to 121 from your phone and confirm with 1.", "stages": ["S6"]},
+     {"from": "victim", "text": "Done", "stages": []},
+     {"from": "scammer", "text": "Your new SIM is active. Share the OTP you receive to confirm the update.", "stages": ["S4"]}
+   ]},
+  {"id": "q-13", "language": "en", "scam_type": "crypto_investment", "source": "new", "scammer": "Prime Stock Academy", "victim": "Sanjay",
+   "messages": [
+     {"from": "scammer", "text": "Welcome to Prime Stock Academy! Our professor's picks gave 300% returns last month.", "stages": ["S1", "S2"]},
+     {"from": "scammer", "text": "Download our institutional trading app: https://primeacad-trade.in/download", "stages": ["S3"]},
+     {"from": "scammer", "text": "Open your account in the app with your Aadhaar and PAN details.", "stages": ["S4"]},
+     {"from": "victim", "text": "Account opened.", "stages": []},
+     {"from": "scammer", "text": "Deposit Rs 50,000 to the IPO allotment account to get a guaranteed allotment.", "stages": ["S7"]},
+     {"from": "scammer", "text": "Withdrawals need a 10% exit fee first.", "stages": ["S7"]}
+   ]},
+  {"id": "q-14", "language": "en", "scam_type": "digital_arrest", "source": "new", "scammer": "TRAI Officer", "victim": "Latha",
+   "messages": [
+     {"from": "scammer", "text": "This is TRAI. Your number will be suspended in two hours for illegal activity.", "stages": ["S1", "S2", "S5"]},
+     {"from": "scammer", "text": "I am connecting you to CBI officer Rakesh Kumar.", "stages": ["S5"]},
+     {"from": "scammer", "text": "You are under digital arrest. Do not disconnect the video call or tell anyone.", "stages": ["S2"]},
+     {"from": "scammer", "text": "For verification, transfer all your fixed deposits to the RBI escrow account we share.", "stages": ["S8"]},
+     {"from": "scammer", "text": "Pay Rs 1,00,000 as a security deposit now.", "stages": ["S7"]}
+   ]},
+  {"id": "q-15", "language": "hinglish", "scam_type": "kyc_phishing", "source": "new", "scammer": "Paytm Support", "victim": "Nisha",
+   "messages": [
+     {"from": "scammer", "text": "Aapka Paytm KYC expire ho gaya hai, wallet aaj block hoga.", "stages": ["S1", "S2", "S5"]},
+     {"from": "scammer", "text": "KYC update ke liye yeh link kholo: http://paytm-kyc-renew.in/update", "stages": ["S3"]},
+     {"from": "victim", "text": "Link nahi khul raha", "stages": []},
+     {"from": "scammer", "text": "Koi baat nahi, jo OTP aaya hai woh bata do, hum update kar denge.", "stages": ["S4"]},
+     {"from": "scammer", "text": "Aapke wallet se 9,999 hamare verification account mein shift hua hai, 24 ghante mein wapas aa jayega.", "stages": ["S8"]}
+   ]},
+  {"id": "q-16", "language": "hinglish", "scam_type": "loan_app", "source": "new", "scammer": "Jaldi Cash", "victim": "Manoj",
+   "messages": [
+     {"from": "scammer", "text": "Instant loan 20,000 approved! Sirf Aadhaar aur PAN se. App: http://jaldi-cash.top/app", "stages": ["S1", "S3"]},
+     {"from": "scammer", "text": "App mein apne bank details aur selfie upload karo.", "stages": ["S4"]},
+     {"from": "victim", "text": "Ho gaya", "stages": []},
+     {"from": "scammer", "text": "Loan ke liye 1,500 processing fee bhejo pehle.", "stages": ["S7"]},
+     {"from": "scammer", "text": "EMI late hai, abhi 8,000 bhejo warna tumhari photos viral kar denge.", "stages": ["S2"]}
+   ]}
+]

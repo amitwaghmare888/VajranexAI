@@ -62,7 +62,7 @@ Severity: P0 broken or wrong result, P1 confusing or ugly, P2 minor polish. Stat
 | QA-26 | P2 | Case overview | Open T2 Overview | Cards sized to content | "Top claims" stretches to the right column's height with a large empty area | `before/dark-1440-t2-overview.png` | fixed `c2bd054` |
 | QA-27 | P2 | Identifiers | Investigate the bank alert (G2) | Balance not an identifier | "Avl Bal Rs 23,410.55" listed as a Transaction (the decision cues already ignore balances) | trial log | fixed `4367375` |
 | QA-28 | P2 | Claims | Read T2's claims | Identifiers written the same way | URL claim defanged ("hxxp://technova-careers[.]in/") but "Domain technova-careers.in also appears..." raw | `before/dark-1440-t2-claims.png` | fixed `246f118` |
-| QA-29 | P2 | Case lifecycle | SBI KYC SMS with threat intelligence unreachable | S3 Phishing delivery reached (lookalike link confirmed) | S4 and S5 reached, S3 "not observed" | `before/dark-1440-slow-run-done.png` | deferred (see below) |
+| QA-29 | P2 | Case lifecycle | SBI KYC SMS with threat intelligence unreachable | S3 Phishing delivery reached (lookalike link confirmed) | S4 and S5 reached, S3 "not observed" | `before/dark-1440-slow-run-done.png` | fixed in Sprint 5 `9a82209` |
 
 Counts: P0 5, P1 7, P2 17.
 
@@ -80,7 +80,7 @@ Every behaviour fix has a test (golden, route, unit or E2E) that fails without i
 ### Deferred
 
 - **QA-25, graph remount on tab switch.** Keeping the graph mounted while another case tab is open means a hidden canvas (0 x 0) whose engine keeps running unless the pause logic is extended to hidden tabs, and it touches the force-graph lifecycle the graph-interaction work just verified. The cost today is a re-seed and one fit (about 130 ms to the first frame) when returning to the tab; layout pins are already kept per case (`usePins`). Not worth the risk to the verified physics in this sweep; revisit if users keep switching tabs mid-analysis.
-- **QA-29, S3 not reached for a lookalike link without threat intelligence.** The lookalike claim is tied to S5 (impersonation) by design; reaching S3 as well would change the stage rules and their weights, which are uncalibrated hand-set values due for tuning on the dev split (Sprint 5). With threat intelligence answering, the same message reaches S3, S4 and S5.
+- **QA-29 (fixed in Sprint 5, `9a82209`).** S3 hints are now weighted 0.7 (`stage_hint_weights` in `stages/config.yaml`), so the look-alike link reaches S3 when no feed answers. Chosen on the dev split only (`backend/eval/tune.py`; with threat intelligence unreachable, S3 recall 0.25 to 1.00 at precision 1.00, other stages unchanged). Golden test `tests/golden/test_lookalike_reaches_s3.py` (threat intelligence unreachable and off); see docs/EVALUATION.md, section 7.
 
 ### Notes
 

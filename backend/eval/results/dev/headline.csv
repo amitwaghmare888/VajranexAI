@@ -1,0 +1,6 @@
+key,name,precision,recall,f1,accuracy,current_stage_accuracy,reached_macro_f1,next_top1,next_top2,confirmed_correct,uci_f1
+A,A. Pattern rules only,0.875,0.5385,0.6667,0.6585,0.0769,0.0662,,,,
+B,B. A + decision layer (rules backend),0.913,0.8077,0.8571,0.8293,0.1538,0.1479,,,,
+C,C. B + threat intelligence (fixtures),0.92,0.8846,0.902,0.878,0.1538,0.2729,,,,
+D_isolated,D without cross-case (own workspace),0.9091,0.7692,0.8333,0.8049,0.3846,0.3527,,,,
+D,D. Full system,0.9091,0.7692,0.8333,0.8049,0.3846,0.3527,,,1.0,

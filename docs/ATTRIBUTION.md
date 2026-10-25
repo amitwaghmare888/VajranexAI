@@ -9,4 +9,8 @@ Ported so far:
 - `backend/app/tools/telecom_sim.py`: the SIM swap demo sequence (SIM change, device switch, location jump, OTP flood), its risk-rule weights and the cumulative risk score from KAVACH `backend/src/services/simEventSimulator.js` and `backend/src/routes/simswap.routes.js`. VAJRANEX writes the events as timed evidence records marked simulated; KAVACH's carrier integrity scan is not ported.
 
 ## Models and datasets
-Fill in as used: Laya (Convai Innovations, Apache 2.0), sentence-transformers model, EMSCAD, UCI SMS Spam Collection, PhishTank/OpenPhish, Tranco, ASVspoof. Record each license and citation.
+- **UCI SMS Spam Collection** (Sprint 5 evaluation): T. A. Almeida, J. M. G. Hidalgo and A. Yamakami, "Contributions to the Study of SMS Spam Filtering: New Collection and Results", ACM DocEng 2011. UCI Machine Learning Repository, https://doi.org/10.24432/C5CC84, licensed CC BY 4.0. Downloaded by `just eval-data` into `data/public/uci_sms_spam/` (gitignored); never committed or redistributed. Used only for binary detection metrics and to train the Naive Bayes baseline.
+- **Evaluation messages and sequences** (`backend/eval/data/`): written for this project, synthetic, every identifier invented; some reuse the project's own golden and trial texts.
+- **scikit-learn** (BSD-3-Clause) and **matplotlib** (matplotlib licence, BSD-style): evaluation-only dependency group, never imported by the app.
+
+Still to record as used: Laya (Convai Innovations, Apache 2.0), sentence-transformers model, EMSCAD, UCI SMS Spam Collection, PhishTank/OpenPhish, Tranco, ASVspoof. Record each license and citation.

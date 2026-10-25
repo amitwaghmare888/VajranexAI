@@ -200,6 +200,7 @@ The direct fix (the template reads every `decide:` signal) raised dev D to preci
 coordinated-indicators claim, and the spec requires that pack to pass. A narrower rule (for example
 only answers at signal strength) is a design decision for the team, so the code was left as it is
 and every number below is for the code as it is. Recommended for Sprint 6.
+(Resolved after v1: see section 7.4 and section 14.)
 
 ### 7.3 Evaluation code fixes found on dev
 - F1 for a class that has truth but is never predicted is 0, not n/a (otherwise S6 and S8, which
@@ -209,9 +210,64 @@ and every number below is for the code as it is. Recommended for Sprint 6.
   configuration was frozen) used the first 4 test messages. Only aggregate numbers on those 4 were
   printed, nothing was tuned from them, and the smoke sample was then switched to dev messages.
 
+### 7.4 EVAL-1 resolved: strong decision-layer indicators feed the coordinated claim (adopted)
+Chosen on the dev split only, after the v1 test results in sections 8 to 13 had been seen (see
+section 14). Candidates were compared by `backend/eval/tune_decision.py` (output
+`backend/eval/results/dev/decision_tuning.json`): it investigates the 41 dev messages and the
+four benign trial-pack messages once, then rebuilds the coordinated-indicators claim under each
+rule from the captured signals and recomputes risk. The rule now in the pipeline reproduces the
+pipeline's own risk on every dev item, and the "before" row reproduces v1.
+
+"Genuine with a coordinated claim" counts dev genuine messages with an INFERRED or CONFIRMED
+coordinated-indicators claim; "pack" is the benign trial pack (all four LOW with no such claim).
+
+| Candidate (dev, full system) | Precision | Recall | F1 | False positives | Misses recovered | Genuine with a coordinated claim | Pack |
+|---|---|---|---|---|---|---|---|
+| Before (v1: `is_fraud_related` only) | 0.91 | 0.77 | 0.83 | 2 | | 2 | pass |
+| Direct fix (every recorded decision answer) | 0.92 | 0.88 | 0.90 | 2 | 3 | 7 | **fail** |
+| 1. Answers at signal strength (0.75 or more) | 0.92 | 0.88 | 0.90 | 2 | 3 | 2 | pass |
+| 2. As 1, a decision-only claim capped at Medium | 0.92 | 0.88 | 0.90 | 2 | 3 | 2 | pass |
+| 3. As 1, not in a text with safety advice | 0.92 | 0.88 | 0.90 | 2 | 3 | 2 | pass |
+| 4. As 1, only indicators with no template of their own | 0.92 | 0.88 | 0.90 | 2 | 3 | 2 | pass |
+| **5. As 4, without impersonation and urgency (adopted)** | **0.92** | **0.88** | **0.90** | **2** | **3** | **2** | **pass** |
+| 5 at 0.80 instead of 0.75 | 0.91 | 0.81 | 0.86 | 2 | 1 | 2 | pass |
+
+The misses recovered are `s-cry-06` (`threatens_consequence` 0.76), `s-job-04`
+(`moves_off_platform` 0.81) and `s-lot-04` (`unrealistic_offer` 0.76), each LOW to MEDIUM. The two
+false positives are the same in every row (`g-bank-04`, `g-del-04`): they come from the pattern
+rules and the payment and credential templates, which EVAL-1 does not touch, so no candidate adds
+a false positive. The direct fix fails the pack because the genuine bank alerts score
+`impersonates_authority` 0.56: a recorded but weak answer becomes a LOW claim.
+
+Candidates 1 to 5 tie on dev, so the narrowest was adopted: candidate 5 admits the fewest
+answers. The request indicators (payment, OTP, login link) already feed their own templates, so
+adding them changes no risk (candidate 4 against 1); impersonation and urgency are what genuine
+bank and courier alerts show (the Hindi SBI alert `g-bank-04` scores urgency 0.81 for "contact
+your bank immediately"). Candidates 2 and 3 changed nothing on dev. Candidate 5 also has
+candidate 2's property by construction: the three indicators it admits are Medium severity, so
+the decision layer alone raises risk to Medium at most through this template. The rules backend
+is the lexical family, as are the pattern rules, so the claim stays INFERRED; the decision layer
+still cannot confirm a claim alone. The 0.80 row shows the threshold matters: two of the three
+recoveries sit at 0.76.
+
+Change: `coordinated_scam_indicators` gains `strong_prefixes` for `decide:threatens_consequence`,
+`decide:moves_off_platform` and `decide:unrealistic_offer`, counted at `SIGNAL_STRENGTH` (0.75,
+the decision layer's signal band) or more (`app/corroboration/templates.py`; corroboration
+engine version 3). Tests: `tests/golden/test_decision_indicators.py` (the three dev misses are
+MEDIUM with an INFERRED claim, and failed before the fix; the two genuine bank alerts stay LOW with
+no coordinated claim) and three corroboration unit tests. Every golden test, the benign trial pack
+and the corroboration unit tests pass. The dev run under the frozen configuration
+(`backend/eval/results/dev/`) gives D precision 0.92, recall 0.88, F1 0.90, equal to mode C; stage
+metrics are unchanged (the template names no stage). Limitation: three indicators were chosen
+because they are the ones genuine senders rarely show, and they are also exactly the ones the dev
+misses needed; 26 dev scams cannot separate those reasons.
+
 ---
 
 # Results (test split, frozen configuration)
+
+> Sections 8 to 13 are evaluation v1 (before the EVAL-1 fix); its files are now in
+> `backend/eval/results/v1/`. Evaluation v2, after EVAL-1, is in section 14.
 
 Produced by `just eval` with the configuration frozen in section 7. Files: `backend/eval/results/`
 (`summary.json`, `headline.csv`, `items.csv`, `claims.csv`, `sequences.csv`, `latency.json`,
@@ -244,7 +300,7 @@ share of CONFIRMED claims that are correct; UCI F1 is spam detection on the UCI 
 | Keyword filter | 0.75 | 0.30 | 0.43 | 0.48 | | | | | | 0.72 |
 | Naive Bayes (trained on UCI dev) | 0.73 | 0.55 | 0.63 | 0.57 | | | | | | **0.94** |
 
-![Detection ablation](../backend/eval/results/charts/detection_ablation.png)
+![Detection ablation](../backend/eval/results/v1/charts/detection_ablation.png)
 
 Per language (precision / recall / F1):
 
@@ -268,7 +324,7 @@ Risk per true label (full system):
 | Scam (40) | 6 | 8 | 18 | 8 |
 | Genuine (21) | 19 | 1 | 1 | 0 |
 
-![Risk distribution](../backend/eval/results/charts/risk_distribution.png)
+![Risk distribution](../backend/eval/results/v1/charts/risk_distribution.png)
 
 ## 10. Stages, next stage, claims, campaigns, latency
 
@@ -278,7 +334,7 @@ stage it predicts), but recall is low: S1 0.03, S2 0.22, S3 0.77, S4 0.09, S5 0.
 items (genuine items rightly have none) and 0.30 over scams. The system is conservative: when it
 names a stage it is right, but it names too few (section 11, causes 9 and 10).
 
-![Stages reached](../backend/eval/results/charts/stages_reached.png)
+![Stages reached](../backend/eval/results/v1/charts/stages_reached.png)
 
 **Next stage (16 sequences, 50 scored prefixes).**
 
@@ -296,7 +352,7 @@ but not at top-1 (0.30 against 0.34), and the graph-feature boosts change nothin
 (the system predictor equals the prior alone). End to end, prediction is limited by the current
 stage: the prior is only as good as the stage it is given.
 
-![Next stage](../backend/eval/results/charts/next_stage.png)
+![Next stage](../backend/eval/results/v1/charts/next_stage.png)
 
 **Claims.** All 10 CONFIRMED claims on the test split are correct: 6 malicious-link claims (a
 threat-intelligence verdict plus the local link heuristics) and 4 brand look-alike claims (the

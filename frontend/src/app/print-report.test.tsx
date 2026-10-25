@@ -74,6 +74,7 @@ describe('printable case report', () => {
         expect(claims.getAllByText(link.artifact_id)).not.toHaveLength(0)
       }
     })
+    expect(main.getByText('1 item')).toBeInTheDocument() // the golden case has one evidence item
     const lifecycle = within(main.getByRole('region', { name: 'Fraud lifecycle' }))
     expect(lifecycle.getAllByRole('row')).toHaveLength(9) // header and S1 to S8
     expect(lifecycle.getByText(/^Current \(confidence/)).toBeInTheDocument()

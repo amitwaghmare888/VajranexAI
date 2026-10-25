@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 
 import { useMe } from '@/features/auth'
 import { useCaseEvidence } from '@/features/evidence'
+import { plural } from '@/shared/lib/plural'
 import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
 
@@ -144,7 +145,7 @@ export function PrintReport({ caseId, autoPrint }: { caseId: string; autoPrint: 
             Run <span className="font-mono">{data.run_id}</span>, {formatStamp(data.generated_at)}
           </dd>
           <dt className="text-slate-600">Evidence</dt>
-          <dd>{item?.evidence_count} items</dd>
+          <dd>{item ? plural(item.evidence_count, 'item') : ''}</dd>
         </dl>
         {data.risk_rationale.length > 0 && (
           <ul className="mt-2 list-disc pl-5">

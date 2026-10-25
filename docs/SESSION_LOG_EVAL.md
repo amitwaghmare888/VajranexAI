@@ -35,5 +35,13 @@ Branch `fix/eval-1-decision-signals`, from `main` at `d96d9dc`. `.env`, `legacy_
   the run's `notes` (listed on the page) now carry the v2 provenance line.
 - **Gates**, each its own command: backend ruff, format, mypy (`app`, `eval`), import contracts
   (4 kept), pytest with `USE_FIXTURES=true` 597 passed, 2 skipped (real Laya, Tesseract); frontend
-  eslint, tsc, Vitest (at most 2 workers) 209 passed in 41 files. No server was started in this
+  eslint, tsc, Vitest (at most 2 workers) 214 passed in 43 files. No server was started in this
   session; no evaluation or test process was left running.
+- **Correction (frontend count).** This log and PR #17 first said 209 tests in 41 files. That came
+  from one disturbed Vitest run: it was wrapped in `timeout 900` and piped through `grep`, which
+  hid its exit status and everything but the summary, and it took about 7.5 hours of wall-clock
+  time instead of 2 to 4 minutes, under memory pressure. The exact reason two files are missing
+  from its summary could not be recovered from the kept output (a run killed by `timeout` prints
+  no summary at all, checked). The branch changes no frontend file. A clean run with a per-file
+  JSON report gives 43 files and 214 tests, all passed, none skipped, todo or failed, the same as
+  `main`; `vitest list` collects all 43 tracked test files. Nothing was missing from the code.

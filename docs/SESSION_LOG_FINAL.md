@@ -134,25 +134,36 @@ frozen): Quick Check calls the existing pipeline object as it is.
   7 and `tsc` passed. Production build with the bundle check: exit 0, "36 files, no test-only
   code".
 
-## Browser checks: not run in this session
+## Browser checks
 
-When the browser runs were due, the laptop was on battery (28% falling to 16%) with 0.3 to 1.2 GB
-of free memory. The spec makes mains power a precondition, so no server was started and no
-browser ran. The following are written and committed but **have not run yet**:
+The first attempt was postponed: the laptop was on battery (28% falling to 16%). They ran in a
+follow-up session on mains power, with little free memory (about 240 MB available, paging to a
+24 GB page file), which slowed nothing that the checks measure.
 
-- `e2e/final-features.e2e.ts`: Quick Check at 390 px (an answer, no case created, no sideways
-  scroll, then Open as a case reaches a finished investigation); Settings as an admin (rename and
-  back, members, the audit filter, a password change and back with a second session refused);
-  the print view under print media (all sections, nothing wider than its box, an A4 PDF of 2 or
-  more pages saved to `.playwright-mcp/final-features/case-report.pdf`). It needs
-  `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` besides the investigator variables.
-- Screenshots (dark and light at 1440 px, Quick Check also at 390 px) into
-  `.playwright-mcp/final-features/`, from a scratchpad script.
-
-To run them on mains power: migrate and seed a scratch database (`backend/var/final`) with
-scratch demo passwords in the environment, start the backend on 8020 with `USE_FIXTURES=true`,
-`pnpm build` then `vite preview` with `API_PORT=8020`, run `pnpm e2e final-features`, take the
-screenshots, then stop both servers.
+- Scratch database `backend/var/final/vx.db` (migrated; demo admin and investigator with
+  generated passwords that were never printed). Backend on 8020 with `USE_FIXTURES=true`, LLM
+  off, rules decisions, SQLite graph. Production build served by `vite preview` on 4173.
+  Headless Edge.
+- `e2e/final-features.e2e.ts`, first run: 2 of 3 passed. The print check failed in the spec
+  itself: `getByRole('heading', { name: 'Evidence' })` also matched "Claims and evidence
+  chains" (a substring match). The headings are now matched exactly.
+- The screenshots showed one defect: the printed summary said "Evidence 1 items". It now uses
+  the shared `plural` helper, and `app/print-report.test.tsx` checks "1 item" for the golden
+  case (it failed before the fix).
+- Final run, after the rebuild: 3 of 3 passed, exit 0 (read from the JSON report). Quick Check
+  answered in 0.4 s. The PDF has 4 A4 pages (595.92 × 842.88 pt).
+- Screenshots in `.playwright-mcp/final-features/` (gitignored): Quick Check dark and light at
+  1440 and 390 px, Settings Workspace and Security dark and light at 1440 px, the Report tab and
+  the print view, and `case-report.pdf`. Zero console errors. No sideways scroll at 390 px. In
+  full-page shots the sidebar background ends at the viewport height; it is sticky, so in a
+  window it always fills the screen.
+- A screenshot pass right after the e2e run met the sign-in rate limit (5 per 60 s per
+  account, a 429 as designed). It re-ran after the window passed.
+- Both servers were stopped and ports 8020 and 4173 confirmed free.
+- Gates after the fix, each its own command: backend ruff, ruff format, mypy (182 files), import
+  contracts 4 kept, pytest with `USE_FIXTURES=true` 627 passed and 2 skipped, exit 0 (JUnit);
+  frontend eslint, tsc, prettier, Vitest with 2 workers 46 files and 232 tests all passed, exit
+  0 (JSON), production build with the bundle check.
 
 ## Changed files
 
@@ -179,6 +190,4 @@ log.
 
 ## Next steps
 
-1. On mains power, run the browser checks and screenshots above, fix anything they find, and
-   add the results here.
-2. Merge the PR into `main` with a merge commit.
+1. Merge the PR into `main` with a merge commit.

@@ -1,4 +1,4 @@
-import { FileSearch, LoaderCircle, Play, RotateCw } from 'lucide-react'
+import { Download, FileSearch, LoaderCircle, Play, RotateCw } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 
 import { useMe } from '@/features/auth'
@@ -156,7 +156,17 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
         <ClaimsTab caseId={caseId} canGiveFeedback={canRun} />
       ) : tab === 'report' ? (
         reportData ? (
-          <ReportView report={reportData} />
+          <div className="mx-auto max-w-300 space-y-3">
+            <div className="flex justify-end">
+              <Button asChild variant="outline">
+                <Link to={`/cases/${caseId}/report/print?print=1`} target="_blank" rel="noopener">
+                  <Download aria-hidden />
+                  Download PDF
+                </Link>
+              </Button>
+            </div>
+            <ReportView report={reportData} />
+          </div>
         ) : (
           <p className="text-sm text-muted-foreground">
             The report appears when the investigation finishes.

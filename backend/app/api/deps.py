@@ -37,10 +37,12 @@ from app.services.integrations_service import IntegrationsService
 from app.services.investigation_service import InvestigationService
 from app.services.investigation_worker import InvestigationWorker
 from app.services.notification_service import NotificationService
+from app.services.quick_check_service import QuickCheckService
 from app.services.telecom_simulation_service import TelecomSimulationService
 from app.services.timeline_service import TimelineService
 from app.services.token_service import TokenPolicy, TokenService
 from app.services.watchlist_service import WatchlistService
+from app.services.workspace_service import WorkspaceService
 
 
 def get_settings(request: Request) -> Settings:
@@ -190,6 +192,13 @@ AuditServiceDep = Annotated[AuditService, Depends(get_audit_service)]
 CaseServiceDep = Annotated[CaseService, Depends(get_case_service)]
 
 
+def get_workspace_service(session: SessionDep) -> WorkspaceService:
+    return WorkspaceService(session)
+
+
+WorkspaceServiceDep = Annotated[WorkspaceService, Depends(get_workspace_service)]
+
+
 def get_graph_service(session: SessionDep) -> GraphService:
     return GraphService(session)
 
@@ -316,3 +325,19 @@ IntegrationsServiceDep = Annotated[IntegrationsService, Depends(get_integrations
 TelecomSimulationServiceDep = Annotated[
     TelecomSimulationService, Depends(get_telecom_simulation_service)
 ]
+
+
+def get_quick_check_service(
+    request: Request, session: SessionDep, settings: SettingsDep
+) -> QuickCheckService:
+    """Quick Check with the worker's pipeline and the per-user limiter from the app state."""
+    limiter: SlidingWindowRateLimiter = request.app.state.quick_check_limiter
+    return QuickCheckService(
+        session,
+        request.app.state.pipeline,
+        limiter,
+        max_chars=settings.quick_check_max_chars,
+    )
+
+
+QuickCheckServiceDep = Annotated[QuickCheckService, Depends(get_quick_check_service)]

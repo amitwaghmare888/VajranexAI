@@ -177,10 +177,10 @@ def test_audit_log_records_and_lists_newest_first(session: Session, chain: Chain
     )
     repo.record(action="login_failed", target_type="user", ip="198.51.100.1")
 
-    entries = repo.list_for_workspace(WORKSPACE_A)
+    entries = repo.list_for_workspace(WORKSPACE_A).items
 
     assert [e.id for e in entries] == [exported.id, viewed.id]
     assert entries[0].detail_json == {"format": "pdf"}
-    assert repo.list_for_workspace(WORKSPACE_B) == []
+    assert repo.list_for_workspace(WORKSPACE_B).items == []
     assert not hasattr(repo, "delete")
     assert not hasattr(repo, "update")

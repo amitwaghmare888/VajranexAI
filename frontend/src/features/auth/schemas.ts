@@ -38,3 +38,22 @@ export const signUpSchema = z.object({
 
 export type SignInValues = z.infer<typeof signInSchema>
 export type SignUpValues = z.infer<typeof signUpSchema>
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, 'Enter your current password.')
+      .max(PASSWORD_MAX_LENGTH, PASSWORD_POLICY_MESSAGE),
+    newPassword: z
+      .string()
+      .min(PASSWORD_MIN_LENGTH, PASSWORD_POLICY_MESSAGE)
+      .max(PASSWORD_MAX_LENGTH, PASSWORD_POLICY_MESSAGE),
+    confirmPassword: z.string(),
+  })
+  .refine((values) => values.confirmPassword === values.newPassword, {
+    path: ['confirmPassword'],
+    message: 'The passwords do not match.',
+  })
+
+export type ChangePasswordValues = z.infer<typeof changePasswordSchema>

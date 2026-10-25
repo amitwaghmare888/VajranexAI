@@ -111,6 +111,19 @@ class WatchlistRepository:
         )
         return list(self._session.exec(query).all())
 
+    def entries_matched_by_run(self, workspace_id: str, run_id: str) -> Sequence[WatchlistEntry]:
+        """The entries one investigation run matched, in key order."""
+        query = (
+            select(WatchlistEntry)
+            .join(WatchlistMatch, col(WatchlistMatch.entry_id) == col(WatchlistEntry.id))
+            .where(
+                WatchlistMatch.workspace_id == workspace_id,
+                WatchlistMatch.investigation_run_id == run_id,
+            )
+            .order_by(col(WatchlistEntry.entity_key))
+        )
+        return list(self._session.exec(query).all())
+
     def match_count_since(self, workspace_id: str, since: datetime) -> int:
         query = select(func.count()).where(
             WatchlistMatch.workspace_id == workspace_id, WatchlistMatch.created_at >= since

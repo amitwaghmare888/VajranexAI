@@ -79,20 +79,21 @@ def create_app(
         threat_intel = ThreatIntelService(settings, engine)
         app.state.threat_intel = threat_intel
         app.state.decision_service = decisions
+        # One pipeline for investigations and Quick Check, so both give the same answer.
+        app.state.pipeline = pipeline or build_pipeline(
+            PipelineDeps(
+                settings=settings,
+                llm=llm,
+                decisions=decisions,
+                store=app.state.evidence_store,
+                ocr=app.state.ocr_engine,
+                threat_intel=threat_intel,
+            ),
+            node_timeout_seconds=settings.investigation_node_timeout_seconds,
+        )
         worker = InvestigationWorker(
             engine,
-            pipeline
-            or build_pipeline(
-                PipelineDeps(
-                    settings=settings,
-                    llm=llm,
-                    decisions=decisions,
-                    store=app.state.evidence_store,
-                    ocr=app.state.ocr_engine,
-                    threat_intel=threat_intel,
-                ),
-                node_timeout_seconds=settings.investigation_node_timeout_seconds,
-            ),
+            app.state.pipeline,
             concurrency=settings.investigation_concurrency,
             run_timeout_seconds=settings.investigation_timeout_seconds,
         )
@@ -159,4 +160,9 @@ def _install_auth_state(app: FastAPI, settings: Settings, clock: Clock) -> None:
     )
     app.state.signup_limiter = SlidingWindowRateLimiter(
         limit=attempts, window_seconds=window, clock=clock
+    )
+    app.state.quick_check_limiter = SlidingWindowRateLimiter(
+        limit=settings.quick_check_rate_limit_attempts,
+        window_seconds=settings.quick_check_rate_limit_window_seconds,
+        clock=clock,
     )

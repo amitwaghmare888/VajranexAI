@@ -43,6 +43,13 @@ class LoginRequest(_Request):
     password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
 
 
+class PasswordChangeRequest(_Request):
+    """The current password (bounded like sign-in) and a new one under the sign-up policy."""
+
+    current_password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
+    new_password: NewPassword
+
+
 class WorkspaceOut(BaseModel):
     id: str
     name: str

@@ -104,6 +104,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/auth/password': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Change Password
+     * @description Change your own password (the current one is required). Every other session is signed
+     *     out at once; this one continues with new cookies. Audited.
+     */
+    post: operations['change_password_api_v1_auth_password_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/session': {
     parameters: {
       query?: never
@@ -617,6 +638,29 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/quick-check': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Quick Check
+     * @description Run the investigation pipeline on one pasted message or URL (English, Hinglish or Hindi)
+     *     and return risk, claims, stage, top-2 next stages, identifiers, watchlist matches and
+     *     recommended actions. Any signed-in role. Nothing about the text is stored except an audit
+     *     entry without it. Rate-limited per user (429 with Retry-After).
+     */
+    post: operations['quick_check_api_v1_quick_check_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/watchlist': {
     parameters: {
       query?: never
@@ -733,7 +777,8 @@ export interface paths {
     }
     /**
      * Audit Log
-     * @description Most recent audit entries of the workspace, newest first. Admins only.
+     * @description Audit entries of the workspace, newest first, read-only; filter by `action` and by
+     *     `actor` (a member id). Pass `next_cursor` for the next page. Admins only.
      */
     get: operations['audit_log_api_v1_workspace_audit_log_get']
     put?: never
@@ -742,6 +787,68 @@ export interface paths {
     options?: never
     head?: never
     patch?: never
+    trace?: never
+  }
+  '/api/v1/workspace': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Rename Workspace
+     * @description Rename the workspace. Admins only; audited.
+     */
+    patch: operations['rename_workspace_api_v1_workspace_patch']
+    trace?: never
+  }
+  '/api/v1/workspace/members': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Members
+     * @description Members of the workspace (name, email, role, joined, last active), oldest first.
+     */
+    get: operations['list_members_api_v1_workspace_members_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/workspace/members/{user_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Update Member
+     * @description Change a member's role or deactivate / reactivate them. Admins only, never their own
+     *     account, never the last active admin; each change audited. Deactivating ends the member's
+     *     sessions at once.
+     */
+    patch: operations['update_member_api_v1_workspace_members__user_id__patch']
     trace?: never
   }
   '/api/v1/workspace/integrations': {
@@ -811,7 +918,8 @@ export interface components {
     }
     /**
      * AuditEntryOut
-     * @description One audit-log row. `detail_json` is left out: it is for forensic export, not the UI.
+     * @description One audit-log row with the acting member's name and email (null for system events and
+     *     failed sign-ins). `detail_json` is left out: it is for forensic export, not the UI.
      */
     AuditEntryOut: {
       /** Id */
@@ -824,6 +932,10 @@ export interface components {
       target_id: string | null
       /** Actor User Id */
       actor_user_id: string | null
+      /** Actor Name */
+      actor_name: string | null
+      /** Actor Email */
+      actor_email: string | null
       /** Ip */
       ip: string | null
       /**
@@ -831,6 +943,13 @@ export interface components {
        * Format: date-time
        */
       created_at: string
+    }
+    /** AuditPageOut */
+    AuditPageOut: {
+      /** Items */
+      items: components['schemas']['AuditEntryOut'][]
+      /** Next Cursor */
+      next_cursor: string | null
     }
     /** Body_upload_file_api_v1_cases__case_id__evidence_files_post */
     Body_upload_file_api_v1_cases__case_id__evidence_files_post: {
@@ -1572,6 +1691,39 @@ export interface components {
       /** Password */
       password: string
     }
+    /** MemberOut */
+    MemberOut: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+      /** Email */
+      email: string
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: 'admin' | 'investigator' | 'viewer'
+      /** Is Active */
+      is_active: boolean
+      /**
+       * Joined At
+       * Format: date-time
+       */
+      joined_at: string
+      /** Last Active At */
+      last_active_at: string | null
+    }
+    /**
+     * MemberUpdateIn
+     * @description Change the role, the active state, or both (admins only; never your own account).
+     */
+    MemberUpdateIn: {
+      /** Role */
+      role?: ('admin' | 'investigator' | 'viewer') | null
+      /** Is Active */
+      is_active?: boolean | null
+    }
     /** NextStageScoreOut */
     NextStageScoreOut: {
       /** Name */
@@ -1618,6 +1770,16 @@ export interface components {
       /** Offline Mode */
       offline_mode: boolean
     }
+    /**
+     * PasswordChangeRequest
+     * @description The current password (bounded like sign-in) and a new one under the sign-up policy.
+     */
+    PasswordChangeRequest: {
+      /** Current Password */
+      current_password: string
+      /** New Password */
+      new_password: string
+    }
     /** PredictedStageOut */
     PredictedStageOut: {
       /**
@@ -1635,6 +1797,98 @@ export interface components {
         | 'S8_MONEY_MOVEMENT'
       /** Probability */
       probability: number
+    }
+    /** QuickCheckClaimOut */
+    QuickCheckClaimOut: {
+      /** Statement */
+      statement: string
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'CONFIRMED' | 'INFERRED' | 'CONTEXT'
+      /**
+       * Severity
+       * @enum {string}
+       */
+      severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+      /** Confidence */
+      confidence: number
+      /** Stage */
+      stage: string | null
+      /** Independent Sources */
+      independent_sources: number
+      /** Support */
+      support: components['schemas']['QuickCheckSupportOut'][]
+    }
+    /**
+     * QuickCheckIdentifierOut
+     * @description An extracted identifier: phones masked, links and domains defanged.
+     */
+    QuickCheckIdentifierOut: {
+      /** Type */
+      type: string
+      /** Safe Value */
+      safe_value: string
+      /** Threat Intel */
+      threat_intel: {
+        [key: string]: string
+      }
+      /** Other Case Count */
+      other_case_count: number
+    }
+    /** QuickCheckIn */
+    QuickCheckIn: {
+      /** Text */
+      text: string
+    }
+    /**
+     * QuickCheckOut
+     * @description The same assessment an investigation of this text would give, without the case.
+     */
+    QuickCheckOut: {
+      /**
+       * Checked At
+       * Format: date-time
+       */
+      checked_at: string
+      /**
+       * Input Kind
+       * @enum {string}
+       */
+      input_kind: 'text' | 'url'
+      /**
+       * Risk Level
+       * @enum {string}
+       */
+      risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+      /** Risk Rationale */
+      risk_rationale: string[]
+      current_stage: components['schemas']['ReportStage'] | null
+      /** Predicted Next */
+      predicted_next: components['schemas']['ReportPrediction'][]
+      /** Claims */
+      claims: components['schemas']['QuickCheckClaimOut'][]
+      /** Identifiers */
+      identifiers: components['schemas']['QuickCheckIdentifierOut'][]
+      /** Watchlist Matches */
+      watchlist_matches: components['schemas']['WatchlistHitOut'][]
+      /** Recommended Actions */
+      recommended_actions: string[]
+      /** Limitations */
+      limitations: string[]
+    }
+    /**
+     * QuickCheckSupportOut
+     * @description Why a claim was raised: the tool, its source family and the matched words, if any.
+     */
+    QuickCheckSupportOut: {
+      /** Tool */
+      tool: string
+      /** Family */
+      family: string
+      /** Excerpt */
+      excerpt: string | null
     }
     /** RecentCaseOut */
     RecentCaseOut: {
@@ -2103,6 +2357,15 @@ export interface components {
        */
       updated_at: string
     }
+    /** WatchlistHitOut */
+    WatchlistHitOut: {
+      /** Type */
+      type: string
+      /** Safe Value */
+      safe_value: string
+      /** Status */
+      status: string
+    }
     /** WatchlistItemOut */
     WatchlistItemOut: {
       /** Id */
@@ -2163,10 +2426,22 @@ export interface components {
       /** Note */
       note?: string | null
     }
+    /** WorkspaceNameOut */
+    WorkspaceNameOut: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+    }
     /** WorkspaceOut */
     WorkspaceOut: {
       /** Id */
       id: string
+      /** Name */
+      name: string
+    }
+    /** WorkspaceRenameIn */
+    WorkspaceRenameIn: {
       /** Name */
       name: string
     }
@@ -2300,6 +2575,39 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+    }
+  }
+  change_password_api_v1_auth_password_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PasswordChangeRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccountOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
       }
     }
   }
@@ -3135,6 +3443,39 @@ export interface operations {
       }
     }
   }
+  quick_check_api_v1_quick_check_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['QuickCheckIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['QuickCheckOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   list_watchlist_api_v1_watchlist_get: {
     parameters: {
       query?: {
@@ -3336,6 +3677,10 @@ export interface operations {
     parameters: {
       query?: {
         limit?: number
+        cursor?: string | null
+        action?: string | null
+        /** @description Acting user id */
+        actor?: string | null
       }
       header?: never
       path?: never
@@ -3349,7 +3694,95 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['AuditEntryOut'][]
+          'application/json': components['schemas']['AuditPageOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  rename_workspace_api_v1_workspace_patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkspaceRenameIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkspaceNameOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_members_api_v1_workspace_members_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MemberOut'][]
+        }
+      }
+    }
+  }
+  update_member_api_v1_workspace_members__user_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        user_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MemberUpdateIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MemberOut']
         }
       }
       /** @description Validation Error */

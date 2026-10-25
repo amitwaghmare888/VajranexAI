@@ -23,6 +23,7 @@ from app.api.v1.dto.auth import (
     AccountOut,
     CsrfTokenOut,
     LoginRequest,
+    PasswordChangeRequest,
     SessionOut,
     SignupRequest,
     WorkspaceOut,
@@ -101,6 +102,23 @@ def logout(
     response.headers["Cache-Control"] = "no-store"
     clear_session_cookies(response, secure=settings.cookie_secure)
     return response
+
+
+@router.post("/password")
+def change_password(
+    body: PasswordChangeRequest,
+    principal: CurrentPrincipal,
+    auth: AuthServiceDep,
+    ip: ClientIpDep,
+    settings: SettingsDep,
+    response: Response,
+) -> AccountOut:
+    """Change your own password (the current one is required). Every other session is signed
+    out at once; this one continues with new cookies. Audited."""
+    result = auth.change_password(
+        principal, current=body.current_password, new=body.new_password, ip=ip
+    )
+    return _start_session(response, result, secure=settings.cookie_secure)
 
 
 @router.get("/session")

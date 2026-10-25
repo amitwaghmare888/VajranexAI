@@ -9,7 +9,8 @@ from typing import Any
 from sqlalchemy import Engine, event, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
-from sqlmodel import create_engine
+from sqlalchemy.pool import StaticPool
+from sqlmodel import SQLModel, create_engine
 
 
 def create_db_engine(database_url: str) -> Engine:
@@ -29,6 +30,19 @@ def create_db_engine(database_url: str) -> Engine:
     engine = create_engine(database_url, connect_args=connect_args, pool_pre_ping=True)
     if is_sqlite:
         event.listen(engine, "connect", _enable_sqlite_foreign_keys)
+    return engine
+
+
+def create_scratch_engine() -> Engine:
+    """A private in-memory SQLite database with every table, gone once the engine is disposed.
+
+    One shared connection (StaticPool), so every session sees the same database. Foreign keys
+    stay off: callers copy in only the rows they need, not every parent row.
+    """
+    engine = create_engine(
+        "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
+    )
+    SQLModel.metadata.create_all(engine)
     return engine
 
 

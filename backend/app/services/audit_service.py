@@ -5,14 +5,13 @@ only a SHA-256 of the normalised email, since users sometimes type their passwor
 email field. Methods flush; the calling service commits.
 """
 
-from collections.abc import Sequence
 from typing import Literal
 
 from sqlmodel import Session
 
 from app.core.hashing import sha256_bytes
 from app.repositories.audit_log import AuditLogRepository
-from app.repositories.models import AuditAction, AuditLogEntry, User
+from app.repositories.models import AuditAction, User
 
 LoginFailureReason = Literal["invalid_credentials", "rate_limited"]
 
@@ -51,9 +50,9 @@ class AuditService:
             detail={"reason": reason, "email_sha256": sha256_bytes(email.encode())},
         )
 
-    def recent(self, workspace_id: str, *, limit: int) -> Sequence[AuditLogEntry]:
-        """Newest entries of one workspace."""
-        return self._log.list_for_workspace(workspace_id, limit=limit)
+    def password_change(self, user: User, *, ip: str | None) -> None:
+        """The user changed their own password; their other sessions were ended."""
+        self._user_event("password_change", user, ip=ip)
 
     def _user_event(
         self,

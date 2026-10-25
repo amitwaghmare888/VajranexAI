@@ -111,6 +111,12 @@ class Settings(BaseSettings):
     # node; calls still pending then are cancelled and the run finishes with local results.
     agents_enrichment_budget_seconds: float = Field(default=14.0, gt=0, le=300)
 
+    # Quick Check (one message or link, no case): checks per user within the window, and the
+    # longest text accepted (a pasted message, not a chat export).
+    quick_check_rate_limit_attempts: int = Field(default=10, ge=1)
+    quick_check_rate_limit_window_seconds: int = Field(default=60, ge=1)
+    quick_check_max_chars: int = Field(default=4000, ge=100, le=20000)
+
     # Threat intelligence (kavach-port skill). Every source is optional: a missing key reports
     # "not configured"; USE_FIXTURES answers from recorded responses (tests, offline demos).
     threat_intel_enabled: bool = False

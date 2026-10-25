@@ -1,0 +1,510 @@
+{
+  "case": {
+    "id": "72d14084-a6dd-4f38-849b-ce8f3bcf88f5",
+    "reference": "VX-2026-0002",
+    "title": "TechNova fake job offer",
+    "description": null,
+    "status": "open",
+    "created_at": "2026-10-25T17:21:21.959724Z",
+    "updated_at": "2026-10-25T17:21:22.744502Z",
+    "risk_level": "HIGH",
+    "current_stage": "S2_SOCIAL_ENGINEERING",
+    "current_stage_confidence": 0.56,
+    "predicted_next": [
+      {
+        "stage": "S7_FINANCIAL_EXPLOITATION",
+        "probability": 0.46
+      },
+      {
+        "stage": "S3_PHISHING_DELIVERY",
+        "probability": 0.25
+      }
+    ],
+    "linked_case_count": 1,
+    "evidence_count": 1
+  },
+  "report": {
+    "case_id": "72d14084-a6dd-4f38-849b-ce8f3bcf88f5",
+    "run_id": "5235f240-4c4b-4c59-8679-52ffce9af88a",
+    "generated_at": "2026-10-25T17:21:22.731383Z",
+    "risk_level": "HIGH",
+    "risk_rationale": [
+      "Inferred: Message shows coordinated scam indicators (confidence 0.93)",
+      "Inferred: Phone +91 98765 43210 also appears in 1 other case (confidence 0.60)"
+    ],
+    "current_stage": {
+      "id": "S2_SOCIAL_ENGINEERING",
+      "name": "Social engineering",
+      "confidence": 0.56,
+      "artifact_ids": [
+        "4643aed7-5d41-452c-a51a-d5d745601c5b",
+        "82facd0d-5850-4e05-91c2-03f8d4b632b3",
+        "f064385f-6bb9-45c1-b075-aeab44876c8d"
+      ],
+      "reached": true,
+      "reasons": ["Creates artificial scarcity to force a quick decision."]
+    },
+    "reached_stages": ["S1_INITIAL_CONTACT", "S2_SOCIAL_ENGINEERING"],
+    "stages": [
+      {
+        "id": "S1_INITIAL_CONTACT",
+        "name": "Initial contact",
+        "confidence": 0.59,
+        "artifact_ids": [
+          "229616af-3c9d-4926-9f5d-c97429d633b7",
+          "792a66da-8f42-426f-b7f8-4df4569d15ca",
+          "d100bc2d-4d47-4105-80b7-a2d2ef0b7194",
+          "dc5b32da-3520-4fc0-916c-ec3c992c4bed",
+          "fd505d6e-0dfa-42da-99f0-df329fd413de"
+        ],
+        "reached": true,
+        "reasons": ["Promises a well-paid role with no experience or interview."]
+      },
+      {
+        "id": "S2_SOCIAL_ENGINEERING",
+        "name": "Social engineering",
+        "confidence": 0.56,
+        "artifact_ids": [
+          "4643aed7-5d41-452c-a51a-d5d745601c5b",
+          "82facd0d-5850-4e05-91c2-03f8d4b632b3",
+          "f064385f-6bb9-45c1-b075-aeab44876c8d"
+        ],
+        "reached": true,
+        "reasons": ["Creates artificial scarcity to force a quick decision."]
+      }
+    ],
+    "predicted_next": [
+      {
+        "id": "S7_FINANCIAL_EXPLOITATION",
+        "name": "Financial exploitation",
+        "probability": 0.46,
+        "because": [
+          "Typical after Social engineering (prior 0.40)",
+          "A payment identifier (UPI ID, account or amount) is present"
+        ]
+      },
+      {
+        "id": "S3_PHISHING_DELIVERY",
+        "name": "Phishing delivery",
+        "probability": 0.25,
+        "because": ["Typical after Social engineering (prior 0.25)", "The evidence contains a link"]
+      }
+    ],
+    "claims": [
+      {
+        "id": "c22d83ec-19f0-4f2d-9725-0f149653b5ac",
+        "statement": "Message shows coordinated scam indicators",
+        "status": "INFERRED",
+        "severity": "HIGH",
+        "confidence": 0.93,
+        "stage": null,
+        "mitre_ids": ["T1566"],
+        "support": [
+          {
+            "artifact_id": "229616af-3c9d-4926-9f5d-c97429d633b7",
+            "tool": "scam_patterns",
+            "family": "lexical",
+            "excerpt": "No experience required"
+          },
+          {
+            "artifact_id": "4643aed7-5d41-452c-a51a-d5d745601c5b",
+            "tool": "scam_patterns",
+            "family": "lexical",
+            "excerpt": "Limited seats"
+          },
+          {
+            "artifact_id": "dc5b32da-3520-4fc0-916c-ec3c992c4bed",
+            "tool": "scam_patterns",
+            "family": "lexical",
+            "excerpt": "work from home"
+          },
+          {
+            "artifact_id": "792a66da-8f42-426f-b7f8-4df4569d15ca",
+            "tool": "scam_patterns",
+            "family": "lexical",
+            "excerpt": "interview waived"
+          },
+          {
+            "artifact_id": "f064385f-6bb9-45c1-b075-aeab44876c8d",
+            "tool": "scam_patterns",
+            "family": "lexical",
+            "excerpt": "WhatsApp pe baat karo"
+          },
+          {
+            "artifact_id": "82facd0d-5850-4e05-91c2-03f8d4b632b3",
+            "tool": "scam_patterns",
+            "family": "lexical",
+            "excerpt": "aaj hi"
+          },
+          {
+            "artifact_id": "d100bc2d-4d47-4105-80b7-a2d2ef0b7194",
+            "tool": "scam_patterns",
+            "family": "lexical",
+            "excerpt": "ghar baithe"
+          },
+          {
+            "artifact_id": "bf7f13c7-34ac-41b1-b7db-d72d0a1a6011",
+            "tool": "decision_layer",
+            "family": "lexical",
+            "excerpt": null
+          },
+          {
+            "artifact_id": "6293a311-fab5-46d5-9843-8464b6400a64",
+            "tool": "decision_layer",
+            "family": "lexical",
+            "excerpt": null
+          },
+          {
+            "artifact_id": "0f998b26-399e-44ad-ab19-a909cb88553f",
+            "tool": "decision_layer",
+            "family": "lexical",
+            "excerpt": null
+          }
+        ]
+      },
+      {
+        "id": "52910c91-e81c-41ef-9ddd-b49689a73fce",
+        "statement": "Phone +91 98765 43210 also appears in 1 other case",
+        "status": "INFERRED",
+        "severity": "MEDIUM",
+        "confidence": 0.6,
+        "stage": null,
+        "mitre_ids": [],
+        "support": [
+          {
+            "artifact_id": "d2d295a1-b0ec-4e54-8271-6dd7a5627c4b",
+            "tool": "kg_query",
+            "family": "kg_cross_case",
+            "excerpt": "+91 98765 43210"
+          }
+        ]
+      },
+      {
+        "id": "7b1119e9-0f03-4981-8c90-e8ce947d7a68",
+        "statement": "Message names the organisation TechNova Solutions Pvt Ltd",
+        "status": "CONTEXT",
+        "severity": "LOW",
+        "confidence": 0.5,
+        "stage": null,
+        "mitre_ids": [],
+        "support": [
+          {
+            "artifact_id": "fd002249-2446-494f-a867-6c8e0f74777c",
+            "tool": "scam_patterns",
+            "family": "lexical",
+            "excerpt": "TechNova Solutions Pvt Ltd"
+          }
+        ]
+      }
+    ],
+    "identifiers": [
+      {
+        "type": "Phone",
+        "value": "+919876543210",
+        "label": "+91 98765 43210",
+        "other_case_ids": ["afd08955-a746-4a22-85bd-dbd8aaa56273"],
+        "threat_intel": {}
+      },
+      {
+        "type": "URL",
+        "value": "http://technova-careers.in/apply",
+        "label": "technova-careers.in/apply",
+        "other_case_ids": [],
+        "threat_intel": {}
+      },
+      {
+        "type": "Domain",
+        "value": "technova-careers.in",
+        "label": "technova-careers.in",
+        "other_case_ids": [],
+        "threat_intel": {}
+      },
+      {
+        "type": "Account",
+        "value": "hr.technova@okaxis",
+        "label": "hr.technova@okaxis",
+        "other_case_ids": [],
+        "threat_intel": {}
+      }
+    ],
+    "entities_summary": {
+      "Account": 1,
+      "Domain": 2,
+      "Organization": 1,
+      "Phone": 1,
+      "URL": 2
+    },
+    "recommended_actions": [
+      "Advise the person to stay on official channels and not to move to WhatsApp or Telegram groups run by the sender.",
+      "Do not pay any fee or deposit. If money was sent, call the national helpline 1930 and report at cybercrime.gov.in at once.",
+      "Link this case with the other cases that share the identifier; the same operator may be behind them.",
+      "Preserve the original messages and screenshots; the SHA-256 hashes in this report prove they were not changed.",
+      "Do not reply, pay, or share any code, password or document with the sender."
+    ],
+    "limitations": [
+      "Threat intelligence was off (disabled or offline mode); links were checked with local heuristics only.",
+      "LLM extraction was off (offline mode): organisations and roles come only from pattern rules.",
+      "The decision layer ran on its rules backend, which is keyword-based like the pattern rules. Both count as one lexical source and never corroborate each other; a claim is confirmed only with an independent source (a screenshot, a document, threat intelligence or the graph).",
+      "Next-stage predictions come from a hand-set transition prior and are assessments, not certainties.",
+      "Pattern weights and decision thresholds are not yet calibrated on labelled data.",
+      "The assessment rests on a single evidence item."
+    ],
+    "narrative": "Overall risk is high. Message shows coordinated scam indicators (inferred, 0.93). Phone +91 98765 43210 also appears in 1 other case (inferred, 0.60). The case is assessed to be at Social engineering (confidence 0.56). Likely next stages: Financial exploitation (0.46), Phishing delivery (0.25). This is an assessment, not a certainty. First step: Advise the person to stay on official channels and not to move to WhatsApp or Telegram groups run by the sender.",
+    "narrative_source": "template",
+    "narrative_model": null,
+    "narrative_pending": false
+  },
+  "claims": [
+    {
+      "id": "c22d83ec-19f0-4f2d-9725-0f149653b5ac",
+      "template_id": "coordinated_scam_indicators",
+      "statement": "Message shows coordinated scam indicators",
+      "status": "INFERRED",
+      "severity": "HIGH",
+      "confidence": 0.93,
+      "stage": null,
+      "mitre_ids": ["T1566"],
+      "families": 1,
+      "chain": [
+        {
+          "artifact_id": "0f998b26-399e-44ad-ab19-a909cb88553f",
+          "family": "lexical",
+          "weight": 0.93,
+          "tool": "decision_layer",
+          "source": "Decision layer",
+          "verdict": "Is fraud related · p 0.93",
+          "ran_at": "2026-10-25T17:21:22.348598Z",
+          "evidence_id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+          "evidence_name": "Pasted text",
+          "evidence_sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+          "excerpt": null
+        },
+        {
+          "artifact_id": "bf7f13c7-34ac-41b1-b7db-d72d0a1a6011",
+          "family": "lexical",
+          "weight": 0.81,
+          "tool": "decision_layer",
+          "source": "Decision layer",
+          "verdict": "Moves off platform · p 0.81",
+          "ran_at": "2026-10-25T17:21:22.348598Z",
+          "evidence_id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+          "evidence_name": "Pasted text",
+          "evidence_sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+          "excerpt": null
+        },
+        {
+          "artifact_id": "229616af-3c9d-4926-9f5d-c97429d633b7",
+          "family": "lexical",
+          "weight": 0.8,
+          "tool": "scam_patterns",
+          "source": "Pattern rules",
+          "verdict": "Promises a well-paid role with no experience or interview.",
+          "ran_at": "2026-10-25T17:21:22.182049Z",
+          "evidence_id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+          "evidence_name": "Pasted text",
+          "evidence_sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+          "excerpt": {
+            "text": "…td. Part-time work from home job hai, ghar baithe daily 3000 se 8000 tak kamao. No experience required, interview waived. Limited seats hain, aaj hi confirm karo.\n\nAage ki process ke…",
+            "highlight_start": 81,
+            "highlight_end": 103
+          }
+        },
+        {
+          "artifact_id": "6293a311-fab5-46d5-9843-8464b6400a64",
+          "family": "lexical",
+          "weight": 0.76,
+          "tool": "decision_layer",
+          "source": "Decision layer",
+          "verdict": "Unrealistic offer · p 0.76",
+          "ran_at": "2026-10-25T17:21:22.348598Z",
+          "evidence_id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+          "evidence_name": "Pasted text",
+          "evidence_sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+          "excerpt": null
+        },
+        {
+          "artifact_id": "792a66da-8f42-426f-b7f8-4df4569d15ca",
+          "family": "lexical",
+          "weight": 0.7,
+          "tool": "scam_patterns",
+          "source": "Pattern rules",
+          "verdict": "Waived interview: legitimate employers assess candidates.",
+          "ran_at": "2026-10-25T17:21:22.182049Z",
+          "evidence_id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+          "evidence_name": "Pasted text",
+          "evidence_sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+          "excerpt": {
+            "text": "…home job hai, ghar baithe daily 3000 se 8000 tak kamao. No experience required, interview waived. Limited seats hain, aaj hi confirm karo.\n\nAage ki process ke liye HR Priya se …",
+            "highlight_start": 81,
+            "highlight_end": 97
+          }
+        },
+        {
+          "artifact_id": "d100bc2d-4d47-4105-80b7-a2d2ef0b7194",
+          "family": "lexical",
+          "weight": 0.7,
+          "tool": "scam_patterns",
+          "source": "Pattern rules",
+          "verdict": "Promises easy daily earnings from home (Hinglish).",
+          "ran_at": "2026-10-25T17:21:22.182049Z",
+          "evidence_id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+          "evidence_name": "Pasted text",
+          "evidence_sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+          "excerpt": {
+            "text": "…list kiya hai for TechNova Solutions Pvt Ltd. Part-time work from home job hai, ghar baithe daily 3000 se 8000 tak kamao. No experience required, interview waived. Limited…",
+            "highlight_start": 81,
+            "highlight_end": 92
+          }
+        },
+        {
+          "artifact_id": "4643aed7-5d41-452c-a51a-d5d745601c5b",
+          "family": "lexical",
+          "weight": 0.6,
+          "tool": "scam_patterns",
+          "source": "Pattern rules",
+          "verdict": "Creates artificial scarcity to force a quick decision.",
+          "ran_at": "2026-10-25T17:21:22.182049Z",
+          "evidence_id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+          "evidence_name": "Pasted text",
+          "evidence_sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+          "excerpt": {
+            "text": "… baithe daily 3000 se 8000 tak kamao. No experience required, interview waived. Limited seats hain, aaj hi confirm karo.\n\nAage ki process ke liye HR Priya se WhatsApp pe baa…",
+            "highlight_start": 81,
+            "highlight_end": 94
+          }
+        },
+        {
+          "artifact_id": "82facd0d-5850-4e05-91c2-03f8d4b632b3",
+          "family": "lexical",
+          "weight": 0.6,
+          "tool": "scam_patterns",
+          "source": "Pattern rules",
+          "verdict": "Pressure to act immediately (Hinglish).",
+          "ran_at": "2026-10-25T17:21:22.182049Z",
+          "evidence_id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+          "evidence_name": "Pasted text",
+          "evidence_sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+          "excerpt": {
+            "text": "…e 8000 tak kamao. No experience required, interview waived. Limited seats hain, aaj hi confirm karo.\n\nAage ki process ke liye HR Priya se WhatsApp pe baat karo: +91 9…",
+            "highlight_start": 81,
+            "highlight_end": 87
+          }
+        },
+        {
+          "artifact_id": "f064385f-6bb9-45c1-b075-aeab44876c8d",
+          "family": "lexical",
+          "weight": 0.6,
+          "tool": "scam_patterns",
+          "source": "Pattern rules",
+          "verdict": "Moves the conversation to WhatsApp or Telegram (Hinglish).",
+          "ran_at": "2026-10-25T17:21:22.182049Z",
+          "evidence_id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+          "evidence_name": "Pasted text",
+          "evidence_sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+          "excerpt": {
+            "text": "…. Limited seats hain, aaj hi confirm karo.\n\nAage ki process ke liye HR Priya se WhatsApp pe baat karo: +91 98765 43210. Company verification ke liye technova-careers.in/apply kholo.…",
+            "highlight_start": 81,
+            "highlight_end": 102
+          }
+        },
+        {
+          "artifact_id": "dc5b32da-3520-4fc0-916c-ec3c992c4bed",
+          "family": "lexical",
+          "weight": 0.5,
+          "tool": "scam_patterns",
+          "source": "Pattern rules",
+          "verdict": "Generic work-from-home offer, common bait for task scams.",
+          "ran_at": "2026-10-25T17:21:22.182049Z",
+          "evidence_id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+          "evidence_name": "Pasted text",
+          "evidence_sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+          "excerpt": {
+            "text": "… humari HR team ne shortlist kiya hai for TechNova Solutions Pvt Ltd. Part-time work from home job hai, ghar baithe daily 3000 se 8000 tak kamao. No experience required, inte…",
+            "highlight_start": 81,
+            "highlight_end": 95
+          }
+        }
+      ],
+      "feedback": null
+    },
+    {
+      "id": "52910c91-e81c-41ef-9ddd-b49689a73fce",
+      "template_id": "identifier_reuse",
+      "statement": "Phone +91 98765 43210 also appears in 1 other case",
+      "status": "INFERRED",
+      "severity": "MEDIUM",
+      "confidence": 0.6,
+      "stage": null,
+      "mitre_ids": [],
+      "families": 1,
+      "chain": [
+        {
+          "artifact_id": "d2d295a1-b0ec-4e54-8271-6dd7a5627c4b",
+          "family": "kg_cross_case",
+          "weight": 0.6,
+          "tool": "kg_query",
+          "source": "Knowledge graph",
+          "verdict": "Seen in 1 other case",
+          "ran_at": "2026-10-25T17:21:22.554367Z",
+          "evidence_id": null,
+          "evidence_name": null,
+          "evidence_sha256": null,
+          "excerpt": {
+            "text": "+91 98765 43210",
+            "highlight_start": 0,
+            "highlight_end": 15
+          }
+        }
+      ],
+      "feedback": null
+    },
+    {
+      "id": "7b1119e9-0f03-4981-8c90-e8ce947d7a68",
+      "template_id": "organization_named",
+      "statement": "Message names the organisation TechNova Solutions Pvt Ltd",
+      "status": "CONTEXT",
+      "severity": "LOW",
+      "confidence": 0.5,
+      "stage": null,
+      "mitre_ids": [],
+      "families": 1,
+      "chain": [
+        {
+          "artifact_id": "fd002249-2446-494f-a867-6c8e0f74777c",
+          "family": "lexical",
+          "weight": 0.5,
+          "tool": "scam_patterns",
+          "source": "Pattern rules",
+          "verdict": "Names TechNova Solutions Pvt Ltd",
+          "ran_at": "2026-10-25T17:21:22.182049Z",
+          "evidence_id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+          "evidence_name": "Pasted text",
+          "evidence_sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+          "excerpt": {
+            "text": "Hello dear, aapka resume humari HR team ne shortlist kiya hai for TechNova Solutions Pvt Ltd. Part-time work from home job hai, ghar baithe daily 3000 se 8000 tak kamao. No…",
+            "highlight_start": 66,
+            "highlight_end": 92
+          }
+        }
+      ],
+      "feedback": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "c5101e39-9db2-4dfd-ab8d-57c83e55e9b9",
+      "case_id": "72d14084-a6dd-4f38-849b-ce8f3bcf88f5",
+      "kind": "text",
+      "source_name": "Pasted text",
+      "sha256": "613433450fb3fa69a26b54df88f738aacdd686e9046267dc5b406789424b45be",
+      "size_bytes": 453,
+      "mime_type": null,
+      "has_file": false,
+      "parent_evidence_id": null,
+      "meta": {},
+      "simulated": false,
+      "occurred_at": null,
+      "created_at": "2026-10-25T17:21:22.000579Z"
+    }
+  ]
+}

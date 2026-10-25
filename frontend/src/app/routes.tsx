@@ -24,6 +24,10 @@ const WatchlistPage = lazyNamed(() => import('@/pages/watchlist-page'), 'Watchli
 const CampaignsPage = lazyNamed(() => import('@/pages/campaigns-page'), 'CampaignsPage')
 const CampaignPage = lazyNamed(() => import('@/pages/campaign-page'), 'CampaignPage')
 const SettingsPage = lazyNamed(() => import('@/pages/settings-page'), 'SettingsPage')
+const CaseReportPrintPage = lazyNamed(
+  () => import('@/pages/case-report-print-page'),
+  'CaseReportPrintPage',
+)
 const NotFoundPage = lazyNamed(() => import('@/pages/not-found-page'), 'NotFoundPage')
 const SignInPage = lazyNamed(() => import('@/pages/sign-in-page'), 'SignInPage')
 const SignUpPage = lazyNamed(() => import('@/pages/sign-up-page'), 'SignUpPage')
@@ -59,6 +63,8 @@ export const routes: RouteObject[] = [
     element: <RequireAuth />,
     errorElement: <RouteErrorBoundary />,
     children: [
+      // The printable report has no app shell (light, A4).
+      page('cases/:caseId/report/print', 'Case report', <CaseReportPrintPage />),
       {
         element: (
           <Suspense fallback={<SessionSkeleton />}>

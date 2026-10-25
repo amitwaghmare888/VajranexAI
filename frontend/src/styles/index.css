@@ -164,3 +164,40 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Printable case report (features/cases/components/print-report.tsx): light, A4, tables that
+   break between rows with their header repeated on every page. Page margins: lib/print-page.ts. */
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9pt;
+  table-layout: auto;
+}
+.print-table th,
+.print-table td {
+  border: 1px solid #cbd5e1;
+  padding: 3px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+.print-table th {
+  background: #f1f5f9;
+  font-weight: 600;
+}
+.print-table thead {
+  display: table-header-group;
+}
+.print-table tr {
+  break-inside: avoid;
+}
+.print-heading {
+  break-after: avoid;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+    print-color-adjust: exact;
+  }
+}

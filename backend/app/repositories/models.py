@@ -35,6 +35,11 @@ AuditAction = Literal[
     "login_failed",
     "logout",
     "token_reuse",
+    "password_change",
+    "role_change",
+    "deactivate",
+    "reactivate",
+    "quick_check",
 ]
 Role = Literal["admin", "investigator", "viewer"]
 ROLES: tuple[Role, ...] = ("admin", "investigator", "viewer")
@@ -95,6 +100,9 @@ class User(SQLModel, table=True):
     role: str = Field(max_length=16)
     is_active: bool = Field(default=True)
     created_at: datetime = _timestamp()
+    # Access tokens issued before this moment are refused (set by a password change, so other
+    # sessions end at once instead of when their access token expires).
+    sessions_valid_after: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
 class RefreshToken(SQLModel, table=True):

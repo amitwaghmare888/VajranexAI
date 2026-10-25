@@ -69,7 +69,7 @@ def test_admin_can_read_the_audit_log(api: ApiClient, make_user: UserFactory) ->
     response = api.get("/api/v1/workspace/audit-log")
 
     assert response.status_code == 200
-    assert [entry["action"] for entry in response.json()] == ["login"]
+    assert [entry["action"] for entry in response.json()["items"]] == ["login"]
 
 
 def test_investigator_and_viewer_cannot_read_the_audit_log(
@@ -118,6 +118,6 @@ def test_audit_log_only_shows_the_callers_workspace(api: ApiClient, make_user: U
     api.post("/api/v1/auth/logout")
     _signed_in_as(api, make_user, "admin")
 
-    actions = [entry["action"] for entry in api.get("/api/v1/workspace/audit-log").json()]
+    actions = [entry["action"] for entry in api.get("/api/v1/workspace/audit-log").json()["items"]]
 
     assert actions == ["login"]

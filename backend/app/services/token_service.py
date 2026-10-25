@@ -69,6 +69,15 @@ class TokenService:
         refresh = self._record_refresh(user, family_id=new_id(), jti=new_id(), now=now)
         return self._pair(user, now, refresh)
 
+    def restart_sessions(self, user: User) -> IssuedTokens:
+        """End every session of `user` and start a new one (after a password change): all
+        refresh tokens are revoked and access tokens issued before now are refused."""
+        now = _whole_seconds(self._clock())
+        self._tokens.revoke_user(user.id, now=now)
+        user.sessions_valid_after = now
+        refresh = self._record_refresh(user, family_id=new_id(), jti=new_id(), now=now)
+        return self._pair(user, now, refresh)
+
     def rotate(self, refresh_token: str) -> tuple[User, IssuedTokens]:
         """Exchange a refresh token for a new pair.
 

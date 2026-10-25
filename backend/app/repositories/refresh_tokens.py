@@ -1,9 +1,10 @@
 """Refresh-token ledger used for rotation and reuse detection (see RefreshToken)."""
 
+from collections.abc import Iterable
 from datetime import datetime
 
-from sqlalchemy import update
-from sqlmodel import Session, col
+from sqlalchemy import func, update
+from sqlmodel import Session, col, select
 
 from app.repositories.models import RefreshToken
 
@@ -66,3 +67,25 @@ class RefreshTokenRepository:
             .values(revoked_at=now)
         )
         self._session.expire_all()
+
+    def revoke_user(self, user_id: str, *, now: datetime) -> None:
+        """Revoke every not-yet-revoked token of the user (all their sessions)."""
+        self._session.execute(
+            update(RefreshToken)
+            .where(col(RefreshToken.user_id) == user_id)
+            .where(col(RefreshToken.revoked_at).is_(None))
+            .values(revoked_at=now)
+        )
+        self._session.expire_all()
+
+    def last_issued(self, user_ids: Iterable[str]) -> dict[str, datetime]:
+        """When each user last signed in or refreshed a session (users without one are absent)."""
+        ids = set(user_ids)
+        if not ids:
+            return {}
+        query = (
+            select(RefreshToken.user_id, func.max(RefreshToken.issued_at))
+            .where(col(RefreshToken.user_id).in_(ids))
+            .group_by(col(RefreshToken.user_id))
+        )
+        return dict(self._session.exec(query).all())

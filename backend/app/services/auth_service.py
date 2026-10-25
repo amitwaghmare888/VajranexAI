@@ -10,6 +10,7 @@ from typing import Protocol
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
+from app.core.clock import as_utc
 from app.core.errors import (
     AuthenticationRequired,
     PermissionDenied,
@@ -31,6 +32,8 @@ from app.services.token_service import (
 INVALID_CREDENTIALS_MESSAGE = "Invalid email or password."
 SIGNUP_REJECTED_MESSAGE = "Could not create an account with these details."
 SIGN_IN_REQUIRED_MESSAGE = "Sign in to continue."
+CURRENT_MISMATCH_MESSAGE = "The current password is not correct."
+UNCHANGED_MESSAGE = "Choose a new password that differs from the current one."
 
 
 class AttemptLimiter(Protocol):
@@ -178,6 +181,31 @@ class AuthService:
             self._audit.logout(user, ip=ip)
         self._session.commit()
 
+    def change_password(
+        self, principal: Principal, *, current: str, new: str, ip: str | None
+    ) -> AuthResult:
+        """Replace the caller's password and end their other sessions; this one continues with
+        new tokens. The new password follows the sign-up policy (checked by the request body).
+
+        Raises:
+            RateLimited: too many attempts for this account (the sign-in limit).
+            ValidationFailed: the current password is wrong, or the new one equals it.
+        """
+        user = self._users.get(principal.user_id)
+        if user is None:
+            raise AuthenticationRequired(SESSION_EXPIRED_MESSAGE)
+        self._check_limit(self._login_limiter, f"password|{user.id}", "password change")
+        if not self._hasher.verify(user.password_hash, current):
+            raise ValidationFailed(CURRENT_MISMATCH_MESSAGE)
+        if current == new:
+            raise ValidationFailed(UNCHANGED_MESSAGE)
+        user.password_hash = self._hasher.hash(new)
+        tokens = self._tokens.restart_sessions(user)
+        self._session.add(user)
+        self._audit.password_change(user, ip=ip)
+        self._session.commit()
+        return AuthResult(account=self._account_of(user), tokens=tokens)
+
     def authenticate(self, access_token: str | None) -> Principal:
         """Resolve the caller of a request from its access token.
 
@@ -188,9 +216,14 @@ class AuthService:
             raise AuthenticationRequired(SIGN_IN_REQUIRED_MESSAGE)
         claims = self._tokens.verify_access(access_token)
         user = self._users.get(claims.subject)
-        if user is None or not user.is_active or user.workspace_id != claims.workspace_id:
+        if (
+            user is None
+            or not user.is_active
+            or user.workspace_id != claims.workspace_id
+            or _issued_before_reset(user, claims.issued_at)
+        ):
             raise AuthenticationRequired(SESSION_EXPIRED_MESSAGE)
-        return Principal(user_id=user.id, workspace_id=user.workspace_id, role=_role(user))
+        return Principal(user_id=user.id, workspace_id=user.workspace_id, role=role_of(user))
 
     def session_account(self, access_token: str | None) -> Account | None:
         """The signed-in account, or None when there is no valid session (never raises 401).
@@ -221,7 +254,7 @@ class AuthService:
             user_id=user.id,
             email=user.email,
             name=user.name,
-            role=_role(user),
+            role=role_of(user),
             workspace_id=user.workspace_id,
             workspace_name=workspace.name if workspace else "",
         )
@@ -236,7 +269,13 @@ class AuthService:
             )
 
 
-def _role(user: User) -> Role:
+def _issued_before_reset(user: User, issued_at: int) -> bool:
+    """True for a token issued before the user's last password change."""
+    valid_after = user.sessions_valid_after
+    return valid_after is not None and issued_at < as_utc(valid_after).timestamp()
+
+
+def role_of(user: User) -> Role:
     """Narrow the stored role string; an unknown value gets the least privilege."""
     for role in ROLES:
         if user.role == role:

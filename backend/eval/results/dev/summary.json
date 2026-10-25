@@ -14,7 +14,9 @@
       "ti_listing.json": "69874503dbc72f94fd80e502e4b5b37019f715bd6fba1586cd32f327488c4435"
     }
   },
-  "notes": [],
+  "notes": [
+    "Evaluation v2 (after EVAL-1): the decision-layer rule was chosen on the dev split after the v1 test results had been seen; v1 is kept in eval/results/v1 (docs/EVALUATION.md, section 14)"
+  ],
   "messages": {
     "A": {
       "detection": {
@@ -978,26 +980,26 @@
     "D_isolated": {
       "detection": {
         "all": {
-          "tp": 20,
+          "tp": 23,
           "fp": 2,
-          "fn": 6,
+          "fn": 3,
           "tn": 13,
-          "precision": 0.9091,
-          "recall": 0.7692,
-          "f1": 0.8333,
-          "accuracy": 0.8049,
+          "precision": 0.92,
+          "recall": 0.8846,
+          "f1": 0.902,
+          "accuracy": 0.878,
           "n": 41
         },
         "by_language": {
           "en": {
-            "tp": 8,
+            "tp": 11,
             "fp": 1,
-            "fn": 4,
+            "fn": 1,
             "tn": 7,
-            "precision": 0.8889,
-            "recall": 0.6667,
-            "f1": 0.7619,
-            "accuracy": 0.75,
+            "precision": 0.9167,
+            "recall": 0.9167,
+            "f1": 0.9167,
+            "accuracy": 0.9,
             "n": 20
           },
           "hi": {
@@ -1036,14 +1038,14 @@
             "n": 2
           },
           "crypto_investment": {
-            "tp": 3,
+            "tp": 4,
             "fp": 0,
-            "fn": 1,
+            "fn": 0,
             "tn": 0,
             "precision": 1.0,
-            "recall": 0.75,
-            "f1": 0.8571,
-            "accuracy": 0.75,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
             "n": 4
           },
           "customs_parcel": {
@@ -1113,14 +1115,14 @@
             "n": 1
           },
           "job_task": {
-            "tp": 3,
+            "tp": 4,
             "fp": 0,
-            "fn": 1,
+            "fn": 0,
             "tn": 0,
             "precision": 1.0,
-            "recall": 0.75,
-            "f1": 0.8571,
-            "accuracy": 0.75,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
             "n": 4
           },
           "kyc_phishing": {
@@ -1146,14 +1148,14 @@
             "n": 4
           },
           "lottery": {
-            "tp": 2,
+            "tp": 3,
             "fp": 0,
-            "fn": 1,
+            "fn": 0,
             "tn": 0,
             "precision": 1.0,
-            "recall": 0.6667,
-            "f1": 0.8,
-            "accuracy": 0.6667,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
             "n": 3
           },
           "otp": {
@@ -1203,11 +1205,8 @@
           }
         ],
         "false_negatives": [
-          "s-cry-06",
-          "s-job-04",
           "s-loan-01",
           "s-loan-02",
-          "s-lot-04",
           "s-ref-05"
         ]
       },
@@ -1219,8 +1218,8 @@
           "CRITICAL": 1
         },
         "scam": {
-          "LOW": 6,
-          "MEDIUM": 2,
+          "LOW": 3,
+          "MEDIUM": 5,
           "HIGH": 11,
           "CRITICAL": 7
         }
@@ -1297,26 +1296,26 @@
     "D": {
       "detection": {
         "all": {
-          "tp": 20,
+          "tp": 23,
           "fp": 2,
-          "fn": 6,
+          "fn": 3,
           "tn": 13,
-          "precision": 0.9091,
-          "recall": 0.7692,
-          "f1": 0.8333,
-          "accuracy": 0.8049,
+          "precision": 0.92,
+          "recall": 0.8846,
+          "f1": 0.902,
+          "accuracy": 0.878,
           "n": 41
         },
         "by_language": {
           "en": {
-            "tp": 8,
+            "tp": 11,
             "fp": 1,
-            "fn": 4,
+            "fn": 1,
             "tn": 7,
-            "precision": 0.8889,
-            "recall": 0.6667,
-            "f1": 0.7619,
-            "accuracy": 0.75,
+            "precision": 0.9167,
+            "recall": 0.9167,
+            "f1": 0.9167,
+            "accuracy": 0.9,
             "n": 20
           },
           "hi": {
@@ -1355,14 +1354,14 @@
             "n": 2
           },
           "crypto_investment": {
-            "tp": 3,
+            "tp": 4,
             "fp": 0,
-            "fn": 1,
+            "fn": 0,
             "tn": 0,
             "precision": 1.0,
-            "recall": 0.75,
-            "f1": 0.8571,
-            "accuracy": 0.75,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
             "n": 4
           },
           "customs_parcel": {
@@ -1432,14 +1431,14 @@
             "n": 1
           },
           "job_task": {
-            "tp": 3,
+            "tp": 4,
             "fp": 0,
-            "fn": 1,
+            "fn": 0,
             "tn": 0,
             "precision": 1.0,
-            "recall": 0.75,
-            "f1": 0.8571,
-            "accuracy": 0.75,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
             "n": 4
           },
           "kyc_phishing": {
@@ -1465,14 +1464,14 @@
             "n": 4
           },
           "lottery": {
-            "tp": 2,
+            "tp": 3,
             "fp": 0,
-            "fn": 1,
+            "fn": 0,
             "tn": 0,
             "precision": 1.0,
-            "recall": 0.6667,
-            "f1": 0.8,
-            "accuracy": 0.6667,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
             "n": 3
           },
           "otp": {
@@ -1522,11 +1521,8 @@
           }
         ],
         "false_negatives": [
-          "s-cry-06",
-          "s-job-04",
           "s-loan-01",
           "s-loan-02",
-          "s-lot-04",
           "s-ref-05"
         ]
       },
@@ -1538,8 +1534,8 @@
           "CRITICAL": 1
         },
         "scam": {
-          "LOW": 6,
-          "MEDIUM": 2,
+          "LOW": 3,
+          "MEDIUM": 5,
           "HIGH": 11,
           "CRITICAL": 7
         }
@@ -1620,9 +1616,9 @@
           "incorrect": []
         },
         "INFERRED": {
-          "correct": 42,
-          "n": 48,
-          "share": 0.875,
+          "correct": 43,
+          "n": 49,
+          "share": 0.8776,
           "incorrect": [
             {
               "id": "g-bank-04",
@@ -1699,10 +1695,10 @@
     {
       "key": "D_isolated",
       "name": "D without cross-case (own workspace)",
-      "precision": 0.9091,
-      "recall": 0.7692,
-      "f1": 0.8333,
-      "accuracy": 0.8049,
+      "precision": 0.92,
+      "recall": 0.8846,
+      "f1": 0.902,
+      "accuracy": 0.878,
       "current_stage_accuracy": 0.3846,
       "reached_macro_f1": 0.3527,
       "next_top1": null,
@@ -1713,10 +1709,10 @@
     {
       "key": "D",
       "name": "D. Full system",
-      "precision": 0.9091,
-      "recall": 0.7692,
-      "f1": 0.8333,
-      "accuracy": 0.8049,
+      "precision": 0.92,
+      "recall": 0.8846,
+      "f1": 0.902,
+      "accuracy": 0.878,
       "current_stage_accuracy": 0.3846,
       "reached_macro_f1": 0.3527,
       "next_top1": null,

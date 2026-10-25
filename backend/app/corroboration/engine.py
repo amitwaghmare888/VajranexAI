@@ -8,6 +8,7 @@ Rules:
 - CONFIRMED needs two or more families and confidence >= 0.8; one family is INFERRED; a claim
   from a context template, or with confidence below 0.5, is CONTEXT. The decision layer is one
   family, so it can never confirm a claim on its own.
+- A template's `strong_prefixes` signals count only at the decision layer's signal strength.
 - Severity is the highest supporting severity, one level higher when CONFIRMED.
 - Every claim carries its supporting artifacts (a claim without support is a bug).
 - Link claims are per link: signals about different links never corroborate each other.
@@ -28,6 +29,7 @@ from app.corroboration.templates import (
     LOOKALIKE_STAGE,
     ORGANIZATION_CLAIM_ID,
     ORGANIZATION_CLAIM_STATEMENT,
+    SIGNAL_STRENGTH,
     SIGNAL_TEMPLATES,
     WATCHLIST_CLAIM_ID,
     WATCHLIST_CLAIM_STATEMENT,
@@ -145,7 +147,7 @@ def claims_from_signals(
     a template with anchors needs at least one anchoring signal."""
     claims = []
     for template in templates:
-        matching = [s for s in signals if s.name.startswith(template.signal_prefixes)]
+        matching = [s for s in signals if _matches(template, s)]
         groups: dict[str | None, list[Signal]] = {}
         for signal in matching:
             if template.per_subject and not signal.subject:
@@ -158,6 +160,12 @@ def claims_from_signals(
             statement = template.statement.format(subject=defang(subject or ""))
             claims.append(_signal_claim(template, statement, group))
     return claims
+
+
+def _matches(template: SignalTemplate, signal: Signal) -> bool:
+    if signal.name.startswith(template.signal_prefixes):
+        return True
+    return signal.name.startswith(template.strong_prefixes) and signal.confidence >= SIGNAL_STRENGTH
 
 
 def _signal_claim(template: SignalTemplate, statement: str, signals: list[Signal]) -> ClaimDraft:

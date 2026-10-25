@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.agents.text_agent import SIGNAL_THRESHOLD
 from app.core.schemas import Severity, Signal, SignalFamily
 from app.corroboration.engine import (
     BrandMention,
@@ -17,6 +18,7 @@ from app.corroboration.engine import (
     severity_for,
     status_for,
 )
+from app.corroboration.templates import SIGNAL_STRENGTH
 
 
 def sig(
@@ -112,6 +114,33 @@ def test_coordinated_scam_indicators_count_three_families() -> None:
     assert claim.confidence == 0.96  # 1 - 0.4 * 0.3 * 0.3 = 0.964
     assert claim.status == "CONFIRMED"
     assert claim.mitre_ids == ("T1566",)
+
+
+def test_strong_decision_indicators_feed_the_coordinated_claim() -> None:
+    # EVAL-1: a threat at signal strength is a scam indicator even with no pattern match.
+    claims = by_template(
+        claims_from_signals([sig("decide:threatens_consequence", "lexical", 0.76, "MEDIUM")])
+    )
+
+    claim = claims["coordinated_scam_indicators"]
+    assert (claim.confidence, claim.status, claim.severity) == (0.76, "INFERRED", "MEDIUM")
+
+
+@pytest.mark.parametrize(
+    "signal",
+    [
+        sig("decide:threatens_consequence", "lexical", 0.74, "LOW"),  # below signal strength
+        sig("decide:moves_off_platform", "lexical", 0.56, "LOW"),
+        sig("decide:impersonates_authority", "laya", 0.83, "MEDIUM"),  # genuine banks show it
+        sig("decide:urgency", "lexical", 0.81, "LOW"),  # "if not done by you, call now"
+    ],
+)
+def test_weak_and_sender_indicators_make_no_coordinated_claim(signal: Signal) -> None:
+    assert "coordinated_scam_indicators" not in by_template(claims_from_signals([signal]))
+
+
+def test_signal_strength_matches_the_decision_layer_band() -> None:
+    assert SIGNAL_STRENGTH == SIGNAL_THRESHOLD
 
 
 def test_weak_evidence_is_context() -> None:

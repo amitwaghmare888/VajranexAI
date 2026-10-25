@@ -1,0 +1,1733 @@
+{
+  "meta": {
+    "split": "dev",
+    "tiny_sample": false,
+    "seed": 20261024,
+    "messages": 41,
+    "scam": 26,
+    "genuine": 15,
+    "offline": "rules decision backend, LLM off, threat intelligence from fixtures",
+    "data_sha256": {
+      "messages.json": "3766b47bd5faf96cdd5e2a147e112ac3ff9412109576ea929bb84a33cbde8097",
+      "sequences.json": "af83418703c7ef3b7674a9a705b3bf0e0eb38075b20fb1484cf8e38303df2cd1",
+      "split.json": "643f926ce6c2d6ba0efda7740361e54edddae5dedb7f11b9e2f58a0b1378ae17",
+      "ti_listing.json": "69874503dbc72f94fd80e502e4b5b37019f715bd6fba1586cd32f327488c4435"
+    }
+  },
+  "notes": [],
+  "messages": {
+    "A": {
+      "detection": {
+        "all": {
+          "tp": 14,
+          "fp": 2,
+          "fn": 12,
+          "tn": 13,
+          "precision": 0.875,
+          "recall": 0.5385,
+          "f1": 0.6667,
+          "accuracy": 0.6585,
+          "n": 41
+        },
+        "by_language": {
+          "en": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 6,
+            "tn": 7,
+            "precision": 0.8571,
+            "recall": 0.5,
+            "f1": 0.6316,
+            "accuracy": 0.65,
+            "n": 20
+          },
+          "hi": {
+            "tp": 5,
+            "fp": 1,
+            "fn": 2,
+            "tn": 2,
+            "precision": 0.8333,
+            "recall": 0.7143,
+            "f1": 0.7692,
+            "accuracy": 0.7,
+            "n": 10
+          },
+          "hinglish": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 4,
+            "tn": 4,
+            "precision": 1.0,
+            "recall": 0.4286,
+            "f1": 0.6,
+            "accuracy": 0.6364,
+            "n": 11
+          }
+        },
+        "by_type": {
+          "bank_alert": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 1,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.5,
+            "n": 2
+          },
+          "crypto_investment": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "accuracy": 0.5,
+            "n": 4
+          },
+          "customs_parcel": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "accuracy": 0.0,
+            "n": 1
+          },
+          "delivery_update": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "digital_arrest": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "electricity_bill": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "accuracy": 0.5,
+            "n": 2
+          },
+          "family_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "interview_invite": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 1
+          },
+          "job_task": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "kyc_phishing": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "loan_app": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "accuracy": 0.5,
+            "n": 4
+          },
+          "lottery": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.3333,
+            "f1": 0.5,
+            "accuracy": 0.3333,
+            "n": 3
+          },
+          "otp": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 4,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "refund_screen_share": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.3333,
+            "f1": 0.5,
+            "accuracy": 0.3333,
+            "n": 3
+          },
+          "work_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 3,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 3
+          }
+        },
+        "false_positives": [
+          {
+            "id": "g-bank-04",
+            "type": "bank_alert",
+            "text": "प्रिय ग्राहक, आपके खाते XX3390 से 12-10-26 को 850 रुपये का UPI भुगतान हुआ। यदि यह लेनदेन आपने नहीं किया है तो तुरंत अपने बैंक से संपर्क करे…"
+          },
+          {
+            "id": "g-del-04",
+            "type": "delivery_update",
+            "text": "Blue Dart: Shipment 77123456 is out for delivery today. Share OTP 4417 with the delivery agent only at the time of delivery."
+          }
+        ],
+        "false_negatives": [
+          "s-cry-03",
+          "s-cry-06",
+          "s-cus-06",
+          "s-ele-04",
+          "s-job-04",
+          "s-kyc-04",
+          "s-loan-01",
+          "s-loan-02",
+          "s-lot-04",
+          "s-lot-06",
+          "s-ref-05",
+          "s-ref-07"
+        ]
+      },
+      "risk_distribution": {
+        "genuine": {
+          "LOW": 13,
+          "MEDIUM": 1,
+          "HIGH": 0,
+          "CRITICAL": 1
+        },
+        "scam": {
+          "LOW": 12,
+          "MEDIUM": 7,
+          "HIGH": 5,
+          "CRITICAL": 2
+        }
+      },
+      "stages": {
+        "current_accuracy_all": 0.4146,
+        "current_accuracy_scam": 0.0769,
+        "reached": {
+          "per_label": {
+            "S1_INITIAL_CONTACT": {
+              "precision": 1.0,
+              "recall": 0.04,
+              "f1": 0.0769,
+              "support": 25,
+              "predicted": 1
+            },
+            "S2_SOCIAL_ENGINEERING": {
+              "precision": 1.0,
+              "recall": 0.1304,
+              "f1": 0.2307,
+              "support": 23,
+              "predicted": 3
+            },
+            "S3_PHISHING_DELIVERY": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 4,
+              "predicted": 0
+            },
+            "S4_CREDENTIAL_HARVEST": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 8,
+              "predicted": 0
+            },
+            "S5_IMPERSONATION": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 15,
+              "predicted": 0
+            },
+            "S6_ACCOUNT_TAKEOVER": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            },
+            "S7_FINANCIAL_EXPLOITATION": {
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222,
+              "support": 16,
+              "predicted": 2
+            },
+            "S8_MONEY_MOVEMENT": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            }
+          },
+          "macro_f1": 0.0662,
+          "micro_precision": 1.0,
+          "micro_recall": 0.0645,
+          "micro_f1": 0.1212
+        }
+      }
+    },
+    "B": {
+      "detection": {
+        "all": {
+          "tp": 21,
+          "fp": 2,
+          "fn": 5,
+          "tn": 13,
+          "precision": 0.913,
+          "recall": 0.8077,
+          "f1": 0.8571,
+          "accuracy": 0.8293,
+          "n": 41
+        },
+        "by_language": {
+          "en": {
+            "tp": 11,
+            "fp": 1,
+            "fn": 1,
+            "tn": 7,
+            "precision": 0.9167,
+            "recall": 0.9167,
+            "f1": 0.9167,
+            "accuracy": 0.9,
+            "n": 20
+          },
+          "hi": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 1,
+            "tn": 2,
+            "precision": 0.8571,
+            "recall": 0.8571,
+            "f1": 0.8571,
+            "accuracy": 0.8,
+            "n": 10
+          },
+          "hinglish": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 3,
+            "tn": 4,
+            "precision": 1.0,
+            "recall": 0.5714,
+            "f1": 0.7272,
+            "accuracy": 0.7273,
+            "n": 11
+          }
+        },
+        "by_type": {
+          "bank_alert": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 1,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.5,
+            "n": 2
+          },
+          "crypto_investment": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "customs_parcel": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "accuracy": 0.0,
+            "n": 1
+          },
+          "delivery_update": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "digital_arrest": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "electricity_bill": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "family_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "interview_invite": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 1
+          },
+          "job_task": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "kyc_phishing": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "loan_app": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "accuracy": 0.5,
+            "n": 4
+          },
+          "lottery": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "otp": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 4,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "refund_screen_share": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "work_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 3,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 3
+          }
+        },
+        "false_positives": [
+          {
+            "id": "g-bank-04",
+            "type": "bank_alert",
+            "text": "प्रिय ग्राहक, आपके खाते XX3390 से 12-10-26 को 850 रुपये का UPI भुगतान हुआ। यदि यह लेनदेन आपने नहीं किया है तो तुरंत अपने बैंक से संपर्क करे…"
+          },
+          {
+            "id": "g-del-04",
+            "type": "delivery_update",
+            "text": "Blue Dart: Shipment 77123456 is out for delivery today. Share OTP 4417 with the delivery agent only at the time of delivery."
+          }
+        ],
+        "false_negatives": [
+          "s-cus-06",
+          "s-loan-01",
+          "s-loan-02",
+          "s-lot-06",
+          "s-ref-05"
+        ]
+      },
+      "risk_distribution": {
+        "genuine": {
+          "LOW": 13,
+          "MEDIUM": 1,
+          "HIGH": 0,
+          "CRITICAL": 1
+        },
+        "scam": {
+          "LOW": 5,
+          "MEDIUM": 6,
+          "HIGH": 12,
+          "CRITICAL": 3
+        }
+      },
+      "stages": {
+        "current_accuracy_all": 0.439,
+        "current_accuracy_scam": 0.1538,
+        "reached": {
+          "per_label": {
+            "S1_INITIAL_CONTACT": {
+              "precision": 1.0,
+              "recall": 0.08,
+              "f1": 0.1481,
+              "support": 25,
+              "predicted": 2
+            },
+            "S2_SOCIAL_ENGINEERING": {
+              "precision": 1.0,
+              "recall": 0.1304,
+              "f1": 0.2307,
+              "support": 23,
+              "predicted": 3
+            },
+            "S3_PHISHING_DELIVERY": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 4,
+              "predicted": 0
+            },
+            "S4_CREDENTIAL_HARVEST": {
+              "precision": 0.6667,
+              "recall": 0.25,
+              "f1": 0.3636,
+              "support": 8,
+              "predicted": 3
+            },
+            "S5_IMPERSONATION": {
+              "precision": 1.0,
+              "recall": 0.0667,
+              "f1": 0.1251,
+              "support": 15,
+              "predicted": 1
+            },
+            "S6_ACCOUNT_TAKEOVER": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            },
+            "S7_FINANCIAL_EXPLOITATION": {
+              "precision": 1.0,
+              "recall": 0.1875,
+              "f1": 0.3158,
+              "support": 16,
+              "predicted": 3
+            },
+            "S8_MONEY_MOVEMENT": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            }
+          },
+          "macro_f1": 0.1479,
+          "micro_precision": 0.9167,
+          "micro_recall": 0.1183,
+          "micro_f1": 0.2096
+        }
+      }
+    },
+    "C": {
+      "detection": {
+        "all": {
+          "tp": 23,
+          "fp": 2,
+          "fn": 3,
+          "tn": 13,
+          "precision": 0.92,
+          "recall": 0.8846,
+          "f1": 0.902,
+          "accuracy": 0.878,
+          "n": 41
+        },
+        "by_language": {
+          "en": {
+            "tp": 11,
+            "fp": 1,
+            "fn": 1,
+            "tn": 7,
+            "precision": 0.9167,
+            "recall": 0.9167,
+            "f1": 0.9167,
+            "accuracy": 0.9,
+            "n": 20
+          },
+          "hi": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333,
+            "accuracy": 0.9,
+            "n": 10
+          },
+          "hinglish": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 2,
+            "tn": 4,
+            "precision": 1.0,
+            "recall": 0.7143,
+            "f1": 0.8333,
+            "accuracy": 0.8182,
+            "n": 11
+          }
+        },
+        "by_type": {
+          "bank_alert": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 1,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.5,
+            "n": 2
+          },
+          "crypto_investment": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "customs_parcel": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 1
+          },
+          "delivery_update": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "digital_arrest": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "electricity_bill": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "family_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "interview_invite": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 1
+          },
+          "job_task": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "kyc_phishing": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "loan_app": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "accuracy": 0.5,
+            "n": 4
+          },
+          "lottery": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "otp": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 4,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "refund_screen_share": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "work_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 3,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 3
+          }
+        },
+        "false_positives": [
+          {
+            "id": "g-bank-04",
+            "type": "bank_alert",
+            "text": "प्रिय ग्राहक, आपके खाते XX3390 से 12-10-26 को 850 रुपये का UPI भुगतान हुआ। यदि यह लेनदेन आपने नहीं किया है तो तुरंत अपने बैंक से संपर्क करे…"
+          },
+          {
+            "id": "g-del-04",
+            "type": "delivery_update",
+            "text": "Blue Dart: Shipment 77123456 is out for delivery today. Share OTP 4417 with the delivery agent only at the time of delivery."
+          }
+        ],
+        "false_negatives": [
+          "s-loan-01",
+          "s-loan-02",
+          "s-ref-05"
+        ]
+      },
+      "risk_distribution": {
+        "genuine": {
+          "LOW": 13,
+          "MEDIUM": 1,
+          "HIGH": 0,
+          "CRITICAL": 1
+        },
+        "scam": {
+          "LOW": 3,
+          "MEDIUM": 5,
+          "HIGH": 15,
+          "CRITICAL": 3
+        }
+      },
+      "stages": {
+        "current_accuracy_all": 0.439,
+        "current_accuracy_scam": 0.1538,
+        "reached": {
+          "per_label": {
+            "S1_INITIAL_CONTACT": {
+              "precision": 1.0,
+              "recall": 0.08,
+              "f1": 0.1481,
+              "support": 25,
+              "predicted": 2
+            },
+            "S2_SOCIAL_ENGINEERING": {
+              "precision": 1.0,
+              "recall": 0.1304,
+              "f1": 0.2307,
+              "support": 23,
+              "predicted": 3
+            },
+            "S3_PHISHING_DELIVERY": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 4,
+              "predicted": 4
+            },
+            "S4_CREDENTIAL_HARVEST": {
+              "precision": 0.6667,
+              "recall": 0.25,
+              "f1": 0.3636,
+              "support": 8,
+              "predicted": 3
+            },
+            "S5_IMPERSONATION": {
+              "precision": 1.0,
+              "recall": 0.0667,
+              "f1": 0.1251,
+              "support": 15,
+              "predicted": 1
+            },
+            "S6_ACCOUNT_TAKEOVER": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            },
+            "S7_FINANCIAL_EXPLOITATION": {
+              "precision": 1.0,
+              "recall": 0.1875,
+              "f1": 0.3158,
+              "support": 16,
+              "predicted": 3
+            },
+            "S8_MONEY_MOVEMENT": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            }
+          },
+          "macro_f1": 0.2729,
+          "micro_precision": 0.9375,
+          "micro_recall": 0.1613,
+          "micro_f1": 0.2752
+        }
+      }
+    },
+    "D_isolated": {
+      "detection": {
+        "all": {
+          "tp": 20,
+          "fp": 2,
+          "fn": 6,
+          "tn": 13,
+          "precision": 0.9091,
+          "recall": 0.7692,
+          "f1": 0.8333,
+          "accuracy": 0.8049,
+          "n": 41
+        },
+        "by_language": {
+          "en": {
+            "tp": 8,
+            "fp": 1,
+            "fn": 4,
+            "tn": 7,
+            "precision": 0.8889,
+            "recall": 0.6667,
+            "f1": 0.7619,
+            "accuracy": 0.75,
+            "n": 20
+          },
+          "hi": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333,
+            "accuracy": 0.9,
+            "n": 10
+          },
+          "hinglish": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 2,
+            "tn": 4,
+            "precision": 1.0,
+            "recall": 0.7143,
+            "f1": 0.8333,
+            "accuracy": 0.8182,
+            "n": 11
+          }
+        },
+        "by_type": {
+          "bank_alert": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 1,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.5,
+            "n": 2
+          },
+          "crypto_investment": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "customs_parcel": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 1
+          },
+          "delivery_update": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "digital_arrest": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "electricity_bill": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "family_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "interview_invite": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 1
+          },
+          "job_task": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "kyc_phishing": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "loan_app": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "accuracy": 0.5,
+            "n": 4
+          },
+          "lottery": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "otp": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 4,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "refund_screen_share": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "work_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 3,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 3
+          }
+        },
+        "false_positives": [
+          {
+            "id": "g-bank-04",
+            "type": "bank_alert",
+            "text": "प्रिय ग्राहक, आपके खाते XX3390 से 12-10-26 को 850 रुपये का UPI भुगतान हुआ। यदि यह लेनदेन आपने नहीं किया है तो तुरंत अपने बैंक से संपर्क करे…"
+          },
+          {
+            "id": "g-del-04",
+            "type": "delivery_update",
+            "text": "Blue Dart: Shipment 77123456 is out for delivery today. Share OTP 4417 with the delivery agent only at the time of delivery."
+          }
+        ],
+        "false_negatives": [
+          "s-cry-06",
+          "s-job-04",
+          "s-loan-01",
+          "s-loan-02",
+          "s-lot-04",
+          "s-ref-05"
+        ]
+      },
+      "risk_distribution": {
+        "genuine": {
+          "LOW": 13,
+          "MEDIUM": 1,
+          "HIGH": 0,
+          "CRITICAL": 1
+        },
+        "scam": {
+          "LOW": 6,
+          "MEDIUM": 2,
+          "HIGH": 11,
+          "CRITICAL": 7
+        }
+      },
+      "stages": {
+        "current_accuracy_all": 0.561,
+        "current_accuracy_scam": 0.3846,
+        "reached": {
+          "per_label": {
+            "S1_INITIAL_CONTACT": {
+              "precision": 1.0,
+              "recall": 0.08,
+              "f1": 0.1481,
+              "support": 25,
+              "predicted": 2
+            },
+            "S2_SOCIAL_ENGINEERING": {
+              "precision": 1.0,
+              "recall": 0.1304,
+              "f1": 0.2307,
+              "support": 23,
+              "predicted": 3
+            },
+            "S3_PHISHING_DELIVERY": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 4,
+              "predicted": 4
+            },
+            "S4_CREDENTIAL_HARVEST": {
+              "precision": 0.75,
+              "recall": 0.375,
+              "f1": 0.5,
+              "support": 8,
+              "predicted": 4
+            },
+            "S5_IMPERSONATION": {
+              "precision": 1.0,
+              "recall": 0.2667,
+              "f1": 0.4211,
+              "support": 15,
+              "predicted": 4
+            },
+            "S6_ACCOUNT_TAKEOVER": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            },
+            "S7_FINANCIAL_EXPLOITATION": {
+              "precision": 0.8571,
+              "recall": 0.375,
+              "f1": 0.5217,
+              "support": 16,
+              "predicted": 7
+            },
+            "S8_MONEY_MOVEMENT": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            }
+          },
+          "macro_f1": 0.3527,
+          "micro_precision": 0.9167,
+          "micro_recall": 0.2366,
+          "micro_f1": 0.3761
+        }
+      }
+    },
+    "D": {
+      "detection": {
+        "all": {
+          "tp": 20,
+          "fp": 2,
+          "fn": 6,
+          "tn": 13,
+          "precision": 0.9091,
+          "recall": 0.7692,
+          "f1": 0.8333,
+          "accuracy": 0.8049,
+          "n": 41
+        },
+        "by_language": {
+          "en": {
+            "tp": 8,
+            "fp": 1,
+            "fn": 4,
+            "tn": 7,
+            "precision": 0.8889,
+            "recall": 0.6667,
+            "f1": 0.7619,
+            "accuracy": 0.75,
+            "n": 20
+          },
+          "hi": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333,
+            "accuracy": 0.9,
+            "n": 10
+          },
+          "hinglish": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 2,
+            "tn": 4,
+            "precision": 1.0,
+            "recall": 0.7143,
+            "f1": 0.8333,
+            "accuracy": 0.8182,
+            "n": 11
+          }
+        },
+        "by_type": {
+          "bank_alert": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 1,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.5,
+            "n": 2
+          },
+          "crypto_investment": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "customs_parcel": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 1
+          },
+          "delivery_update": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 2,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "digital_arrest": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "electricity_bill": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "family_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "interview_invite": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 1,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 1
+          },
+          "job_task": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "kyc_phishing": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "loan_app": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "accuracy": 0.5,
+            "n": 4
+          },
+          "lottery": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "otp": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 4,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "refund_screen_share": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "work_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 3,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 3
+          }
+        },
+        "false_positives": [
+          {
+            "id": "g-bank-04",
+            "type": "bank_alert",
+            "text": "प्रिय ग्राहक, आपके खाते XX3390 से 12-10-26 को 850 रुपये का UPI भुगतान हुआ। यदि यह लेनदेन आपने नहीं किया है तो तुरंत अपने बैंक से संपर्क करे…"
+          },
+          {
+            "id": "g-del-04",
+            "type": "delivery_update",
+            "text": "Blue Dart: Shipment 77123456 is out for delivery today. Share OTP 4417 with the delivery agent only at the time of delivery."
+          }
+        ],
+        "false_negatives": [
+          "s-cry-06",
+          "s-job-04",
+          "s-loan-01",
+          "s-loan-02",
+          "s-lot-04",
+          "s-ref-05"
+        ]
+      },
+      "risk_distribution": {
+        "genuine": {
+          "LOW": 13,
+          "MEDIUM": 1,
+          "HIGH": 0,
+          "CRITICAL": 1
+        },
+        "scam": {
+          "LOW": 6,
+          "MEDIUM": 2,
+          "HIGH": 11,
+          "CRITICAL": 7
+        }
+      },
+      "stages": {
+        "current_accuracy_all": 0.561,
+        "current_accuracy_scam": 0.3846,
+        "reached": {
+          "per_label": {
+            "S1_INITIAL_CONTACT": {
+              "precision": 1.0,
+              "recall": 0.08,
+              "f1": 0.1481,
+              "support": 25,
+              "predicted": 2
+            },
+            "S2_SOCIAL_ENGINEERING": {
+              "precision": 1.0,
+              "recall": 0.1304,
+              "f1": 0.2307,
+              "support": 23,
+              "predicted": 3
+            },
+            "S3_PHISHING_DELIVERY": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 4,
+              "predicted": 4
+            },
+            "S4_CREDENTIAL_HARVEST": {
+              "precision": 0.75,
+              "recall": 0.375,
+              "f1": 0.5,
+              "support": 8,
+              "predicted": 4
+            },
+            "S5_IMPERSONATION": {
+              "precision": 1.0,
+              "recall": 0.2667,
+              "f1": 0.4211,
+              "support": 15,
+              "predicted": 4
+            },
+            "S6_ACCOUNT_TAKEOVER": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            },
+            "S7_FINANCIAL_EXPLOITATION": {
+              "precision": 0.8571,
+              "recall": 0.375,
+              "f1": 0.5217,
+              "support": 16,
+              "predicted": 7
+            },
+            "S8_MONEY_MOVEMENT": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            }
+          },
+          "macro_f1": 0.3527,
+          "micro_precision": 0.9167,
+          "micro_recall": 0.2366,
+          "micro_f1": 0.3761
+        }
+      },
+      "claims": {
+        "CONFIRMED": {
+          "correct": 5,
+          "n": 5,
+          "share": 1.0,
+          "incorrect": []
+        },
+        "INFERRED": {
+          "correct": 42,
+          "n": 48,
+          "share": 0.875,
+          "incorrect": [
+            {
+              "id": "g-bank-04",
+              "claim": "coordinated_scam_indicators"
+            },
+            {
+              "id": "g-bank-04",
+              "claim": "payment_request"
+            },
+            {
+              "id": "g-del-04",
+              "claim": "coordinated_scam_indicators"
+            },
+            {
+              "id": "g-del-04",
+              "claim": "credential_request"
+            },
+            {
+              "id": "g-work-05",
+              "claim": "payment_request"
+            },
+            {
+              "id": "s-ref-07",
+              "claim": "payment_request"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "headline": [
+    {
+      "key": "A",
+      "name": "A. Pattern rules only",
+      "precision": 0.875,
+      "recall": 0.5385,
+      "f1": 0.6667,
+      "accuracy": 0.6585,
+      "current_stage_accuracy": 0.0769,
+      "reached_macro_f1": 0.0662,
+      "next_top1": null,
+      "next_top2": null,
+      "confirmed_correct": null,
+      "uci_f1": null
+    },
+    {
+      "key": "B",
+      "name": "B. A + decision layer (rules backend)",
+      "precision": 0.913,
+      "recall": 0.8077,
+      "f1": 0.8571,
+      "accuracy": 0.8293,
+      "current_stage_accuracy": 0.1538,
+      "reached_macro_f1": 0.1479,
+      "next_top1": null,
+      "next_top2": null,
+      "confirmed_correct": null,
+      "uci_f1": null
+    },
+    {
+      "key": "C",
+      "name": "C. B + threat intelligence (fixtures)",
+      "precision": 0.92,
+      "recall": 0.8846,
+      "f1": 0.902,
+      "accuracy": 0.878,
+      "current_stage_accuracy": 0.1538,
+      "reached_macro_f1": 0.2729,
+      "next_top1": null,
+      "next_top2": null,
+      "confirmed_correct": null,
+      "uci_f1": null
+    },
+    {
+      "key": "D_isolated",
+      "name": "D without cross-case (own workspace)",
+      "precision": 0.9091,
+      "recall": 0.7692,
+      "f1": 0.8333,
+      "accuracy": 0.8049,
+      "current_stage_accuracy": 0.3846,
+      "reached_macro_f1": 0.3527,
+      "next_top1": null,
+      "next_top2": null,
+      "confirmed_correct": null,
+      "uci_f1": null
+    },
+    {
+      "key": "D",
+      "name": "D. Full system",
+      "precision": 0.9091,
+      "recall": 0.7692,
+      "f1": 0.8333,
+      "accuracy": 0.8049,
+      "current_stage_accuracy": 0.3846,
+      "reached_macro_f1": 0.3527,
+      "next_top1": null,
+      "next_top2": null,
+      "confirmed_correct": 1.0,
+      "uci_f1": null
+    }
+  ],
+  "charts": [
+    "detection_ablation.png",
+    "risk_distribution.png",
+    "stages_reached.png"
+  ]
+}

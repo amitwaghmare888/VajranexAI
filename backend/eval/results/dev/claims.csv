@@ -12,17 +12,17 @@ g-otp-06,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the o
 g-otp-06,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Aadhaar
 g-otp-06,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Jio
 g-work-05,genuine,payment_request,INFERRED,0.61,lexical,False,Message requests a payment or fee
-s-arr-03,scam,coordinated_scam_indicators,INFERRED,0.9,lexical,True,Message shows coordinated scam indicators
+s-arr-03,scam,coordinated_scam_indicators,INFERRED,0.96,lexical,True,Message shows coordinated scam indicators
 s-arr-03,scam,payment_request,INFERRED,0.71,lexical,True,Message requests a payment or fee
 s-arr-03,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Aadhaar
 s-arr-05,scam,coordinated_scam_indicators,INFERRED,0.6,lexical,True,Message shows coordinated scam indicators
-s-cry-01,scam,coordinated_scam_indicators,INFERRED,0.7,lexical,True,Message shows coordinated scam indicators
+s-cry-01,scam,coordinated_scam_indicators,INFERRED,0.81,lexical,True,Message shows coordinated scam indicators
 s-cry-01,scam,payment_request,INFERRED,0.61,lexical,True,Message requests a payment or fee
 s-cry-03,scam,coordinated_scam_indicators,INFERRED,0.94,lexical,True,Message shows coordinated scam indicators
 s-cry-03,scam,payment_request,INFERRED,0.71,lexical,True,Message requests a payment or fee
 s-cry-04,scam,coordinated_scam_indicators,INFERRED,0.6,lexical,True,Message shows coordinated scam indicators
 s-cry-04,scam,payment_request,INFERRED,0.81,lexical,True,Message requests a payment or fee
-s-cry-06,scam,coordinated_scam_indicators,INFERRED,0.63,lexical,True,Message shows coordinated scam indicators
+s-cry-06,scam,coordinated_scam_indicators,INFERRED,0.76,lexical,True,Message shows coordinated scam indicators
 s-cry-06,scam,payment_request,INFERRED,0.61,lexical,True,Message requests a payment or fee
 s-cus-06,scam,coordinated_scam_indicators,INFERRED,0.5,lexical,True,Message shows coordinated scam indicators
 s-cus-06,scam,payment_request,INFERRED,0.71,lexical,True,Message requests a payment or fee
@@ -36,7 +36,7 @@ s-job-02,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the orga
 s-job-03,scam,coordinated_scam_indicators,INFERRED,0.9,lexical,True,Message shows coordinated scam indicators
 s-job-03,scam,payment_request,INFERRED,0.9,lexical,True,Message requests a payment or fee
 s-job-03,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Globex Infotech Pvt Ltd
-s-job-04,scam,coordinated_scam_indicators,CONTEXT,0.49,lexical,True,Message shows coordinated scam indicators
+s-job-04,scam,coordinated_scam_indicators,INFERRED,0.81,lexical,True,Message shows coordinated scam indicators
 s-job-04,scam,payment_request,CONTEXT,0.47,lexical,True,Message requests a payment or fee
 s-job-05,scam,coordinated_scam_indicators,INFERRED,0.61,lexical,True,Message shows coordinated scam indicators
 s-job-05,scam,payment_request,INFERRED,0.81,lexical,True,Message requests a payment or fee
@@ -58,7 +58,7 @@ s-loan-07,scam,coordinated_scam_indicators,INFERRED,0.9,lexical,True,Message sho
 s-loan-07,scam,payment_request,INFERRED,0.9,lexical,True,Message requests a payment or fee
 s-lot-01,scam,coordinated_scam_indicators,INFERRED,0.92,lexical,True,Message shows coordinated scam indicators
 s-lot-01,scam,payment_request,INFERRED,0.79,lexical,True,Message requests a payment or fee
-s-lot-04,scam,coordinated_scam_indicators,INFERRED,0.62,lexical,True,Message shows coordinated scam indicators
+s-lot-04,scam,coordinated_scam_indicators,INFERRED,0.76,lexical,True,Message shows coordinated scam indicators
 s-lot-06,scam,coordinated_scam_indicators,INFERRED,0.55,lexical,True,Message shows coordinated scam indicators
 s-lot-06,scam,payment_request,INFERRED,0.61,lexical,True,Message requests a payment or fee
 s-lot-06,scam,malicious_link,CONFIRMED,0.97,url_heuristic virustotal,True,Link is a known malicious or phishing URL: hxxps://flipkart-spinwin[.]top/claim

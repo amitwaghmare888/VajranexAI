@@ -1,7 +1,8 @@
 """Claim templates as data (provenance-claims skill): a new claim type needs no engine change.
 
-A signal template collects every signal whose `name` starts with one of `signal_prefixes`.
-A `per_subject` template makes one claim per signal subject (a link), so signals about different
+A signal template collects every signal whose `name` starts with one of `signal_prefixes`, and
+those starting with one of `strong_prefixes` only at `SIGNAL_STRENGTH` or more. A `per_subject`
+template makes one claim per signal subject (a link), so signals about different
 links never corroborate each other; `anchor_prefixes`, when set, must match at least one signal.
 MITRE ATT&CK IDs are reference vocabulary, not a claim that ATT&CK defines these fraud steps.
 """
@@ -12,6 +13,8 @@ from typing import Literal
 from app.core.schemas import StageId
 
 TemplateKind = Literal["accusatory", "context"]
+# The decision layer's signal band (jev-decision-layer skill; text_agent.SIGNAL_THRESHOLD).
+SIGNAL_STRENGTH = 0.75
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,6 +27,7 @@ class SignalTemplate:
     kind: TemplateKind = "accusatory"
     per_subject: bool = False  # statement has a {subject} placeholder
     anchor_prefixes: tuple[str, ...] = ()
+    strong_prefixes: tuple[str, ...] = ()
 
 
 SIGNAL_TEMPLATES: tuple[SignalTemplate, ...] = (
@@ -31,6 +35,14 @@ SIGNAL_TEMPLATES: tuple[SignalTemplate, ...] = (
         id="coordinated_scam_indicators",
         statement="Message shows coordinated scam indicators",
         signal_prefixes=("pattern:", "decide:is_fraud_related", "llm:"),
+        # EVAL-1 (docs/EVALUATION.md, section 7.4): the decision-layer indicators with no
+        # template of their own. Impersonation and urgency are left out: genuine bank and
+        # courier alerts show both.
+        strong_prefixes=(
+            "decide:threatens_consequence",
+            "decide:moves_off_platform",
+            "decide:unrealistic_offer",
+        ),
         mitre_ids=("T1566",),  # Phishing
     ),
     SignalTemplate(

@@ -43,7 +43,7 @@ from app.stages.classifier import StagedClaim, classify, predict_next
 from app.stages.taxonomy import stage_name
 from app.tools import url_intel
 
-ENGINE_VERSION = "2"  # 2: per-link claims, brand look-alike claims
+ENGINE_VERSION = "3"  # 2: per-link claims, brand look-alike claims; 3: EVAL-1 indicators
 LOOKALIKE_SIGNAL = "url:brand_lookalike"
 STAGES_VERSION = "1"
 RULES_DECISION_LIMITATION = (

@@ -13,11 +13,15 @@ import { Link, useSearchParams } from 'react-router'
 
 import { useMe, type Role } from '@/features/auth'
 import { EvaluationSection } from '@/features/evaluation'
-import { IntegrationsSection, OfflineModeSection, UsageSection } from '@/features/settings'
+import {
+  IntegrationsSection,
+  OfflineModeSection,
+  SecuritySection,
+  UsageSection,
+  WorkspaceSection,
+} from '@/features/settings'
 import { SystemHealthPanel } from '@/features/system-status'
 import { cn } from '@/shared/lib/utils'
-import { ComingSoonButton } from '@/shared/ui/coming-soon-button'
-import { EmptyState } from '@/shared/ui/empty-state'
 import { MonoText } from '@/shared/ui/mono-text'
 import { PageHeader } from '@/shared/ui/page-header'
 import { Skeleton } from '@/shared/ui/skeleton'
@@ -26,45 +30,27 @@ interface Section {
   id: string
   label: string
   icon: LucideIcon
-  /** Placeholder copy for sections that are not built yet. */
-  pending?: { title: string; description: string; availableIn: string }
 }
 
 const SECTIONS: readonly Section[] = [
   { id: 'profile', label: 'Profile', icon: User },
-  {
-    id: 'workspace',
-    label: 'Workspace',
-    icon: Building2,
-    pending: {
-      title: 'Workspace settings are not available yet',
-      description: 'Rename the workspace, manage members and roles, and set data retention.',
-      availableIn: 'Sprint 4',
-    },
-  },
+  { id: 'workspace', label: 'Workspace', icon: Building2 },
   { id: 'integrations', label: 'Integrations', icon: KeyRound },
   { id: 'offline', label: 'Offline mode', icon: WifiOff },
   { id: 'usage', label: 'Usage', icon: BarChart3 },
   { id: 'health', label: 'System health', icon: Activity },
   { id: 'evaluation', label: 'Evaluation', icon: FlaskConical },
-  {
-    id: 'security',
-    label: 'Security',
-    icon: Lock,
-    pending: {
-      title: 'Security settings are not available yet',
-      description: 'Active sessions, password change and the workspace audit log.',
-      availableIn: 'Sprint 4',
-    },
-  },
+  { id: 'security', label: 'Security', icon: Lock },
 ]
 const DEFAULT_SECTION = 'health'
 const BUILT: Partial<Record<string, () => React.JSX.Element>> = {
   profile: ProfileSection,
+  workspace: WorkspaceSection,
   integrations: IntegrationsSection,
   offline: OfflineModeSection,
   usage: UsageSection,
   evaluation: EvaluationSection,
+  security: SecuritySection,
 }
 const ROLE_LABEL: Record<Role, string> = {
   admin: 'Admin',
@@ -117,7 +103,7 @@ export function SettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Settings"
-        description="Profile, workspace, integrations, system health and evaluation results."
+        description="Profile, workspace and members, integrations, system health, evaluation results and security."
       />
       <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
         <nav aria-label="Settings sections">
@@ -142,25 +128,7 @@ export function SettingsPage() {
             })}
           </ul>
         </nav>
-        <div className="min-w-0">
-          {Built ? (
-            <Built />
-          ) : current?.pending ? (
-            <EmptyState
-              icon={current.icon}
-              title={current.pending.title}
-              description={current.pending.description}
-              actions={
-                <ComingSoonButton
-                  label={`Configure ${current.label.toLowerCase()}`}
-                  availableIn={current.pending.availableIn}
-                />
-              }
-            />
-          ) : (
-            <SystemHealthPanel />
-          )}
-        </div>
+        <div className="min-w-0">{Built ? <Built /> : <SystemHealthPanel />}</div>
       </div>
     </div>
   )

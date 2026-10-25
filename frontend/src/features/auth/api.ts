@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, refreshSession } from '@/shared/api/client'
 import { expectData, expectOk } from '@/shared/api/problem'
 
-import type { SignInValues, SignUpValues } from './schemas'
+import type { ChangePasswordValues, SignInValues, SignUpValues } from './schemas'
 import type { Account } from './types'
 
 export const authKeys = {
@@ -77,6 +77,25 @@ export function useSignOut() {
     onSuccess: () => {
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
       queryClient.setQueryData(authKeys.me, null)
+    },
+  })
+}
+
+/**
+ * Change the caller's password. The server signs out every other session and renews this
+ * one's cookies, so the account stays signed in here.
+ */
+export function useChangePassword() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (values: ChangePasswordValues): Promise<Account> =>
+      expectData(
+        await apiClient.POST('/api/v1/auth/password', {
+          body: { current_password: values.currentPassword, new_password: values.newPassword },
+        }),
+      ),
+    onSuccess: (account) => {
+      queryClient.setQueryData(authKeys.me, account)
     },
   })
 }

@@ -70,6 +70,10 @@ class Settings(BaseSettings):
     demo_user_email: str = "investigator@vajranex.example"
     demo_user_name: str = "Demo Investigator"
     demo_user_password: SecretStr = SecretStr("")
+    # Read-only account, created by `just demo` only (not by `just seed`).
+    demo_viewer_email: str = "viewer@vajranex.example"
+    demo_viewer_name: str = "Demo Viewer"
+    demo_viewer_password: SecretStr = SecretStr("")
 
     # LLM gateway (OmniRoute, OpenAI-compatible). Disabled means offline mode: every LLM feature
     # falls back to rules and local models. See the free-tier-llm skill.

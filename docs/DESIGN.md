@@ -198,11 +198,16 @@ Every screen implements four states: loading (skeleton matching the final layout
 - List grouped by status (Confirmed · 5, Inferred · 4, Context · 2) with a severity segmented filter. Row: `StatusChip`, severity dot, statement, `ConfidenceBar`, MITRE technique ID chip in mono.
 - Detail panel: chips, confidence large in mono, statement, "Independent sources · N" vertical corroboration chain (tool, verdict chip, run time and mono artifact ID), supporting evidence excerpt with SHA-256, footer "Confidence combines independent sources" with Reject (ghost) and Confirm (primary) feedback buttons.
 
-### 9.9 Quick Check (`quick_check`) — Sprint 4
+### 9.9 Quick Check (`quick_check`) — built (final features)
 
 - Narrow reading column (about 880px). Input card: monospace textarea, language segmented control (English / हिन्दी), primary "Check".
 - Result card: risk as `SeverityDot` at title size; "Likely stage" and "Likely next" `StagePill`s; Indicators list with bars and two-decimal mono values; detected identifiers as `EntityChip`s; "What to do" numbered advice and the national helpline line ("Lost money? Call 1930 immediately."); secondary "Open as full case".
-- Now: header and an empty state; the Check action is marked as coming.
+- Built (mobile-first, the only page designed for 390 px): input card with a counter (4,000 characters), Check and three synthetic examples; no language control, because the pipeline reads English, Hinglish and Hindi alike. Result: a verdict card in plain language tinted by risk (with Open as a case for non-viewers and Check another), a watchlist alert when an identifier is on the watchlist, Why (claims with status, independent sources, the matched words and a confidence bar), the lifecycle (now and the two likely next stages with probability bars), identifiers as `EntityChip`s (phones masked, links defanged by the server), What to do with the 1930 line, and a collapsed About this check (limitations; nothing saved). States: empty hint, skeleton while checking, rate-limit notice, error with Try again.
+
+### 9.9a Printable case report (`/cases/:id/report/print`) — built (final features, no Stitch screen)
+
+- Opened from Download PDF on the Report tab in a new tab, which opens the print dialog. Light only, A4, outside the app shell. Page margins carry a running header (VAJRANEX AI, case reference; generated time and user) and footer (the disclaimer and "Page n of m").
+- Sections in order: case summary and risk, narrative, fraud lifecycle (S1 to S8 table: current, reached, the two predicted next), claims with their evidence chains (tool, artifact, excerpt, evidence file, full SHA-256), identifiers, recommended actions, evidence with SHA-256 and added time, limitations. Tables break between rows and repeat their header; headings never end a page.
 
 ### 9.10 Watchlist (`watchlist`) — built (Sprint 3A)
 
@@ -218,8 +223,8 @@ Every screen implements four states: loading (skeleton matching the final layout
 
 - Header: safe label in mono, type, roles, risk, Copy value. Four stat cards (cases, first seen, last seen, threat-intel verdicts). Left: Watchlist card (status chip, note, Add or Edit), Cases table, Related claims, Threat intelligence. Right: local graph (1 or 2 hops) and evidence excerpts with the SHA-256.
 
-### 9.12 Settings (`settings`) — navigation built, sections Sprint 2 and 4
+### 9.12 Settings (`settings`) — built
 
 - Left sub-navigation 200px: Profile, Workspace, Integrations, Offline mode, Usage, System health, Security; `?section=` deep-links.
 - Integrations: AI gateway card (OmniRoute status, endpoint in mono, Test connection), Decision model card (Laya status, "Runs locally", Calibrated chip), Threat intelligence list (name, masked key in mono, status dot, usage "42 of 500 today", Add key), note "API keys are stored on the server only and are never shown in full." Offline mode card with a switch.
-- Now: System health (live readiness) is the default section; Profile shows the signed-in account; Integrations, Offline mode and Usage are built (Sprint 2). Keys are never shown, not even masked: a source says only whether a key is configured, and keys are set in `.env` on the server. Workspace and Security show an empty state.
+- Now: System health (live readiness) is the default section; Profile shows the signed-in account; Integrations, Offline mode and Usage are built (Sprint 2). Keys are never shown, not even masked: a source says only whether a key is configured, and keys are set in `.env` on the server. Workspace: the name (admins rename it) and the members table (name, email in mono, role, joined, last active, access) with a role select and Deactivate / Reactivate for admins, never on their own row; a note that email invitations are future scope. Security: change password (current, new, confirm; sign-up policy) and, for admins, the audit log (time, member, action, target, IP) with action and member filters and Load older entries; others see a one-line notice.

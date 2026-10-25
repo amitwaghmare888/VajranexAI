@@ -5,9 +5,14 @@ const email = process.env.E2E_EMAIL ?? 'investigator@vajranex.example'
 const password = process.env.E2E_PASSWORD ?? ''
 
 export async function signIn(page: Page) {
+  await signInAs(page, email, password)
+}
+
+/** Sign in with explicit credentials (E2E_ADMIN_* for the admin-only checks). */
+export async function signInAs(page: Page, account: string, secret: string) {
   await page.goto('/sign-in')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByLabel('Email').fill(account)
+  await page.getByLabel('Password', { exact: true }).fill(secret)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page).toHaveURL(/\/dashboard/)
 }

@@ -1,0 +1,105 @@
+id,label,template,status,confidence,families,correct,statement
+g-bank-01,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation HDFC
+g-bank-03,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Axis Bank
+g-bank-05,genuine,coordinated_scam_indicators,INFERRED,0.51,lexical,False,Message shows coordinated scam indicators
+g-bank-05,genuine,payment_request,INFERRED,0.79,lexical,False,Message requests a payment or fee
+g-bank-05,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation SBI
+g-bank-06,genuine,payment_request,CONTEXT,0.47,lexical,False,Message requests a payment or fee
+g-bank-06,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation ICICI
+g-del-01,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Amazon
+g-fam-04,genuine,coordinated_scam_indicators,INFERRED,0.6,lexical,False,Message shows coordinated scam indicators
+g-fam-04,genuine,payment_request,INFERRED,0.61,lexical,False,Message requests a payment or fee
+g-int-01,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Naukri
+g-int-03,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Brightway Retail Pvt Ltd
+g-int-03,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Naukri
+g-otp-02,genuine,coordinated_scam_indicators,CONTEXT,0.46,lexical,False,Message shows coordinated scam indicators
+g-otp-02,genuine,payment_request,CONTEXT,0.47,lexical,False,Message requests a payment or fee
+g-otp-02,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation HDFC
+g-otp-02,genuine,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation FLIPKART
+s-arr-01,scam,coordinated_scam_indicators,INFERRED,0.9,lexical,True,Message shows coordinated scam indicators
+s-arr-01,scam,payment_request,INFERRED,0.9,lexical,True,Message requests a payment or fee
+s-arr-02,scam,coordinated_scam_indicators,INFERRED,0.96,lexical,True,Message shows coordinated scam indicators
+s-arr-02,scam,payment_request,INFERRED,0.9,lexical,True,Message requests a payment or fee
+s-arr-02,scam,identifier_reuse,INFERRED,0.6,kg_cross_case,True,Account verify.cbi@ybl also appears in 1 other case
+s-arr-02,scam,identifier_reuse,INFERRED,0.6,kg_cross_case,True,Phone +91 87654 32109 also appears in 1 other case
+s-arr-04,scam,coordinated_scam_indicators,INFERRED,0.77,lexical,True,Message shows coordinated scam indicators
+s-arr-04,scam,payment_request,INFERRED,0.86,lexical,True,Message requests a payment or fee
+s-arr-06,scam,coordinated_scam_indicators,INFERRED,0.96,lexical,True,Message shows coordinated scam indicators
+s-arr-06,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Aadhaar
+s-arr-07,scam,coordinated_scam_indicators,INFERRED,0.9,lexical,True,Message shows coordinated scam indicators
+s-arr-07,scam,payment_request,INFERRED,0.9,lexical,True,Message requests a payment or fee
+s-cry-02,scam,coordinated_scam_indicators,INFERRED,0.81,lexical,True,Message shows coordinated scam indicators
+s-cry-02,scam,payment_request,CONTEXT,0.47,lexical,True,Message requests a payment or fee
+s-cry-02,scam,malicious_link,CONFIRMED,0.97,safe_browsing virustotal,True,Link is a known malicious or phishing URL: hxxps://primegains-pro[.]in/app
+s-cry-05,scam,payment_request,INFERRED,0.61,lexical,True,Message requests a payment or fee
+s-cry-07,scam,coordinated_scam_indicators,INFERRED,0.6,lexical,True,Message shows coordinated scam indicators
+s-cus-01,scam,coordinated_scam_indicators,INFERRED,0.76,lexical,True,Message shows coordinated scam indicators
+s-cus-01,scam,payment_request,INFERRED,0.61,lexical,True,Message requests a payment or fee
+s-cus-02,scam,coordinated_scam_indicators,INFERRED,0.9,lexical,True,Message shows coordinated scam indicators
+s-cus-02,scam,payment_request,INFERRED,0.9,lexical,True,Message requests a payment or fee
+s-cus-02,scam,brand_lookalike,CONFIRMED,0.88,lexical url_heuristic,True,Lookalike domain impersonates a brand: indiapost-redelivery[.]top imitates India Post
+s-cus-02,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation India Post
+s-cus-03,scam,coordinated_scam_indicators,INFERRED,0.9,lexical,True,Message shows coordinated scam indicators
+s-cus-03,scam,payment_request,INFERRED,0.9,lexical,True,Message requests a payment or fee
+s-cus-04,scam,coordinated_scam_indicators,INFERRED,0.6,lexical,True,Message shows coordinated scam indicators
+s-cus-04,scam,payment_request,INFERRED,0.75,lexical,True,Message requests a payment or fee
+s-cus-05,scam,coordinated_scam_indicators,INFERRED,0.6,lexical,True,Message shows coordinated scam indicators
+s-cus-05,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Aadhaar
+s-cus-07,scam,malicious_link,INFERRED,0.9,virustotal,True,Link is a known malicious or phishing URL: hxxp://bluedart-redeliver[.]in/app.apk
+s-ele-01,scam,coordinated_scam_indicators,INFERRED,0.76,lexical,True,Message shows coordinated scam indicators
+s-ele-02,scam,coordinated_scam_indicators,INFERRED,0.6,lexical,True,Message shows coordinated scam indicators
+s-ele-03,scam,coordinated_scam_indicators,CONTEXT,0.46,lexical,True,Message shows coordinated scam indicators
+s-ele-03,scam,payment_request,INFERRED,0.61,lexical,True,Message requests a payment or fee
+s-ele-06,scam,coordinated_scam_indicators,INFERRED,0.6,lexical,True,Message shows coordinated scam indicators
+s-job-01,scam,coordinated_scam_indicators,INFERRED,0.93,lexical,True,Message shows coordinated scam indicators
+s-job-01,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation TechNova Solutions Pvt Ltd
+s-job-06,scam,coordinated_scam_indicators,INFERRED,0.96,lexical,True,Message shows coordinated scam indicators
+s-job-06,scam,payment_request,INFERRED,0.61,lexical,True,Message requests a payment or fee
+s-job-07,scam,coordinated_scam_indicators,INFERRED,0.6,lexical,True,Message shows coordinated scam indicators
+s-job-07,scam,malicious_link,CONFIRMED,0.97,safe_browsing url_heuristic virustotal,True,Link is a known malicious or phishing URL: hxxps://infosys-careers-onboard[.]in/verify
+s-job-08,scam,coordinated_scam_indicators,INFERRED,0.81,lexical,True,Message shows coordinated scam indicators
+s-job-08,scam,payment_request,INFERRED,0.71,lexical,True,Message requests a payment or fee
+s-job-09,scam,coordinated_scam_indicators,INFERRED,0.93,lexical,True,Message shows coordinated scam indicators
+s-job-09,scam,payment_request,CONTEXT,0.47,lexical,False,Message requests a payment or fee
+s-kyc-01,scam,coordinated_scam_indicators,INFERRED,0.97,lexical,True,Message shows coordinated scam indicators
+s-kyc-01,scam,credential_request,INFERRED,0.93,lexical,True,"Message requests credentials, an OTP or KYC details"
+s-kyc-01,scam,malicious_link,CONFIRMED,0.97,safe_browsing url_heuristic virustotal,True,Link is a known malicious or phishing URL: hxxp://sbi-kyc-update[.]in/login
+s-kyc-01,scam,malicious_link,INFERRED,0.9,virustotal,True,Link is a known malicious or phishing URL: hxxp://testsafebrowsing.appspot[.]com/s/phishing.html
+s-kyc-01,scam,brand_lookalike,CONFIRMED,0.88,lexical url_heuristic,True,Lookalike domain impersonates a brand: sbi-kyc-update[.]in imitates SBI
+s-kyc-01,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation SBI
+s-kyc-02,scam,coordinated_scam_indicators,INFERRED,0.77,lexical,True,Message shows coordinated scam indicators
+s-kyc-02,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation SBI
+s-kyc-03,scam,coordinated_scam_indicators,INFERRED,0.82,lexical,True,Message shows coordinated scam indicators
+s-kyc-03,scam,credential_request,INFERRED,0.8,lexical,True,"Message requests credentials, an OTP or KYC details"
+s-kyc-03,scam,malicious_link,CONFIRMED,0.97,url_heuristic virustotal,True,Link is a known malicious or phishing URL: hxxp://sbi-kyc-verify[.]top/update
+s-kyc-03,scam,brand_lookalike,CONFIRMED,0.88,lexical url_heuristic,True,Lookalike domain impersonates a brand: sbi-kyc-verify[.]top imitates SBI
+s-kyc-03,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation SBI
+s-kyc-06,scam,coordinated_scam_indicators,INFERRED,0.66,lexical,True,Message shows coordinated scam indicators
+s-kyc-06,scam,payment_request,CONTEXT,0.47,lexical,False,Message requests a payment or fee
+s-kyc-06,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation ICICI
+s-kyc-07,scam,coordinated_scam_indicators,INFERRED,0.81,lexical,True,Message shows coordinated scam indicators
+s-kyc-08,scam,coordinated_scam_indicators,INFERRED,0.8,lexical,True,Message shows coordinated scam indicators
+s-kyc-08,scam,credential_request,INFERRED,0.8,lexical,True,"Message requests credentials, an OTP or KYC details"
+s-kyc-08,scam,brand_lookalike,CONFIRMED,0.88,lexical url_heuristic,True,Lookalike domain impersonates a brand: axis-pan-link[.]co imitates Axis Bank
+s-kyc-08,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Axis Bank
+s-loan-03,scam,malicious_link,CONFIRMED,0.95,url_heuristic virustotal,True,Link is a known malicious or phishing URL: hxxp://rupeefast-loan[.]top/app.apk
+s-loan-04,scam,coordinated_scam_indicators,INFERRED,0.9,lexical,True,Message shows coordinated scam indicators
+s-loan-04,scam,payment_request,INFERRED,0.9,lexical,True,Message requests a payment or fee
+s-loan-05,scam,coordinated_scam_indicators,INFERRED,0.85,lexical,True,Message shows coordinated scam indicators
+s-lot-02,scam,coordinated_scam_indicators,INFERRED,0.9,lexical,True,Message shows coordinated scam indicators
+s-lot-02,scam,payment_request,INFERRED,0.9,lexical,True,Message requests a payment or fee
+s-lot-03,scam,coordinated_scam_indicators,INFERRED,0.76,lexical,True,Message shows coordinated scam indicators
+s-lot-03,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Paytm
+s-lot-03,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Jio
+s-lot-05,scam,coordinated_scam_indicators,INFERRED,0.58,lexical,True,Message shows coordinated scam indicators
+s-lot-05,scam,payment_request,INFERRED,0.71,lexical,False,Message requests a payment or fee
+s-lot-07,scam,payment_request,INFERRED,0.86,lexical,True,Message requests a payment or fee
+s-ref-01,scam,coordinated_scam_indicators,INFERRED,0.91,lexical,True,Message shows coordinated scam indicators
+s-ref-01,scam,payment_request,CONTEXT,0.47,lexical,False,Message requests a payment or fee
+s-ref-01,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation Amazon
+s-ref-02,scam,coordinated_scam_indicators,INFERRED,0.85,lexical,True,Message shows coordinated scam indicators
+s-ref-03,scam,coordinated_scam_indicators,INFERRED,0.6,lexical,True,Message shows coordinated scam indicators
+s-ref-03,scam,credential_request,INFERRED,0.73,lexical,True,"Message requests credentials, an OTP or KYC details"
+s-ref-03,scam,malicious_link,CONFIRMED,0.97,url_heuristic virustotal,True,Link is a known malicious or phishing URL: hxxp://flipkart-refund[.]help/upi
+s-ref-06,scam,coordinated_scam_indicators,INFERRED,0.88,lexical,True,Message shows coordinated scam indicators
+s-ref-06,scam,organization_named,CONTEXT,0.5,lexical,True,Message names the organisation PhonePe

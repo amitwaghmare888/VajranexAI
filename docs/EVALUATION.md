@@ -464,3 +464,61 @@ Patterns across the misses:
 Recommended next steps: resolve EVAL-1; extend Hindi and Hinglish credential vocabulary and read
 brand names in Devanagari; fit stage weights and the prior on a larger labelled set; repeat the
 evaluation with the Laya backend and with the LLM on.
+
+---
+
+# 14. Evaluation v2 after EVAL-1
+
+**How v2 was made, and why it is not a blind test.** v1 (sections 8 to 13) found EVAL-1 and
+reported it. The fix was then chosen on the dev split (section 7.4), the configuration was frozen
+(commit `b28593a`), and `just eval` was run on the test split exactly once. The test split was not
+used while choosing, but the v1 test results had already been seen: section 11 traced two test
+misses (`s-kyc-07`, `s-lot-03`) to `threatens_consequence`, `moves_off_platform` and
+`unrealistic_offer` answers, the same three indicators the adopted rule admits. v2's test numbers
+therefore check that the fix works as intended; they are not an unbiased estimate of the gain, and
+a fresh held-out set would be needed for that. v1's files are kept unchanged in
+`backend/eval/results/v1/` (and its dev run in `v1/dev/`); v2's are the main results in
+`backend/eval/results/`. v2 was run once, so the byte-for-byte rerun check of v1 was not repeated.
+
+**Headline (test split, 61 messages; scam = risk Medium or above).**
+
+| Mode or baseline | v1 Precision | v1 Recall | v1 F1 | v1 UCI F1 | v2 Precision | v2 Recall | v2 F1 | v2 UCI F1 |
+|---|---|---|---|---|---|---|---|---|
+| A. Pattern rules only | 0.96 | 0.63 | 0.76 | 0.19 | 0.96 | 0.63 | 0.76 | 0.19 |
+| B. A + decision layer (rules) | 0.94 | 0.83 | 0.88 | 0.25 | 0.94 | 0.83 | 0.88 | 0.25 |
+| C. B + threat intelligence | 0.95 | 0.95 | 0.95 | 0.25 | 0.95 | 0.95 | 0.95 | 0.25 |
+| D without cross-case | 0.94 | 0.85 | 0.89 | 0.19 | 0.95 | **0.90** | **0.92** | 0.25 |
+| D. Full system | 0.94 | 0.85 | 0.89 | 0.19 | 0.95 | **0.90** | **0.92** | 0.25 |
+| Keyword filter | 0.75 | 0.30 | 0.43 | 0.72 | 0.75 | 0.30 | 0.43 | 0.72 |
+| Naive Bayes (trained on UCI dev) | 0.73 | 0.55 | 0.63 | 0.94 | 0.73 | 0.55 | 0.63 | 0.94 |
+
+Unchanged in v2, as expected because the coordinated-indicators template names no stage and
+modes A to C do not use corroboration: every number of modes A to C and the baselines; current
+stage (scams) 0.30 and stages macro F1 0.32; next stage top-1 0.12 and top-2 0.26; campaigns;
+CONFIRMED claims 10 of 10 correct and INFERRED 58 of 63.
+
+**What changed (full system).**
+- Two scams move from Low to Medium: `s-kyc-07` (Hindi ATM PIN request; section 11 cause 1) and
+  `s-lot-03` (Hinglish "Jio lucky draw"; cause 2). Recall is 36 of 40 (v1: 34 of 40).
+- No new false positive: still `g-bank-05` and `g-fam-04` (section 11 causes 7 and 8), so
+  precision is 36 of 38.
+- Risk of scams: Low 4, Medium 10, High 18, Critical 8 (v1: 6, 8, 18, 8). Genuine unchanged
+  (Low 19, Medium 1, High 1).
+- Per language (precision / recall / F1): English 0.94 / 0.89 / 0.92 (unchanged), Hindi
+  1.00 / 0.90 / 0.95 (v1 1.00 / 0.80 / 0.89), Hinglish 0.91 / 0.91 / 0.91 (v1 0.90 / 0.82 / 0.86).
+- Recall per scam type: KYC phishing 0.83 (v1 0.67), lottery 0.75 (v1 0.50); the others unchanged.
+- The gap to mode C narrows from four scams to two: `s-kyc-06` and `s-lot-05`, where only a local
+  link heuristic fired without a feed verdict (section 11 causes 3 and 4; heuristics alone do not
+  make a claim, by design). The other two misses, `s-cry-05` and `s-ele-03`, are missed by C too.
+- UCI SMS Spam (full system): F1 0.25 (v1 0.19), precision 0.78 (v1 0.81), recall 0.15 (v1
+  0.11): 67 of 448 spam flagged (v1 48) and 19 of 2,896 ham flagged (v1 11). The admitted
+  indicators also fire on English promotional "you have won" and "call now" messages, which are
+  spam but mostly not fraud.
+- Latency (same laptop, under memory pressure): median 0.098 s, p95 0.16 s, maximum 0.19 s per
+  investigation.
+
+**Conclusions updated.** Conclusion 1 now reads: the full system detects scams with precision 0.95
+and recall 0.90 (F1 0.92). Conclusion 2 is resolved in part: corroboration no longer discards the
+strong decision-layer answers that genuine senders rarely show; the remaining gap to C (0.90
+against 0.95) is link heuristics without a feed verdict, which is a deliberate choice. Conclusions
+3 to 7 are unchanged. The other next steps of section 13 stand.

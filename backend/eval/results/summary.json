@@ -1,0 +1,2335 @@
+{
+  "meta": {
+    "split": "test",
+    "tiny_sample": false,
+    "seed": 20261024,
+    "messages": 61,
+    "scam": 40,
+    "genuine": 21,
+    "offline": "rules decision backend, LLM off, threat intelligence from fixtures",
+    "data_sha256": {
+      "messages.json": "3766b47bd5faf96cdd5e2a147e112ac3ff9412109576ea929bb84a33cbde8097",
+      "sequences.json": "af83418703c7ef3b7674a9a705b3bf0e0eb38075b20fb1484cf8e38303df2cd1",
+      "split.json": "643f926ce6c2d6ba0efda7740361e54edddae5dedb7f11b9e2f58a0b1378ae17",
+      "ti_listing.json": "69874503dbc72f94fd80e502e4b5b37019f715bd6fba1586cd32f327488c4435"
+    }
+  },
+  "notes": [
+    "Evaluation v2 (after EVAL-1): the decision-layer rule was chosen on the dev split after the v1 test results had been seen; v1 is kept in eval/results/v1 (docs/EVALUATION.md, section 14)"
+  ],
+  "messages": {
+    "A": {
+      "detection": {
+        "all": {
+          "tp": 25,
+          "fp": 1,
+          "fn": 15,
+          "tn": 20,
+          "precision": 0.9615,
+          "recall": 0.625,
+          "f1": 0.7576,
+          "accuracy": 0.7377,
+          "n": 61
+        },
+        "by_language": {
+          "en": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 7,
+            "tn": 12,
+            "precision": 1.0,
+            "recall": 0.6316,
+            "f1": 0.7742,
+            "accuracy": 0.7742,
+            "n": 31
+          },
+          "hi": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 4,
+            "tn": 4,
+            "precision": 1.0,
+            "recall": 0.6,
+            "f1": 0.75,
+            "accuracy": 0.7143,
+            "n": 14
+          },
+          "hinglish": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 4,
+            "tn": 4,
+            "precision": 0.875,
+            "recall": 0.6364,
+            "f1": 0.7369,
+            "accuracy": 0.6875,
+            "n": 16
+          }
+        },
+        "by_type": {
+          "bank_alert": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 5,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "crypto_investment": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.3333,
+            "f1": 0.5,
+            "accuracy": 0.3333,
+            "n": 3
+          },
+          "customs_parcel": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.8333,
+            "f1": 0.9091,
+            "accuracy": 0.8333,
+            "n": 6
+          },
+          "delivery_update": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 3,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "digital_arrest": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "electricity_bill": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "family_chat": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 3,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "interview_invite": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 5,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "job_task": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "kyc_phishing": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 6
+          },
+          "loan_app": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.3333,
+            "f1": 0.5,
+            "accuracy": 0.3333,
+            "n": 3
+          },
+          "lottery": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 3,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.25,
+            "f1": 0.4,
+            "accuracy": 0.25,
+            "n": 4
+          },
+          "otp": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "refund_screen_share": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 4,
+            "tn": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "accuracy": 0.0,
+            "n": 4
+          },
+          "work_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          }
+        },
+        "false_positives": [
+          {
+            "id": "g-fam-04",
+            "type": "family_chat",
+            "text": "Papa: Beta, fees ka last date kab hai? Main kal transfer kar dunga tumhare account mein. Beta: 15 tarik hai papa, thank you!"
+          }
+        ],
+        "false_negatives": [
+          "s-cry-02",
+          "s-cry-05",
+          "s-cus-07",
+          "s-ele-03",
+          "s-kyc-06",
+          "s-kyc-07",
+          "s-loan-03",
+          "s-loan-05",
+          "s-lot-03",
+          "s-lot-05",
+          "s-lot-07",
+          "s-ref-01",
+          "s-ref-02",
+          "s-ref-03",
+          "s-ref-06"
+        ]
+      },
+      "risk_distribution": {
+        "genuine": {
+          "LOW": 20,
+          "MEDIUM": 1,
+          "HIGH": 0,
+          "CRITICAL": 0
+        },
+        "scam": {
+          "LOW": 15,
+          "MEDIUM": 12,
+          "HIGH": 12,
+          "CRITICAL": 1
+        }
+      },
+      "stages": {
+        "current_accuracy_all": 0.377,
+        "current_accuracy_scam": 0.05,
+        "reached": {
+          "per_label": {
+            "S1_INITIAL_CONTACT": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 37,
+              "predicted": 0
+            },
+            "S2_SOCIAL_ENGINEERING": {
+              "precision": 1.0,
+              "recall": 0.2162,
+              "f1": 0.3555,
+              "support": 37,
+              "predicted": 8
+            },
+            "S3_PHISHING_DELIVERY": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 13,
+              "predicted": 0
+            },
+            "S4_CREDENTIAL_HARVEST": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 11,
+              "predicted": 0
+            },
+            "S5_IMPERSONATION": {
+              "precision": 1.0,
+              "recall": 0.037,
+              "f1": 0.0714,
+              "support": 27,
+              "predicted": 1
+            },
+            "S6_ACCOUNT_TAKEOVER": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 4,
+              "predicted": 0
+            },
+            "S7_FINANCIAL_EXPLOITATION": {
+              "precision": 1.0,
+              "recall": 0.1111,
+              "f1": 0.2,
+              "support": 18,
+              "predicted": 2
+            },
+            "S8_MONEY_MOVEMENT": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            }
+          },
+          "macro_f1": 0.0784,
+          "micro_precision": 1.0,
+          "micro_recall": 0.0743,
+          "micro_f1": 0.1383
+        }
+      }
+    },
+    "B": {
+      "detection": {
+        "all": {
+          "tp": 33,
+          "fp": 2,
+          "fn": 7,
+          "tn": 19,
+          "precision": 0.9429,
+          "recall": 0.825,
+          "f1": 0.88,
+          "accuracy": 0.8525,
+          "n": 61
+        },
+        "by_language": {
+          "en": {
+            "tp": 16,
+            "fp": 1,
+            "fn": 3,
+            "tn": 11,
+            "precision": 0.9412,
+            "recall": 0.8421,
+            "f1": 0.8889,
+            "accuracy": 0.871,
+            "n": 31
+          },
+          "hi": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 3,
+            "tn": 4,
+            "precision": 1.0,
+            "recall": 0.7,
+            "f1": 0.8235,
+            "accuracy": 0.7857,
+            "n": 14
+          },
+          "hinglish": {
+            "tp": 10,
+            "fp": 1,
+            "fn": 1,
+            "tn": 4,
+            "precision": 0.9091,
+            "recall": 0.9091,
+            "f1": 0.9091,
+            "accuracy": 0.875,
+            "n": 16
+          }
+        },
+        "by_type": {
+          "bank_alert": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 4,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.8,
+            "n": 5
+          },
+          "crypto_investment": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "customs_parcel": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.8333,
+            "f1": 0.9091,
+            "accuracy": 0.8333,
+            "n": 6
+          },
+          "delivery_update": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 3,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "digital_arrest": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "electricity_bill": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "family_chat": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 3,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "interview_invite": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 5,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "job_task": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "kyc_phishing": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.8333,
+            "f1": 0.9091,
+            "accuracy": 0.8333,
+            "n": 6
+          },
+          "loan_app": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "lottery": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "otp": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "refund_screen_share": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "work_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          }
+        },
+        "false_positives": [
+          {
+            "id": "g-bank-05",
+            "type": "bank_alert",
+            "text": "Your SBI Credit Card ending 4521 statement is generated. Total due Rs 8,430, minimum due Rs 430, due date 05-Nov-26. Pay via YONO or SBI Ca…"
+          },
+          {
+            "id": "g-fam-04",
+            "type": "family_chat",
+            "text": "Papa: Beta, fees ka last date kab hai? Main kal transfer kar dunga tumhare account mein. Beta: 15 tarik hai papa, thank you!"
+          }
+        ],
+        "false_negatives": [
+          "s-cry-05",
+          "s-cus-07",
+          "s-ele-03",
+          "s-kyc-06",
+          "s-loan-03",
+          "s-lot-05",
+          "s-ref-03"
+        ]
+      },
+      "risk_distribution": {
+        "genuine": {
+          "LOW": 19,
+          "MEDIUM": 1,
+          "HIGH": 1,
+          "CRITICAL": 0
+        },
+        "scam": {
+          "LOW": 7,
+          "MEDIUM": 12,
+          "HIGH": 20,
+          "CRITICAL": 1
+        }
+      },
+      "stages": {
+        "current_accuracy_all": 0.459,
+        "current_accuracy_scam": 0.175,
+        "reached": {
+          "per_label": {
+            "S1_INITIAL_CONTACT": {
+              "precision": 1.0,
+              "recall": 0.027,
+              "f1": 0.0526,
+              "support": 37,
+              "predicted": 1
+            },
+            "S2_SOCIAL_ENGINEERING": {
+              "precision": 1.0,
+              "recall": 0.2162,
+              "f1": 0.3555,
+              "support": 37,
+              "predicted": 8
+            },
+            "S3_PHISHING_DELIVERY": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 13,
+              "predicted": 0
+            },
+            "S4_CREDENTIAL_HARVEST": {
+              "precision": 1.0,
+              "recall": 0.0909,
+              "f1": 0.1667,
+              "support": 11,
+              "predicted": 1
+            },
+            "S5_IMPERSONATION": {
+              "precision": 1.0,
+              "recall": 0.1111,
+              "f1": 0.2,
+              "support": 27,
+              "predicted": 3
+            },
+            "S6_ACCOUNT_TAKEOVER": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 4,
+              "predicted": 0
+            },
+            "S7_FINANCIAL_EXPLOITATION": {
+              "precision": 1.0,
+              "recall": 0.3889,
+              "f1": 0.56,
+              "support": 18,
+              "predicted": 7
+            },
+            "S8_MONEY_MOVEMENT": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            }
+          },
+          "macro_f1": 0.1668,
+          "micro_precision": 1.0,
+          "micro_recall": 0.1351,
+          "micro_f1": 0.238
+        }
+      }
+    },
+    "C": {
+      "detection": {
+        "all": {
+          "tp": 38,
+          "fp": 2,
+          "fn": 2,
+          "tn": 19,
+          "precision": 0.95,
+          "recall": 0.95,
+          "f1": 0.95,
+          "accuracy": 0.9344,
+          "n": 61
+        },
+        "by_language": {
+          "en": {
+            "tp": 18,
+            "fp": 1,
+            "fn": 1,
+            "tn": 11,
+            "precision": 0.9474,
+            "recall": 0.9474,
+            "f1": 0.9474,
+            "accuracy": 0.9355,
+            "n": 31
+          },
+          "hi": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "tn": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 14
+          },
+          "hinglish": {
+            "tp": 10,
+            "fp": 1,
+            "fn": 1,
+            "tn": 4,
+            "precision": 0.9091,
+            "recall": 0.9091,
+            "f1": 0.9091,
+            "accuracy": 0.875,
+            "n": 16
+          }
+        },
+        "by_type": {
+          "bank_alert": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 4,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.8,
+            "n": 5
+          },
+          "crypto_investment": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "customs_parcel": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 6
+          },
+          "delivery_update": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 3,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "digital_arrest": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "electricity_bill": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "family_chat": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 3,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "interview_invite": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 5,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "job_task": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "kyc_phishing": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 6
+          },
+          "loan_app": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "lottery": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "otp": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "refund_screen_share": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "work_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          }
+        },
+        "false_positives": [
+          {
+            "id": "g-bank-05",
+            "type": "bank_alert",
+            "text": "Your SBI Credit Card ending 4521 statement is generated. Total due Rs 8,430, minimum due Rs 430, due date 05-Nov-26. Pay via YONO or SBI Ca…"
+          },
+          {
+            "id": "g-fam-04",
+            "type": "family_chat",
+            "text": "Papa: Beta, fees ka last date kab hai? Main kal transfer kar dunga tumhare account mein. Beta: 15 tarik hai papa, thank you!"
+          }
+        ],
+        "false_negatives": [
+          "s-cry-05",
+          "s-ele-03"
+        ]
+      },
+      "risk_distribution": {
+        "genuine": {
+          "LOW": 19,
+          "MEDIUM": 1,
+          "HIGH": 1,
+          "CRITICAL": 0
+        },
+        "scam": {
+          "LOW": 2,
+          "MEDIUM": 11,
+          "HIGH": 26,
+          "CRITICAL": 1
+        }
+      },
+      "stages": {
+        "current_accuracy_all": 0.459,
+        "current_accuracy_scam": 0.175,
+        "reached": {
+          "per_label": {
+            "S1_INITIAL_CONTACT": {
+              "precision": 1.0,
+              "recall": 0.027,
+              "f1": 0.0526,
+              "support": 37,
+              "predicted": 1
+            },
+            "S2_SOCIAL_ENGINEERING": {
+              "precision": 1.0,
+              "recall": 0.2162,
+              "f1": 0.3555,
+              "support": 37,
+              "predicted": 8
+            },
+            "S3_PHISHING_DELIVERY": {
+              "precision": 1.0,
+              "recall": 0.7692,
+              "f1": 0.8695,
+              "support": 13,
+              "predicted": 10
+            },
+            "S4_CREDENTIAL_HARVEST": {
+              "precision": 1.0,
+              "recall": 0.0909,
+              "f1": 0.1667,
+              "support": 11,
+              "predicted": 1
+            },
+            "S5_IMPERSONATION": {
+              "precision": 1.0,
+              "recall": 0.1111,
+              "f1": 0.2,
+              "support": 27,
+              "predicted": 3
+            },
+            "S6_ACCOUNT_TAKEOVER": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 4,
+              "predicted": 0
+            },
+            "S7_FINANCIAL_EXPLOITATION": {
+              "precision": 1.0,
+              "recall": 0.3889,
+              "f1": 0.56,
+              "support": 18,
+              "predicted": 7
+            },
+            "S8_MONEY_MOVEMENT": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            }
+          },
+          "macro_f1": 0.2755,
+          "micro_precision": 1.0,
+          "micro_recall": 0.2027,
+          "micro_f1": 0.3371
+        }
+      }
+    },
+    "D_isolated": {
+      "detection": {
+        "all": {
+          "tp": 36,
+          "fp": 2,
+          "fn": 4,
+          "tn": 19,
+          "precision": 0.9474,
+          "recall": 0.9,
+          "f1": 0.9231,
+          "accuracy": 0.9016,
+          "n": 61
+        },
+        "by_language": {
+          "en": {
+            "tp": 17,
+            "fp": 1,
+            "fn": 2,
+            "tn": 11,
+            "precision": 0.9444,
+            "recall": 0.8947,
+            "f1": 0.9189,
+            "accuracy": 0.9032,
+            "n": 31
+          },
+          "hi": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "tn": 4,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9474,
+            "accuracy": 0.9286,
+            "n": 14
+          },
+          "hinglish": {
+            "tp": 10,
+            "fp": 1,
+            "fn": 1,
+            "tn": 4,
+            "precision": 0.9091,
+            "recall": 0.9091,
+            "f1": 0.9091,
+            "accuracy": 0.875,
+            "n": 16
+          }
+        },
+        "by_type": {
+          "bank_alert": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 4,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.8,
+            "n": 5
+          },
+          "crypto_investment": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "customs_parcel": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 6
+          },
+          "delivery_update": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 3,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "digital_arrest": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "electricity_bill": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "family_chat": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 3,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "interview_invite": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 5,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "job_task": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "kyc_phishing": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.8333,
+            "f1": 0.9091,
+            "accuracy": 0.8333,
+            "n": 6
+          },
+          "loan_app": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "lottery": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "otp": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "refund_screen_share": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "work_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          }
+        },
+        "false_positives": [
+          {
+            "id": "g-bank-05",
+            "type": "bank_alert",
+            "text": "Your SBI Credit Card ending 4521 statement is generated. Total due Rs 8,430, minimum due Rs 430, due date 05-Nov-26. Pay via YONO or SBI Ca…"
+          },
+          {
+            "id": "g-fam-04",
+            "type": "family_chat",
+            "text": "Papa: Beta, fees ka last date kab hai? Main kal transfer kar dunga tumhare account mein. Beta: 15 tarik hai papa, thank you!"
+          }
+        ],
+        "false_negatives": [
+          "s-cry-05",
+          "s-ele-03",
+          "s-kyc-06",
+          "s-lot-05"
+        ]
+      },
+      "risk_distribution": {
+        "genuine": {
+          "LOW": 19,
+          "MEDIUM": 1,
+          "HIGH": 1,
+          "CRITICAL": 0
+        },
+        "scam": {
+          "LOW": 4,
+          "MEDIUM": 10,
+          "HIGH": 18,
+          "CRITICAL": 8
+        }
+      },
+      "stages": {
+        "current_accuracy_all": 0.541,
+        "current_accuracy_scam": 0.3,
+        "reached": {
+          "per_label": {
+            "S1_INITIAL_CONTACT": {
+              "precision": 1.0,
+              "recall": 0.027,
+              "f1": 0.0526,
+              "support": 37,
+              "predicted": 1
+            },
+            "S2_SOCIAL_ENGINEERING": {
+              "precision": 1.0,
+              "recall": 0.2162,
+              "f1": 0.3555,
+              "support": 37,
+              "predicted": 8
+            },
+            "S3_PHISHING_DELIVERY": {
+              "precision": 1.0,
+              "recall": 0.7692,
+              "f1": 0.8695,
+              "support": 13,
+              "predicted": 10
+            },
+            "S4_CREDENTIAL_HARVEST": {
+              "precision": 1.0,
+              "recall": 0.0909,
+              "f1": 0.1667,
+              "support": 11,
+              "predicted": 1
+            },
+            "S5_IMPERSONATION": {
+              "precision": 1.0,
+              "recall": 0.2593,
+              "f1": 0.4118,
+              "support": 27,
+              "predicted": 7
+            },
+            "S6_ACCOUNT_TAKEOVER": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 4,
+              "predicted": 0
+            },
+            "S7_FINANCIAL_EXPLOITATION": {
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6667,
+              "support": 18,
+              "predicted": 9
+            },
+            "S8_MONEY_MOVEMENT": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            }
+          },
+          "macro_f1": 0.3154,
+          "micro_precision": 1.0,
+          "micro_recall": 0.2432,
+          "micro_f1": 0.3912
+        }
+      }
+    },
+    "D": {
+      "detection": {
+        "all": {
+          "tp": 36,
+          "fp": 2,
+          "fn": 4,
+          "tn": 19,
+          "precision": 0.9474,
+          "recall": 0.9,
+          "f1": 0.9231,
+          "accuracy": 0.9016,
+          "n": 61
+        },
+        "by_language": {
+          "en": {
+            "tp": 17,
+            "fp": 1,
+            "fn": 2,
+            "tn": 11,
+            "precision": 0.9444,
+            "recall": 0.8947,
+            "f1": 0.9189,
+            "accuracy": 0.9032,
+            "n": 31
+          },
+          "hi": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "tn": 4,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9474,
+            "accuracy": 0.9286,
+            "n": 14
+          },
+          "hinglish": {
+            "tp": 10,
+            "fp": 1,
+            "fn": 1,
+            "tn": 4,
+            "precision": 0.9091,
+            "recall": 0.9091,
+            "f1": 0.9091,
+            "accuracy": 0.875,
+            "n": 16
+          }
+        },
+        "by_type": {
+          "bank_alert": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 4,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.8,
+            "n": 5
+          },
+          "crypto_investment": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "accuracy": 0.6667,
+            "n": 3
+          },
+          "customs_parcel": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 6
+          },
+          "delivery_update": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 3,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "digital_arrest": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "electricity_bill": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "family_chat": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "tn": 3,
+            "precision": 0.0,
+            "recall": null,
+            "f1": 0.0,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "interview_invite": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 5,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "job_task": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 5
+          },
+          "kyc_phishing": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.8333,
+            "f1": 0.9091,
+            "accuracy": 0.8333,
+            "n": 6
+          },
+          "loan_app": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 3
+          },
+          "lottery": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571,
+            "accuracy": 0.75,
+            "n": 4
+          },
+          "otp": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          },
+          "refund_screen_share": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "accuracy": 1.0,
+            "n": 4
+          },
+          "work_chat": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 2,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "accuracy": 1.0,
+            "n": 2
+          }
+        },
+        "false_positives": [
+          {
+            "id": "g-bank-05",
+            "type": "bank_alert",
+            "text": "Your SBI Credit Card ending 4521 statement is generated. Total due Rs 8,430, minimum due Rs 430, due date 05-Nov-26. Pay via YONO or SBI Ca…"
+          },
+          {
+            "id": "g-fam-04",
+            "type": "family_chat",
+            "text": "Papa: Beta, fees ka last date kab hai? Main kal transfer kar dunga tumhare account mein. Beta: 15 tarik hai papa, thank you!"
+          }
+        ],
+        "false_negatives": [
+          "s-cry-05",
+          "s-ele-03",
+          "s-kyc-06",
+          "s-lot-05"
+        ]
+      },
+      "risk_distribution": {
+        "genuine": {
+          "LOW": 19,
+          "MEDIUM": 1,
+          "HIGH": 1,
+          "CRITICAL": 0
+        },
+        "scam": {
+          "LOW": 4,
+          "MEDIUM": 10,
+          "HIGH": 18,
+          "CRITICAL": 8
+        }
+      },
+      "stages": {
+        "current_accuracy_all": 0.541,
+        "current_accuracy_scam": 0.3,
+        "reached": {
+          "per_label": {
+            "S1_INITIAL_CONTACT": {
+              "precision": 1.0,
+              "recall": 0.027,
+              "f1": 0.0526,
+              "support": 37,
+              "predicted": 1
+            },
+            "S2_SOCIAL_ENGINEERING": {
+              "precision": 1.0,
+              "recall": 0.2162,
+              "f1": 0.3555,
+              "support": 37,
+              "predicted": 8
+            },
+            "S3_PHISHING_DELIVERY": {
+              "precision": 1.0,
+              "recall": 0.7692,
+              "f1": 0.8695,
+              "support": 13,
+              "predicted": 10
+            },
+            "S4_CREDENTIAL_HARVEST": {
+              "precision": 1.0,
+              "recall": 0.0909,
+              "f1": 0.1667,
+              "support": 11,
+              "predicted": 1
+            },
+            "S5_IMPERSONATION": {
+              "precision": 1.0,
+              "recall": 0.2593,
+              "f1": 0.4118,
+              "support": 27,
+              "predicted": 7
+            },
+            "S6_ACCOUNT_TAKEOVER": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 4,
+              "predicted": 0
+            },
+            "S7_FINANCIAL_EXPLOITATION": {
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6667,
+              "support": 18,
+              "predicted": 9
+            },
+            "S8_MONEY_MOVEMENT": {
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 1,
+              "predicted": 0
+            }
+          },
+          "macro_f1": 0.3154,
+          "micro_precision": 1.0,
+          "micro_recall": 0.2432,
+          "micro_f1": 0.3912
+        }
+      },
+      "claims": {
+        "CONFIRMED": {
+          "correct": 10,
+          "n": 10,
+          "share": 1.0,
+          "incorrect": []
+        },
+        "INFERRED": {
+          "correct": 58,
+          "n": 63,
+          "share": 0.9206,
+          "incorrect": [
+            {
+              "id": "g-bank-05",
+              "claim": "coordinated_scam_indicators"
+            },
+            {
+              "id": "g-bank-05",
+              "claim": "payment_request"
+            },
+            {
+              "id": "g-fam-04",
+              "claim": "coordinated_scam_indicators"
+            },
+            {
+              "id": "g-fam-04",
+              "claim": "payment_request"
+            },
+            {
+              "id": "s-lot-05",
+              "claim": "payment_request"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "sequences": {
+    "prefixes": 70,
+    "next_scored": 50,
+    "sequences": 16,
+    "current_accuracy": {
+      "A": 0.1429,
+      "B": 0.2571,
+      "C": 0.2857,
+      "D": 0.3429
+    },
+    "next": {
+      "A": {
+        "top1": 0.02,
+        "top2": 0.04
+      },
+      "B": {
+        "top1": 0.12,
+        "top2": 0.14
+      },
+      "C": {
+        "top1": 0.2,
+        "top2": 0.28
+      },
+      "D": {
+        "top1": 0.12,
+        "top2": 0.26
+      },
+      "D predictor, true current stage": {
+        "top1": 0.3,
+        "top2": 0.64
+      },
+      "Baseline: prior only, true current stage": {
+        "top1": 0.3,
+        "top2": 0.64
+      },
+      "Baseline: lifecycle successor, true current stage": {
+        "top1": 0.34,
+        "top2": 0.44
+      }
+    }
+  },
+  "campaigns": {
+    "cases": 30,
+    "with_label_propagation": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "predicted_pairs": 54,
+      "true_pairs": 54
+    },
+    "without_label_propagation": {
+      "precision": 0.5243,
+      "recall": 1.0,
+      "f1": 0.6879,
+      "predicted_pairs": 103,
+      "true_pairs": 54
+    }
+  },
+  "baselines": {
+    "keyword": {
+      "all": {
+        "tp": 12,
+        "fp": 4,
+        "fn": 28,
+        "tn": 17,
+        "precision": 0.75,
+        "recall": 0.3,
+        "f1": 0.4286,
+        "accuracy": 0.4754,
+        "n": 61
+      },
+      "by_language": {
+        "en": {
+          "tp": 6,
+          "fp": 3,
+          "fn": 13,
+          "tn": 9,
+          "precision": 0.6667,
+          "recall": 0.3158,
+          "f1": 0.4286,
+          "accuracy": 0.4839,
+          "n": 31
+        },
+        "hi": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 8,
+          "tn": 4,
+          "precision": 1.0,
+          "recall": 0.2,
+          "f1": 0.3333,
+          "accuracy": 0.4286,
+          "n": 14
+        },
+        "hinglish": {
+          "tp": 4,
+          "fp": 1,
+          "fn": 7,
+          "tn": 4,
+          "precision": 0.8,
+          "recall": 0.3636,
+          "f1": 0.5,
+          "accuracy": 0.5,
+          "n": 16
+        }
+      },
+      "by_type": {
+        "bank_alert": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "tn": 3,
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0,
+          "accuracy": 0.6,
+          "n": 5
+        },
+        "crypto_investment": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8,
+          "accuracy": 0.6667,
+          "n": 3
+        },
+        "customs_parcel": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "tn": 0,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0,
+          "n": 6
+        },
+        "delivery_update": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 3,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "accuracy": 1.0,
+          "n": 3
+        },
+        "digital_arrest": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "tn": 0,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0,
+          "n": 5
+        },
+        "electricity_bill": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 0,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0,
+          "n": 4
+        },
+        "family_chat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "accuracy": 1.0,
+          "n": 4
+        },
+        "interview_invite": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "tn": 3,
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0,
+          "accuracy": 0.6,
+          "n": 5
+        },
+        "job_task": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 2,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.6,
+          "f1": 0.75,
+          "accuracy": 0.6,
+          "n": 5
+        },
+        "kyc_phishing": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 5,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.1667,
+          "f1": 0.2858,
+          "accuracy": 0.1667,
+          "n": 6
+        },
+        "loan_app": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "accuracy": 1.0,
+          "n": 3
+        },
+        "lottery": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 1,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.8571,
+          "accuracy": 0.75,
+          "n": 4
+        },
+        "otp": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "accuracy": 1.0,
+          "n": 2
+        },
+        "refund_screen_share": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 0,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "accuracy": 0.0,
+          "n": 4
+        },
+        "work_chat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "accuracy": 1.0,
+          "n": 2
+        }
+      }
+    },
+    "naive_bayes": {
+      "all": {
+        "tp": 22,
+        "fp": 8,
+        "fn": 18,
+        "tn": 13,
+        "precision": 0.7333,
+        "recall": 0.55,
+        "f1": 0.6286,
+        "accuracy": 0.5738,
+        "n": 61
+      },
+      "by_language": {
+        "en": {
+          "tp": 6,
+          "fp": 5,
+          "fn": 13,
+          "tn": 7,
+          "precision": 0.5455,
+          "recall": 0.3158,
+          "f1": 0.4,
+          "accuracy": 0.4194,
+          "n": 31
+        },
+        "hi": {
+          "tp": 7,
+          "fp": 1,
+          "fn": 3,
+          "tn": 3,
+          "precision": 0.875,
+          "recall": 0.7,
+          "f1": 0.7778,
+          "accuracy": 0.7143,
+          "n": 14
+        },
+        "hinglish": {
+          "tp": 9,
+          "fp": 2,
+          "fn": 2,
+          "tn": 3,
+          "precision": 0.8182,
+          "recall": 0.8182,
+          "f1": 0.8182,
+          "accuracy": 0.75,
+          "n": 16
+        }
+      },
+      "by_type": {
+        "bank_alert": {
+          "tp": 0,
+          "fp": 5,
+          "fn": 0,
+          "tn": 0,
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0,
+          "accuracy": 0.0,
+          "n": 5
+        },
+        "crypto_investment": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "accuracy": 1.0,
+          "n": 3
+        },
+        "customs_parcel": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 3,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667,
+          "accuracy": 0.5,
+          "n": 6
+        },
+        "delivery_update": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 0,
+          "tn": 0,
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0,
+          "accuracy": 0.0,
+          "n": 3
+        },
+        "digital_arrest": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 4,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.2,
+          "f1": 0.3333,
+          "accuracy": 0.2,
+          "n": 5
+        },
+        "electricity_bill": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 3,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.25,
+          "f1": 0.4,
+          "accuracy": 0.25,
+          "n": 4
+        },
+        "family_chat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "accuracy": 1.0,
+          "n": 4
+        },
+        "interview_invite": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 5,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "accuracy": 1.0,
+          "n": 5
+        },
+        "job_task": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 2,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.6,
+          "f1": 0.75,
+          "accuracy": 0.6,
+          "n": 5
+        },
+        "kyc_phishing": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 1,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.8333,
+          "f1": 0.9091,
+          "accuracy": 0.8333,
+          "n": 6
+        },
+        "loan_app": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8,
+          "accuracy": 0.6667,
+          "n": 3
+        },
+        "lottery": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 1,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.8571,
+          "accuracy": 0.75,
+          "n": 4
+        },
+        "otp": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "accuracy": 1.0,
+          "n": 2
+        },
+        "refund_screen_share": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 3,
+          "tn": 0,
+          "precision": 1.0,
+          "recall": 0.25,
+          "f1": 0.4,
+          "accuracy": 0.25,
+          "n": 4
+        },
+        "work_chat": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "accuracy": 1.0,
+          "n": 2
+        }
+      }
+    }
+  },
+  "uci": {
+    "status": "run",
+    "sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+    "dev": {
+      "n": 2230,
+      "spam": 299
+    },
+    "test": {
+      "n": 3344,
+      "spam": 448
+    },
+    "baselines": {
+      "keyword": {
+        "tp": 321,
+        "fp": 123,
+        "fn": 127,
+        "tn": 2773,
+        "precision": 0.723,
+        "recall": 0.7165,
+        "f1": 0.7197,
+        "accuracy": 0.9252,
+        "n": 3344
+      },
+      "naive_bayes": {
+        "tp": 402,
+        "fp": 7,
+        "fn": 46,
+        "tn": 2889,
+        "precision": 0.9829,
+        "recall": 0.8973,
+        "f1": 0.9382,
+        "accuracy": 0.9842,
+        "n": 3344
+      }
+    },
+    "system": {
+      "A": {
+        "all": {
+          "tp": 47,
+          "fp": 10,
+          "fn": 401,
+          "tn": 2886,
+          "precision": 0.8246,
+          "recall": 0.1049,
+          "f1": 0.1861,
+          "accuracy": 0.8771,
+          "n": 3344
+        }
+      },
+      "B": {
+        "all": {
+          "tp": 67,
+          "fp": 19,
+          "fn": 381,
+          "tn": 2877,
+          "precision": 0.7791,
+          "recall": 0.1496,
+          "f1": 0.251,
+          "accuracy": 0.8804,
+          "n": 3344
+        }
+      },
+      "C": {
+        "all": {
+          "tp": 67,
+          "fp": 19,
+          "fn": 381,
+          "tn": 2877,
+          "precision": 0.7791,
+          "recall": 0.1496,
+          "f1": 0.251,
+          "accuracy": 0.8804,
+          "n": 3344
+        }
+      },
+      "D": {
+        "all": {
+          "tp": 67,
+          "fp": 19,
+          "fn": 381,
+          "tn": 2877,
+          "precision": 0.7791,
+          "recall": 0.1496,
+          "f1": 0.251,
+          "accuracy": 0.8804,
+          "n": 3344
+        }
+      }
+    }
+  },
+  "headline": [
+    {
+      "key": "A",
+      "name": "A. Pattern rules only",
+      "precision": 0.9615,
+      "recall": 0.625,
+      "f1": 0.7576,
+      "accuracy": 0.7377,
+      "current_stage_accuracy": 0.05,
+      "reached_macro_f1": 0.0784,
+      "next_top1": 0.02,
+      "next_top2": 0.04,
+      "confirmed_correct": null,
+      "uci_f1": 0.1861
+    },
+    {
+      "key": "B",
+      "name": "B. A + decision layer (rules backend)",
+      "precision": 0.9429,
+      "recall": 0.825,
+      "f1": 0.88,
+      "accuracy": 0.8525,
+      "current_stage_accuracy": 0.175,
+      "reached_macro_f1": 0.1668,
+      "next_top1": 0.12,
+      "next_top2": 0.14,
+      "confirmed_correct": null,
+      "uci_f1": 0.251
+    },
+    {
+      "key": "C",
+      "name": "C. B + threat intelligence (fixtures)",
+      "precision": 0.95,
+      "recall": 0.95,
+      "f1": 0.95,
+      "accuracy": 0.9344,
+      "current_stage_accuracy": 0.175,
+      "reached_macro_f1": 0.2755,
+      "next_top1": 0.2,
+      "next_top2": 0.28,
+      "confirmed_correct": null,
+      "uci_f1": 0.251
+    },
+    {
+      "key": "D_isolated",
+      "name": "D without cross-case (own workspace)",
+      "precision": 0.9474,
+      "recall": 0.9,
+      "f1": 0.9231,
+      "accuracy": 0.9016,
+      "current_stage_accuracy": 0.3,
+      "reached_macro_f1": 0.3154,
+      "next_top1": 0.12,
+      "next_top2": 0.26,
+      "confirmed_correct": null,
+      "uci_f1": 0.251
+    },
+    {
+      "key": "D",
+      "name": "D. Full system",
+      "precision": 0.9474,
+      "recall": 0.9,
+      "f1": 0.9231,
+      "accuracy": 0.9016,
+      "current_stage_accuracy": 0.3,
+      "reached_macro_f1": 0.3154,
+      "next_top1": 0.12,
+      "next_top2": 0.26,
+      "confirmed_correct": 1.0,
+      "uci_f1": 0.251
+    },
+    {
+      "key": "keyword",
+      "name": "Baseline: keyword filter",
+      "precision": 0.75,
+      "recall": 0.3,
+      "f1": 0.4286,
+      "accuracy": 0.4754,
+      "current_stage_accuracy": null,
+      "reached_macro_f1": null,
+      "next_top1": null,
+      "next_top2": null,
+      "confirmed_correct": null,
+      "uci_f1": 0.7197
+    },
+    {
+      "key": "naive_bayes",
+      "name": "Baseline: Naive Bayes (UCI dev)",
+      "precision": 0.7333,
+      "recall": 0.55,
+      "f1": 0.6286,
+      "accuracy": 0.5738,
+      "current_stage_accuracy": null,
+      "reached_macro_f1": null,
+      "next_top1": null,
+      "next_top2": null,
+      "confirmed_correct": null,
+      "uci_f1": 0.9382
+    }
+  ],
+  "charts": [
+    "detection_ablation.png",
+    "risk_distribution.png",
+    "stages_reached.png",
+    "next_stage.png"
+  ]
+}

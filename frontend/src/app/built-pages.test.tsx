@@ -20,7 +20,7 @@ function renderSignedIn(path: string) {
   )
 }
 
-describe('placeholder pages', () => {
+describe('settings and former placeholder pages', () => {
   it('settings opens on system health and deep-links to a section', async () => {
     renderSignedIn('/settings')
 
@@ -40,11 +40,29 @@ describe('placeholder pages', () => {
     expect(profile.getByText('Cyber Cell Navi Mumbai')).toBeInTheDocument()
   })
 
-  it('settings sections that are not built yet say so', async () => {
-    renderSignedIn('/settings?section=security')
+  // The pages that were placeholders until the final features: none says it is unavailable.
+  it.each([
+    ['/quick-check', 'Quick Check'],
+    ['/settings?section=workspace', 'Members'],
+    ['/settings?section=security', 'Password'],
+  ])('%s is built', async (path, heading) => {
+    renderSignedIn(path)
 
-    expect(
-      await screen.findByRole('heading', { name: 'Security settings are not available yet' }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(screen.queryByText(/not available yet/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /coming|available in/i })).not.toBeInTheDocument()
+  })
+
+  it('no page or component says "not available yet"', () => {
+    const sources = import.meta.glob<string>(['/src/**/*.tsx', '!/src/**/*.test.tsx'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    })
+    expect(Object.keys(sources).length).toBeGreaterThan(50)
+    const offenders = Object.entries(sources)
+      .filter(([, text]) => /not available yet/i.test(text))
+      .map(([file]) => file)
+    expect(offenders).toEqual([])
   })
 })

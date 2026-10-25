@@ -31,6 +31,9 @@ frontend/playwright-report/
 *.tsbuildinfo
 *.log
 
+# Backup demo videos (`just demo-video`), too large for git
+docs/demo/*.mp4
+
 # Data (large public datasets stay local)
 data/public/
 

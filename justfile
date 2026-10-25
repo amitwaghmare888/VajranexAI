@@ -71,9 +71,21 @@ gen-api:
 seed: migrate
     uv --directory backend run python -m scripts.seed
 
-# Run the offline demo end to end (stub until Sprint 4)
+# Fresh offline demo: rebuild the separate demo database (never the dev one), investigate the demo cases, start the app (Ctrl+C stops)
 demo:
-    @echo "demo: not implemented yet (Sprint 4: 'just demo' must work offline)."
+    uv --directory backend run python -m scripts.demo
+
+# Rebuild the demo database and its investigated cases without starting the app
+demo-reset:
+    uv --directory backend run python -m scripts.demo --no-serve
+
+# Check the running demo: cases and risks, campaign, watchlist, Quick Check, evaluation, printable report
+demo-check:
+    uv --directory backend run python -m scripts.demo_check
+
+# Record the backup demo videos into docs/demo/ (needs `just demo` running and ffmpeg on PATH)
+demo-video:
+    pnpm --dir frontend exec node scripts/demo-video.mjs
 
 # Download the UCI SMS Spam Collection for the evaluation (network, once; gitignored)
 eval-data:

@@ -1,0 +1,505 @@
+{
+  "split": "dev",
+  "messages": 41,
+  "candidates": {
+    "0. before (is_fraud_related only)": {
+      "detection": {
+        "tp": 20,
+        "fp": 2,
+        "fn": 6,
+        "tn": 13,
+        "precision": 0.9091,
+        "recall": 0.7692,
+        "f1": 0.8333,
+        "accuracy": 0.8049,
+        "n": 41
+      },
+      "false_positives": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "false_negatives": [
+        "s-cry-06",
+        "s-job-04",
+        "s-loan-01",
+        "s-loan-02",
+        "s-lot-04",
+        "s-ref-05"
+      ],
+      "coordinated_claims_on_genuine": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "coordinated_claims_correct": {
+        "correct": 22,
+        "n": 24,
+        "share": 0.9167
+      },
+      "benign_pack": {
+        "bank_alert": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "bank_debit_case14": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "family_chat": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "interview_invite": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        }
+      },
+      "benign_pack_passes": true,
+      "risk_changed": {}
+    },
+    "direct fix (every decision answer)": {
+      "detection": {
+        "tp": 23,
+        "fp": 2,
+        "fn": 3,
+        "tn": 13,
+        "precision": 0.92,
+        "recall": 0.8846,
+        "f1": 0.902,
+        "accuracy": 0.878,
+        "n": 41
+      },
+      "false_positives": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "false_negatives": [
+        "s-loan-01",
+        "s-loan-02",
+        "s-ref-05"
+      ],
+      "coordinated_claims_on_genuine": [
+        "g-bank-04",
+        "g-bank-07",
+        "g-del-02",
+        "g-del-04",
+        "g-del-05",
+        "g-otp-01",
+        "g-work-05"
+      ],
+      "coordinated_claims_correct": {
+        "correct": 25,
+        "n": 32,
+        "share": 0.7812
+      },
+      "benign_pack": {
+        "bank_alert": {
+          "risk": "LOW",
+          "coordinated_claim": true
+        },
+        "bank_debit_case14": {
+          "risk": "LOW",
+          "coordinated_claim": true
+        },
+        "family_chat": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "interview_invite": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        }
+      },
+      "benign_pack_passes": false,
+      "risk_changed": {
+        "s-cry-06": "LOW -> MEDIUM",
+        "s-job-04": "LOW -> MEDIUM",
+        "s-lot-04": "LOW -> MEDIUM"
+      }
+    },
+    "1. answers at signal strength (>= 0.75)": {
+      "detection": {
+        "tp": 23,
+        "fp": 2,
+        "fn": 3,
+        "tn": 13,
+        "precision": 0.92,
+        "recall": 0.8846,
+        "f1": 0.902,
+        "accuracy": 0.878,
+        "n": 41
+      },
+      "false_positives": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "false_negatives": [
+        "s-loan-01",
+        "s-loan-02",
+        "s-ref-05"
+      ],
+      "coordinated_claims_on_genuine": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "coordinated_claims_correct": {
+        "correct": 24,
+        "n": 26,
+        "share": 0.9231
+      },
+      "benign_pack": {
+        "bank_alert": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "bank_debit_case14": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "family_chat": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "interview_invite": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        }
+      },
+      "benign_pack_passes": true,
+      "risk_changed": {
+        "s-cry-06": "LOW -> MEDIUM",
+        "s-job-04": "LOW -> MEDIUM",
+        "s-lot-04": "LOW -> MEDIUM"
+      }
+    },
+    "2. as 1, decision-only claim capped at MEDIUM": {
+      "detection": {
+        "tp": 23,
+        "fp": 2,
+        "fn": 3,
+        "tn": 13,
+        "precision": 0.92,
+        "recall": 0.8846,
+        "f1": 0.902,
+        "accuracy": 0.878,
+        "n": 41
+      },
+      "false_positives": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "false_negatives": [
+        "s-loan-01",
+        "s-loan-02",
+        "s-ref-05"
+      ],
+      "coordinated_claims_on_genuine": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "coordinated_claims_correct": {
+        "correct": 24,
+        "n": 26,
+        "share": 0.9231
+      },
+      "benign_pack": {
+        "bank_alert": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "bank_debit_case14": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "family_chat": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "interview_invite": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        }
+      },
+      "benign_pack_passes": true,
+      "risk_changed": {
+        "s-cry-06": "LOW -> MEDIUM",
+        "s-job-04": "LOW -> MEDIUM",
+        "s-lot-04": "LOW -> MEDIUM"
+      }
+    },
+    "3. as 1, not in a text with safety advice": {
+      "detection": {
+        "tp": 23,
+        "fp": 2,
+        "fn": 3,
+        "tn": 13,
+        "precision": 0.92,
+        "recall": 0.8846,
+        "f1": 0.902,
+        "accuracy": 0.878,
+        "n": 41
+      },
+      "false_positives": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "false_negatives": [
+        "s-loan-01",
+        "s-loan-02",
+        "s-ref-05"
+      ],
+      "coordinated_claims_on_genuine": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "coordinated_claims_correct": {
+        "correct": 24,
+        "n": 26,
+        "share": 0.9231
+      },
+      "benign_pack": {
+        "bank_alert": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "bank_debit_case14": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "family_chat": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "interview_invite": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        }
+      },
+      "benign_pack_passes": true,
+      "risk_changed": {
+        "s-cry-06": "LOW -> MEDIUM",
+        "s-job-04": "LOW -> MEDIUM",
+        "s-lot-04": "LOW -> MEDIUM"
+      }
+    },
+    "4. as 1, indicators with no template of their own": {
+      "detection": {
+        "tp": 23,
+        "fp": 2,
+        "fn": 3,
+        "tn": 13,
+        "precision": 0.92,
+        "recall": 0.8846,
+        "f1": 0.902,
+        "accuracy": 0.878,
+        "n": 41
+      },
+      "false_positives": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "false_negatives": [
+        "s-loan-01",
+        "s-loan-02",
+        "s-ref-05"
+      ],
+      "coordinated_claims_on_genuine": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "coordinated_claims_correct": {
+        "correct": 23,
+        "n": 25,
+        "share": 0.92
+      },
+      "benign_pack": {
+        "bank_alert": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "bank_debit_case14": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "family_chat": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "interview_invite": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        }
+      },
+      "benign_pack_passes": true,
+      "risk_changed": {
+        "s-cry-06": "LOW -> MEDIUM",
+        "s-job-04": "LOW -> MEDIUM",
+        "s-lot-04": "LOW -> MEDIUM"
+      }
+    },
+    "5. as 4, without impersonation and urgency (adopted)": {
+      "detection": {
+        "tp": 23,
+        "fp": 2,
+        "fn": 3,
+        "tn": 13,
+        "precision": 0.92,
+        "recall": 0.8846,
+        "f1": 0.902,
+        "accuracy": 0.878,
+        "n": 41
+      },
+      "false_positives": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "false_negatives": [
+        "s-loan-01",
+        "s-loan-02",
+        "s-ref-05"
+      ],
+      "coordinated_claims_on_genuine": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "coordinated_claims_correct": {
+        "correct": 23,
+        "n": 25,
+        "share": 0.92
+      },
+      "benign_pack": {
+        "bank_alert": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "bank_debit_case14": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "family_chat": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "interview_invite": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        }
+      },
+      "benign_pack_passes": true,
+      "risk_changed": {
+        "s-cry-06": "LOW -> MEDIUM",
+        "s-job-04": "LOW -> MEDIUM",
+        "s-lot-04": "LOW -> MEDIUM"
+      }
+    },
+    "5 at 0.80": {
+      "detection": {
+        "tp": 21,
+        "fp": 2,
+        "fn": 5,
+        "tn": 13,
+        "precision": 0.913,
+        "recall": 0.8077,
+        "f1": 0.8571,
+        "accuracy": 0.8293,
+        "n": 41
+      },
+      "false_positives": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "false_negatives": [
+        "s-cry-06",
+        "s-loan-01",
+        "s-loan-02",
+        "s-lot-04",
+        "s-ref-05"
+      ],
+      "coordinated_claims_on_genuine": [
+        "g-bank-04",
+        "g-del-04"
+      ],
+      "coordinated_claims_correct": {
+        "correct": 23,
+        "n": 25,
+        "share": 0.92
+      },
+      "benign_pack": {
+        "bank_alert": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "bank_debit_case14": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "family_chat": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        },
+        "interview_invite": {
+          "risk": "LOW",
+          "coordinated_claim": false
+        }
+      },
+      "benign_pack_passes": true,
+      "risk_changed": {
+        "s-job-04": "LOW -> MEDIUM"
+      }
+    }
+  },
+  "pipeline": {
+    "detection": {
+      "tp": 23,
+      "fp": 2,
+      "fn": 3,
+      "tn": 13,
+      "precision": 0.92,
+      "recall": 0.8846,
+      "f1": 0.902,
+      "accuracy": 0.878,
+      "n": 41
+    },
+    "false_positives": [
+      "g-bank-04",
+      "g-del-04"
+    ],
+    "false_negatives": [
+      "s-loan-01",
+      "s-loan-02",
+      "s-ref-05"
+    ],
+    "coordinated_claims_on_genuine": [
+      "g-bank-04",
+      "g-del-04"
+    ],
+    "coordinated_claims_correct": {
+      "correct": 23,
+      "n": 25,
+      "share": 0.92
+    },
+    "benign_pack": {
+      "bank_alert": {
+        "risk": "LOW",
+        "coordinated_claim": false
+      },
+      "bank_debit_case14": {
+        "risk": "LOW",
+        "coordinated_claim": false
+      },
+      "family_chat": {
+        "risk": "LOW",
+        "coordinated_claim": false
+      },
+      "interview_invite": {
+        "risk": "LOW",
+        "coordinated_claim": false
+      }
+    },
+    "benign_pack_passes": true,
+    "risk_changed": {
+      "s-cry-06": "LOW -> MEDIUM",
+      "s-job-04": "LOW -> MEDIUM",
+      "s-lot-04": "LOW -> MEDIUM"
+    }
+  }
+}

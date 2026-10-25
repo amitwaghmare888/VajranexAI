@@ -41,6 +41,10 @@ from eval.ti import load_listing, write_fixtures
 
 RESULTS = Path(__file__).with_name("results")
 NOT_RUN = "not run"
+VERSION_NOTE = (
+    "Evaluation v2 (after EVAL-1): the decision-layer rule was chosen on the dev split after the "
+    "v1 test results had been seen; v1 is kept in eval/results/v1 (docs/EVALUATION.md, section 14)"
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -68,7 +72,7 @@ async def evaluate_all(split: Split, out: Path, *, tiny: bool, uci_enabled: bool
         # The smoke sample always comes from dev, so a smoke run never looks at test items.
         items = _tiny(messages_in("dev")) if tiny else messages_in(split)
         results = await run_messages(items, work, fixtures, progress=_log)
-        summary: dict[str, Any] = {"meta": _meta(split, items, tiny), "notes": []}
+        summary: dict[str, Any] = {"meta": _meta(split, items, tiny), "notes": [VERSION_NOTE]}
         summary["messages"] = evaluate.message_tables(results)
         latency = summary["messages"]["D_isolated"].pop("latency")
         prefix_results: list[PrefixResult] = []

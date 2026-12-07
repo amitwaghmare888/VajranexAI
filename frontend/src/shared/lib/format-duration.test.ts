@@ -12,7 +12,7 @@ describe('formatDuration', () => {
     [59_999, '59.9 s'],
     [60_000, '1 m'],
     [72_000, '1 m 12 s'],
-    [-1, '–'],
+    [-1, 'Unknown'],
   ])('formats %d ms as %s', (ms, expected) => {
     expect(formatDuration(ms)).toBe(expected)
   })

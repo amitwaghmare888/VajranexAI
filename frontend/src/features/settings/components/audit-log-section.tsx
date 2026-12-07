@@ -158,7 +158,7 @@ export function AuditLogSection() {
                     </td>
                     <td className="px-3 py-2 pr-5">
                       <MonoText className="text-xs text-muted-foreground">
-                        {entry.ip ?? '—'}
+                        {entry.ip ?? 'Unknown'}
                       </MonoText>
                     </td>
                   </tr>

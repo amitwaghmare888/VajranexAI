@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { STAGES, type StageInfo } from '@/shared/config/fraud'
+import { STAGES, stageInfo, type StageInfo } from '@/shared/config/fraud'
 import { plural as pluralOf } from '@/shared/lib/plural'
 import { cn } from '@/shared/lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
@@ -14,18 +14,30 @@ const plural = (count: number) => pluralOf(count, 'case')
  * busiest stage (the earliest on a tie), which is highlighted and named in the caption; each
  * bar links to the Cases list filtered by its stage. */
 export function StageChart({ counts }: { counts: Partial<Record<string, number>> }) {
-  const values = STAGES.map((stage) => counts[stage.id] ?? 0)
+  const normalized = new Map<string, number>()
+  for (const [rawKey, count] of Object.entries(counts)) {
+    const info = stageInfo(rawKey)
+    if (info && typeof count === 'number') {
+      normalized.set(info.id, (normalized.get(info.id) ?? 0) + count)
+    }
+  }
+  const values = STAGES.map((stage) => normalized.get(stage.id) ?? 0)
   const max = Math.max(0, ...values)
   const total = values.reduce((sum, n) => sum + n, 0)
   const busiest = max > 0 ? STAGES[values.indexOf(max)] : undefined
 
   return (
-    <section aria-labelledby="stage-chart-title" className="rounded-xl border bg-card p-4">
-      <div className="flex items-baseline gap-2">
-        <h2 id="stage-chart-title" className="text-base font-semibold">
-          Cases by fraud stage
-        </h2>
-        <span className="text-[13px] text-muted-foreground tabular-nums">{plural(total)}</span>
+    <section aria-labelledby="stage-chart-title" className="dash-card p-5">
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-baseline gap-2.5">
+          <h2 id="stage-chart-title" className="text-sm font-semibold text-white">
+            Cases by fraud stage
+          </h2>
+          <span className="font-mono text-xs text-zinc-500 tabular-nums">{plural(total)}</span>
+        </div>
+        <span className="hidden text-[11px] text-zinc-500 sm:inline">
+          Click any stage bar to filter cases
+        </span>
       </div>
       <div className="relative mt-4">
         <div
@@ -101,12 +113,16 @@ function StageBar({ stage, count, max, total, top }: StageBarProps) {
                 data-testid="stage-bar"
                 style={{ height }}
                 className={cn(
-                  'block w-full origin-bottom animate-bar-grow rounded-t-sm transition-colors motion-reduce:animate-none',
-                  top
-                    ? 'bg-primary shadow-(--chart-glow)'
-                    : count > 0
-                      ? 'border-t border-border-strong bg-surface-3 group-hover:bg-border-strong'
-                      : 'bg-border-strong',
+                  'block w-full origin-bottom animate-bar-grow rounded-t-md transition-colors motion-reduce:animate-none',
+                  count === 0
+                    ? 'bg-white/[0.06]'
+                    : stage.number >= 7
+                      ? top
+                        ? 'bg-amber-400 shadow-[0_0_24px_rgba(245,158,11,0.38)]'
+                        : 'bg-amber-400/80 group-hover:bg-amber-400'
+                      : top
+                        ? 'bg-emerald-400 shadow-[0_0_24px_rgba(74,222,128,0.4)]'
+                        : 'bg-emerald-500/70 group-hover:bg-emerald-400',
                 )}
               />
             </span>

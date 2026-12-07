@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 from app.api.v1.dto.common import UtcDatetime
 from app.core.schemas import Severity, StageId
 
-DashboardRange = Literal["7d", "30d", "90d"]
+DashboardRange = Literal["7d", "30d", "90d", "all"]
 
 
 class _Out(BaseModel):

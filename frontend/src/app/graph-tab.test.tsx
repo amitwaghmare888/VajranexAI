@@ -257,14 +257,14 @@ describe('Graph tab and page', () => {
     renderAt(`/cases/${CASE.id}?tab=graph`)
     const user = userEvent.setup()
     await screen.findByRole('list', { name: 'Drawn nodes' })
-    expect(screen.getByRole('switch', { name: 'Cross-case links' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Linked Cases' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('radio', { name: 'Global' }))
 
     const drawn = await screen.findByText('VX-2026-0150')
     expect(drawn).toBeInTheDocument()
     expect(screen.getByText('Showing the 5 best-connected of 2,400 nodes')).toBeInTheDocument()
-    expect(screen.queryByRole('switch', { name: 'Cross-case links' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Linked Cases' })).not.toBeInTheDocument()
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
   })
 

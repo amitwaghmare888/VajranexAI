@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PII data flow · VAJRANEX AI</title>
+<style>
+:root{--bg:#fbfbfc;--s1:#fff;--s2:#f4f5f7;--bd:#d3d7dd;--hair:#e3e5e9;--fg:#0b0d10;--mut:#5b6270;--ter:#8a909a;
+--acc:#4f46e5;--accs:rgb(79 70 229/.1);--warn:#c2410c;--warns:rgb(234 88 12/.1);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0d10;--s1:#111418;--s2:#14181d;--bd:#2c323c;--hair:#22272f;
+--fg:#e6e8eb;--mut:#8b929c;--ter:#5f6670;--acc:#818cf8;--accs:rgb(99 102 241/.16);--warn:#fb923c;--warns:rgb(249 115 22/.14);color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0b0d10;--s1:#111418;--s2:#14181d;--bd:#2c323c;--hair:#22272f;
+--fg:#e6e8eb;--mut:#8b929c;--ter:#5f6670;--acc:#818cf8;--accs:rgb(99 102 241/.16);--warn:#fb923c;--warns:rgb(249 115 22/.14);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1320px;margin:0 auto;padding:32px 16px 64px}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin-bottom:28px}
+nav a{color:var(--mut);text-decoration:none}nav a[aria-current]{color:var(--acc);font-weight:600}
+.eyebrow{color:var(--acc);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin:0}
+h1{font-size:28px;line-height:1.25;margin:6px 0 8px;letter-spacing:-.01em}
+h2{font-size:18px;margin:40px 0 8px}
+.lede{color:var(--mut);max-width:76ch;margin:0 0 24px}
+figure{margin:0 0 8px;background:var(--s2);border:1px solid var(--hair);border-radius:12px;padding:16px}
+.scroll{overflow-x:auto}
+figure svg{display:block;width:100%;min-width:760px;height:auto}
+figcaption{color:var(--mut);font-size:13px;margin-top:12px;max-width:100ch}
+ul.notes{color:var(--mut);max-width:96ch;padding-left:20px}ul.notes li{margin:4px 0}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.88em}
+table{border-collapse:collapse;font-size:13px;margin:8px 0;min-width:560px}
+.tablewrap{overflow-x:auto}
+th,td{border-bottom:1px solid var(--hair);padding:6px 12px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:600}
+td.hi,tr.top td{color:var(--acc);font-weight:600}
+footer{color:var(--ter);font-size:12px;margin-top:40px}
+/* SVG marks */
+.z{fill:none;stroke:var(--ter);stroke-dasharray:6 5}
+.zt{fill:var(--mut);font-size:11px;font-weight:700;letter-spacing:.08em}
+.zs{fill:var(--ter);font-size:11px}
+.b{fill:var(--s1);stroke:var(--bd)}
+.ba{fill:var(--accs);stroke:var(--acc)}
+.bw{fill:var(--warns);stroke:var(--warn);stroke-width:1.5}
+.bc{fill:none;stroke:var(--bd);stroke-dasharray:3 3}
+.t{fill:var(--fg);font-size:13px;font-weight:600}
+.t12{fill:var(--fg);font-size:12px;font-weight:600}
+.s{fill:var(--mut);font-size:11px}
+.m{fill:var(--mut);font-size:10.5px;font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+.ta{fill:var(--acc)}.tw{fill:var(--warn)}
+.e{stroke:var(--mut);fill:none;stroke-width:1.4}
+.ea{stroke:var(--acc)}.ew{stroke:var(--warn);stroke-width:1.8}
+.d{stroke-dasharray:5 4}
+.el{fill:var(--mut);font-size:10.5px;paint-order:stroke;stroke:var(--s2);stroke-width:4px;stroke-linejoin:round}
+.ll{stroke:var(--bd);stroke-dasharray:4 4}
+.mk{fill:var(--mut)}.mka{fill:var(--acc)}.mkw{fill:var(--warn)}
+.dot{fill:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Diagrams"><a href="architecture.html">Runtime architecture</a><a href="investigation-sequence.html">Investigation sequence</a><a href="pii-data-flow.html" aria-current=page>PII data flow</a><a href="fraud-lifecycle.html">Fraud lifecycle</a></nav>
+<p class="eyebrow">VAJRANEX AI · project showcase</p>
+<h1>PII data flow</h1>
+<p class="lede">Where personal identifiers are masked before any LLM call, what the provider actually receives, and which data never leaves our server.</p>
+<figure><div class="scroll"><svg viewBox="0 0 1320 656" role="img" aria-label="PII data flow: evidence text with identifiers stays in our server; every LLM call masks phones, emails, UPI IDs, accounts, cards and Aadhaar numbers before the cache and before OmniRoute; the mapping stays in memory; threat-intel APIs receive only the indicator being checked." xmlns="http://www.w3.org/2000/svg" font-family="Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif"><defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker><marker id="ha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mka"/></marker><marker id="hw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mkw"/></marker></defs><rect x="16" y="40" width="984" height="600" rx="14" class="z"/><text x="32" y="64" class="zt">OUR SERVER</text><text x="32" y="80" class="zs">raw evidence text stays here</text><rect x="1024" y="40" width="280" height="600" rx="14" class="z"/><text x="1040" y="64" class="zt">EXTERNAL SERVICES</text><text x="1040" y="80" class="zs">optional</text><line x1="1012" y1="56" x2="1012" y2="624" class="ew d"/><rect x="36" y="220" width="180" height="112" rx="8" class="b"/><text x="48" y="240" class="t">Evidence text</text><text x="48" y="257" class="s">pasted text · chat messages</text><text x="48" y="273" class="s">OCR text · PDF text</text><text x="48" y="289" class="s">raw, with identifiers</text><text x="48" y="305" class="s">SHA-256 at intake</text><text x="36" y="360" class="m">e.g. call karo</text><text x="36" y="376" class="m">+91 98765 43210, fee</text><text x="36" y="392" class="m">hr.technova@okaxis</text><text x="36" y="408" class="m">pe bhejo</text><polyline points="216,276 238,276" class="e"/><polyline points="238,120 238,560" class="e"/><polyline points="238,120 258,120" class="e" marker-end="url(#h)"/><polyline points="238,228 258,228" class="e" marker-end="url(#h)"/><polyline points="238,308 258,308" class="e" marker-end="url(#h)"/><polyline points="238,560 258,560" class="e" marker-end="url(#h)"/><rect x="260" y="84" width="210" height="72" rx="8" class="b"/><text x="272" y="104" class="t">Local analysis</text><text x="272" y="121" class="s">patterns · identifier extractor</text><text x="272" y="137" class="s">raw text, never sent out</text><rect x="260" y="196" width="210" height="64" rx="8" class="b"/><text x="272" y="216" class="t">Text agent LLM extraction</text><text x="272" y="233" class="s">keeps spans found in the text</text><rect x="260" y="276" width="210" height="64" rx="8" class="b"/><text x="272" y="296" class="t">Decision layer state</text><text x="272" y="313" class="s">mask(text) + entity types only</text><rect x="260" y="356" width="210" height="64" rx="8" class="b"/><text x="272" y="376" class="t">Report narrative</text><text x="272" y="393" class="s">input: report facts, no excerpts</text><rect x="260" y="528" width="210" height="64" rx="8" class="b"/><text x="272" y="548" class="t">URL agent</text><text x="272" y="565" class="s">canonical URL · domain · IP</text><text x="270" y="444" class="el">Decision state is masked even for the</text><text x="270" y="458" class="el">local rules and Laya backends; only the</text><text x="270" y="472" class="el">LLM backend continues into the client.</text><rect x="516" y="84" width="304" height="72" rx="8" class="b"/><text x="528" y="104" class="t12">SQLite: artifacts, kg_nodes, kg_edges</text><text x="528" y="121" class="s">real identifier values, scoped by workspace_id</text><text x="528" y="137" class="s">used for graph links, watchlist, report</text><polyline points="470,120 514,120" class="e" marker-end="url(#h)"/><rect x="500" y="188" width="336" height="252" rx="10" class="bc"/><text x="512" y="206" class="t12">LlmClient.structured</text><text x="824" y="206" class="m" text-anchor="end">infra/llm.py</text><polyline points="470,228 504,228 504,262 514,262" class="e" marker-end="url(#h)"/><polyline points="470,308 504,308 504,262" class="e" marker-end="url(#h)"/><polyline points="470,388 504,388 504,262" class="e" marker-end="url(#h)"/><text x="474" y="300" class="el">llm only</text><rect x="516" y="228" width="104" height="68" rx="8" class="bw"/><text x="528" y="248" class="t12">1 Mask PII</text><text x="528" y="265" class="m">pii_mask.mask</text><text x="528" y="281" class="s">6 identifier kinds</text><rect x="636" y="228" width="88" height="68" rx="8" class="b"/><text x="648" y="248" class="t12">2 Truncate</text><text x="648" y="265" class="s">6,000 chars</text><text x="648" y="281" class="s">head, tail,</text><text x="648" y="297" class="s">signal lines</text><rect x="740" y="228" width="84" height="68" rx="8" class="b"/><text x="752" y="248" class="t12">3 Cache</text><text x="752" y="265" class="s">key from</text><text x="752" y="281" class="s">masked text</text><polyline points="620,262 634,262" class="e ew" marker-end="url(#hw)"/><polyline points="724,262 738,262" class="e ew" marker-end="url(#hw)"/><rect x="516" y="312" width="104" height="40" rx="8" class="b"/><text x="528" y="332" class="t12">mapping</text><text x="528" y="349" class="s">memory only</text><line x1="568" y1="296" x2="568" y2="312" class="e d"/><line x1="568" y1="352" x2="568" y2="366" class="e d"/><text x="630" y="324" class="m">&lt;PHONE_1&gt; →</text><text x="630" y="338" class="m">+91 98765 43210</text><text x="630" y="354" class="el">never sent, never cached</text><rect x="516" y="366" width="104" height="60" rx="8" class="ba"/><text x="528" y="386" class="t12">6 Unmask</text><text x="528" y="403" class="m">unmask_json</text><text x="528" y="419" class="s">validate again</text><rect x="636" y="366" width="88" height="60" rx="8" class="b"/><text x="648" y="386" class="t12">5 Cache</text><text x="648" y="403" class="s">masked</text><text x="648" y="419" class="s">answer</text><rect x="740" y="366" width="84" height="60" rx="8" class="b"/><text x="752" y="386" class="t12">4 Validate</text><text x="752" y="403" class="s">Pydantic,</text><text x="752" y="419" class="s">1 retry</text><polyline points="740,396 726,396" class="e" marker-end="url(#h)"/><polyline points="636,396 622,396" class="e" marker-end="url(#h)"/><polyline points="516,418 472,418" class="e ea" marker-end="url(#ha)"/><text x="494" y="434" class="el ta" text-anchor="middle">to caller</text><rect x="636" y="460" width="188" height="44" rx="8" class="b"/><text x="648" y="480" class="t12">llm_cache (SQLite)</text><text x="648" y="497" class="s">masked prompts + answers only</text><line x1="680" y1="426" x2="680" y2="460" class="e d"/><line x1="782" y1="296" x2="782" y2="366" class="e d"/><text x="788" y="336" class="el">hit</text><rect x="860" y="220" width="128" height="96" rx="8" class="b"/><text x="872" y="240" class="t12">OmniRoute</text><text x="872" y="257" class="s">self-hosted</text><text x="872" y="273" class="m">localhost:20128</text><text x="872" y="289" class="s">vx-extract</text><text x="872" y="305" class="s">vx-narrate</text><polyline points="824,250 858,250" class="e ew" marker-end="url(#hw)"/><text x="841" y="244" class="el" text-anchor="middle">miss</text><polyline points="860,290 838,290 838,396 826,396" class="e d" marker-end="url(#h)"/><rect x="1040" y="220" width="248" height="84" rx="8" class="b"/><text x="1052" y="240" class="t">Cloud LLM providers</text><text x="1052" y="257" class="s">receive only masked text</text><text x="1052" y="273" class="s">never the mapping</text><polyline points="988,250 1038,250" class="e ew" marker-end="url(#hw)"/><text x="1040" y="330" class="m tw">Salary ke liye call karo</text><text x="1040" y="346" class="m tw">&lt;PHONE_1&gt;, fee &lt;UPI_1&gt; pe bhejo</text><text x="1040" y="364" class="el">what actually crosses the boundary</text><polyline points="1038,290 990,290" class="e d" marker-end="url(#h)"/><rect x="860" y="528" width="128" height="64" rx="8" class="b"/><text x="872" y="548" class="t12">Threat-intel</text><text x="872" y="565" class="s">cache · budgets</text><text x="872" y="581" class="s">keys in headers</text><polyline points="470,560 858,560" class="e" marker-end="url(#h)"/><text x="664" y="552" class="el" text-anchor="middle">indicator only, no evidence text</text><rect x="1040" y="528" width="248" height="64" rx="8" class="b"/><text x="1052" y="548" class="t">Threat-intel APIs</text><text x="1052" y="565" class="s">VirusTotal · Safe Browsing</text><text x="1052" y="581" class="s">URLhaus · IPQS · AbuseIPDB</text><polyline points="988,560 1038,560" class="e" marker-end="url(#h)"/><text x="1012" y="650" class="el tw" text-anchor="middle">trust boundary</text></svg></div><figcaption>Figure 3. The only route from evidence text to an LLM goes through step 1 of <code>LlmClient.structured</code>, so a new LLM caller cannot skip masking. The cache key and cached answer are built from masked text, which is why <code>llm_cache</code> is global and holds no identifiers. The placeholder mapping exists only for the duration of the call and restores identifiers in the answer. Threat-intel lookups are not masked by design: the indicator is the question, and it travels without the message around it.</figcaption></figure>
+<h2>Masking rules (<code>backend/app/tools/pii_mask.py</code>)</h2>
+<ul class="notes">
+<li>Detectors run in priority order on already-masked text: EMAIL, UPI, CARD (Luhn), grouped AADHAAR, PHONE (<code>phonenumbers</code>, default region IN, plus Indian mobiles glued to text), contiguous AADHAAR, ACCOUNT (9 or more digits).</li>
+<li>Recall first: masking a harmless number costs little, leaking an identifier to a provider does not. Placeholder-looking text already in the evidence is neutralised, because evidence is adversarial.</li>
+<li>The same value always gets the same placeholder, so <code>unmask(mask(t)) == t</code>. Works on English, Hinglish and Hindi text.</li>
+<li>Callers of the client: <code>agents/text_agent.py</code> (vx-extract), <code>decide/backends/llm_backend.py</code> and <code>report/narrative.py</code> (vx-narrate). The decision service also masks in <code>build_state</code> before any backend.</li>
+<li>Other leak paths closed: LLM call metadata is logged without text, SSE messages never carry identifiers, and offline mode stops every external call.</li>
+</ul>
+<footer>Drawn from the code in <code>backend/app</code>, <code>frontend/src</code> and <code>docs/ARCHITECTURE.md</code> on branch chore/demo-ready (October 2026). Synthetic identifiers only.</footer>
+</main>
+</body>
+</html>

@@ -121,6 +121,9 @@ def main() -> int:
     except ValidationFailed as exc:
         print(f"demo: {exc.detail}", file=sys.stderr)
         return 1
+    except PermissionError:
+        print("demo: the demo database is in use; stop the running demo first", file=sys.stderr)
+        return 1
     off = [s for s in seeded if s.run_status != "succeeded" or s.risk_level != s.spec.expected_risk]
     for case in off:
         print(

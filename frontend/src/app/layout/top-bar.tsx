@@ -82,7 +82,7 @@ export function TopBar() {
   }
 
   return (
-    <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b material-bar px-3">
+    <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b border-border material-bar px-3">
       <IconAction
         label="Toggle sidebar"
         hint={
@@ -128,7 +128,7 @@ export function TopBar() {
           type="button"
           onClick={openPalette}
           aria-label="Search cases and pages (Ctrl K)"
-          className="hidden h-8 w-80 items-center gap-2 rounded-lg border bg-surface-3 px-2.5 text-sm text-tertiary transition-colors duration-150 hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none md:flex"
+          className="hidden h-8 w-80 items-center gap-2 rounded-lg border border-border bg-surface-2 px-2.5 text-sm text-tertiary transition-colors duration-150 hover:border-border-strong hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none md:flex"
         >
           <Search className="size-4 shrink-0" aria-hidden />
           <span className="flex-1 truncate text-left">Search cases and pages</span>

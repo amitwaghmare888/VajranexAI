@@ -85,7 +85,7 @@ demo-check:
 
 # Record the backup demo videos into docs/demo/ (needs `just demo` running and ffmpeg on PATH)
 demo-video:
-    pnpm --dir frontend exec node scripts/demo-video.mjs
+    node frontend/scripts/demo-video.mjs
 
 # Download the UCI SMS Spam Collection for the evaluation (network, once; gitignored)
 eval-data:

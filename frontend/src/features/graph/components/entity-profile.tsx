@@ -87,16 +87,16 @@ export function EntityProfileView({ entityKey }: { entityKey: string }) {
         <StatCard label="Cases" value={data.cases.length} hint="Mention it in their evidence" />
         <StatCard
           label="First seen"
-          value={data.first_seen ? formatDate(data.first_seen) : '—'}
+          value={data.first_seen ? formatDate(data.first_seen) : 'Unknown'}
           hint="First evidence naming it"
         />
         <StatCard
           label="Last seen"
-          value={data.last_seen ? formatDate(data.last_seen) : '—'}
+          value={data.last_seen ? formatDate(data.last_seen) : 'Unknown'}
           hint="Latest evidence naming it"
         />
         <StatCard
-          label="Threat-intel verdicts"
+          label="Threat Intel Verdicts"
           value={data.verdicts.length}
           hint="Answers from intel sources"
         />

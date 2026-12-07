@@ -6,6 +6,8 @@ import { WatchlistButton } from '@/features/watchlist'
 
 import { toSeverity } from '@/shared/config/fraud'
 import { copyToClipboard } from '@/shared/lib/copy'
+import { entityPath } from '@/shared/lib/entity-path'
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { HighlightedExcerpt } from '@/shared/ui/highlighted-excerpt'
 import { MonoText } from '@/shared/ui/mono-text'
@@ -14,9 +16,8 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import { useEntityProfile } from '../api'
-import { entityPath } from '@/shared/lib/entity-path'
 import { endKey } from '../lib/graph-model'
-import { typeLabel, useGraphPalette } from '../lib/palette'
+import { typeLabel } from '../lib/palette'
 import type { Pins } from '../lib/use-pins'
 import type { Graph, GraphNode } from '../types'
 import { PinButton } from './pin-button'
@@ -33,16 +34,16 @@ interface InspectorProps {
 }
 
 /**
- * Inspector for the selected node (360 px, right of the canvas): type and risk, the full value
- * with copy, the cases it appears in, connected entities, supporting evidence excerpts with the
- * evidence SHA-256, and the actions Pin, Open entity profile and Add to watchlist.
+ * Obsidian threat-intel inspector for the selected node (380 px, right of the canvas):
+ * monochrome entity pill, risk severity signal, tabular-nums telemetry strip, cases,
+ * connected indicators, supporting evidence excerpts with SHA-256, and actions.
  */
 export function GraphInspector({ graph, selected, onSelect, pins }: InspectorProps) {
   const node = graph?.nodes.find((n) => n.key === selected)
   if (!graph || !node) {
     return (
-      <aside className="flex h-full flex-col items-center justify-center gap-3 rounded-xl border bg-card p-6 text-center">
-        <div className="flex size-9 items-center justify-center rounded-lg border bg-surface-2 text-muted-foreground">
+      <aside className="void-card-elevated flex h-full flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card p-6 text-center">
+        <div className="flex size-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground">
           <MousePointerClick className="size-4" aria-hidden />
         </div>
         <p className="max-w-60 text-[13px] text-muted-foreground">
@@ -55,9 +56,10 @@ export function GraphInspector({ graph, selected, onSelect, pins }: InspectorPro
     <aside
       aria-label="Node details"
       data-node-key={node.key}
-      className="flex h-full flex-col gap-5 overflow-y-auto rounded-xl border bg-card p-5"
+      className="void-card-elevated flex h-full flex-col gap-5 overflow-y-auto rounded-xl border border-border bg-card p-5"
     >
       <NodeHeader node={node} pins={pins} />
+      <NodeTelemetry node={node} />
       {STRUCTURAL.has(node.type) ? (
         <CaseLink node={node} graph={graph} />
       ) : (
@@ -65,7 +67,7 @@ export function GraphInspector({ graph, selected, onSelect, pins }: InspectorPro
       )}
       <Connected graph={graph} node={node} onSelect={onSelect} />
       {!STRUCTURAL.has(node.type) && (
-        <div className="mt-auto grid gap-2 border-t pt-4">
+        <div className="mt-auto grid gap-2 border-t border-border pt-4">
           <Button asChild>
             <Link to={entityPath(node.key)}>
               <ExternalLink aria-hidden />
@@ -80,23 +82,24 @@ export function GraphInspector({ graph, selected, onSelect, pins }: InspectorPro
 }
 
 function NodeHeader({ node, pins }: { node: GraphNode; pins?: Pins }) {
-  const palette = useGraphPalette()
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex h-[22px] items-center gap-1.5 rounded-md border px-2 text-xs">
-          <span
-            aria-hidden
-            className="size-1.5 rounded-full"
-            style={{ background: palette.entity[node.type] ?? palette.muted }}
-          />
+        <span className="inline-flex h-6 items-center gap-1.5 rounded-md border border-border bg-background px-2 font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase tabular-nums">
           {typeLabel(node.type)}
         </span>
         {node.risk && <SeverityDot severity={toSeverity(node.risk)} />}
         {node.threat_intel.map((v) => (
           <span
             key={v.source}
-            className="rounded px-1.5 text-[11px] font-medium text-severity-critical ring-1 ring-severity-critical/40 data-[verdict=clean]:text-muted-foreground data-[verdict=clean]:ring-border"
+            className={cn(
+              'rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tabular-nums',
+              v.verdict === 'malicious'
+                ? 'border-severity-critical/50 bg-severity-critical/10 text-severity-critical'
+                : v.verdict === 'suspicious'
+                  ? 'border-severity-medium/50 bg-severity-medium/10 text-severity-medium'
+                  : 'border-border bg-background text-muted-foreground',
+            )}
             data-verdict={v.verdict}
           >
             {v.source} · {v.verdict}
@@ -105,7 +108,7 @@ function NodeHeader({ node, pins }: { node: GraphNode; pins?: Pins }) {
         {pins && <PinButton nodeKey={node.key} pins={pins} />}
       </div>
       <div className="flex items-start gap-2">
-        <MonoText className="min-w-0 text-lg leading-snug break-all text-foreground">
+        <MonoText className="min-w-0 text-base leading-snug break-all text-foreground">
           {node.label}
         </MonoText>
         {!STRUCTURAL.has(node.type) && (
@@ -133,6 +136,28 @@ function NodeHeader({ node, pins }: { node: GraphNode; pins?: Pins }) {
   )
 }
 
+function NodeTelemetry({ node }: { node: GraphNode }) {
+  const cells = [
+    { label: 'Links', value: node.degree },
+    { label: 'Cases', value: node.case_count },
+    { label: 'Intel', value: node.threat_intel.length },
+  ]
+  return (
+    <div className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border bg-border">
+      {cells.map((cell) => (
+        <div key={cell.label} className="bg-background px-2.5 py-2">
+          <p className="font-mono text-[10px] tracking-wider text-tertiary uppercase">
+            {cell.label}
+          </p>
+          <p className="mt-0.5 font-mono text-sm font-medium text-foreground tabular-nums">
+            {cell.value}
+          </p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function EntityDetails({ node }: { node: GraphNode }) {
   const profile = useEntityProfile(node.key)
   if (profile.isPending) {
@@ -149,7 +174,7 @@ function EntityDetails({ node }: { node: GraphNode }) {
         Details could not be loaded.{' '}
         <button
           type="button"
-          className="text-primary hover:underline"
+          className="text-foreground underline-offset-4 hover:underline"
           onClick={() => void profile.refetch()}
         >
           Retry
@@ -166,7 +191,7 @@ function EntityDetails({ node }: { node: GraphNode }) {
             <li key={item.id} className="flex items-baseline justify-between gap-3 text-sm">
               <Link
                 to={`/cases/${item.id}`}
-                className="min-w-0 truncate hover:text-primary hover:underline"
+                className="min-w-0 truncate text-foreground underline-offset-4 hover:underline"
               >
                 {item.title}
               </Link>
@@ -179,7 +204,7 @@ function EntityDetails({ node }: { node: GraphNode }) {
         {cases.length > MAX_CASES && (
           <Link
             to={entityPath(node.key)}
-            className="mt-2 inline-block text-xs text-primary hover:underline"
+            className="mt-2 inline-block font-mono text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             View all {cases.length} cases
           </Link>
@@ -192,7 +217,7 @@ function EntityDetails({ node }: { node: GraphNode }) {
           <ul className="space-y-3">
             {evidence.slice(0, 2).map((item) => (
               <li key={item.artifact_id} className="space-y-1.5">
-                <div className="rounded-lg border bg-surface-2 px-3 py-2">
+                <div className="rounded-lg border border-border bg-background px-3 py-2 dark:border-zinc-800/80">
                   {item.excerpt ? (
                     <HighlightedExcerpt excerpt={item.excerpt} />
                   ) : (
@@ -220,7 +245,7 @@ function CaseLink({ node, graph }: { node: GraphNode; graph: Graph }) {
     graph.edges.find((e) => e.source === node.key || e.target === node.key)?.case_ids[0]
   if (!caseId) return null
   return (
-    <Button asChild variant="outline" className="self-start">
+    <Button asChild variant="outline" className="self-start border-border dark:border-zinc-800/80">
       <Link to={`/cases/${caseId}`}>
         <FolderOpen aria-hidden />
         Open case
@@ -254,13 +279,15 @@ function Connected({
               onClick={() => {
                 onSelect(n.key)
               }}
-              className="flex w-full items-baseline gap-2 rounded px-1 py-0.5 text-left text-sm hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="flex w-full items-center gap-2 rounded-md border border-transparent px-1.5 py-1 text-left text-sm transition-colors hover:border-border-strong hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              <span className="shrink-0 text-xs text-muted-foreground">{typeLabel(n.type)}</span>
-              <MonoText truncate className="min-w-0">
+              <span className="shrink-0 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+                {typeLabel(n.type)}
+              </span>
+              <MonoText truncate className="min-w-0 text-xs text-foreground">
                 {n.label}
               </MonoText>
-              <span className="ml-auto shrink-0 font-mono text-[10px] text-muted-foreground">
+              <span className="ml-auto shrink-0 font-mono text-[10px] text-tertiary tabular-nums">
                 {neighbours.get(n.key)}
               </span>
             </button>
@@ -274,7 +301,7 @@ function Connected({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className="text-[11px] font-medium tracking-[0.04em] text-muted-foreground uppercase">
+      <h3 className="font-mono text-[10px] font-medium tracking-[0.08em] text-tertiary uppercase">
         {title}
       </h3>
       {children}

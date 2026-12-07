@@ -10,16 +10,17 @@ export function SignUpPage() {
   return (
     <RedirectIfAuthenticated>
       <AuthLayout
-        title="Create your workspace"
-        description="Set up an investigation workspace for your team."
+        title="Sign up"
+        description="Create your investigator account"
+        routeLabel="WORKSPACE SETUP"
         footer={
           <>
             Already have an account?{' '}
             <Link
               to={signInPath}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-white underline-offset-4 transition hover:text-emerald-300 hover:underline"
             >
-              Sign in
+              Login
             </Link>
           </>
         }

@@ -62,13 +62,13 @@ export function CasesTable({ cases }: { cases: Cases }) {
               </MonoText>
             </td>
             <td>
-              {item.risk_level ? <SeverityDot severity={toSeverity(item.risk_level)} /> : '—'}
+              {item.risk_level ? <SeverityDot severity={toSeverity(item.risk_level)} /> : 'Unrated'}
             </td>
             <td>
               {item.current_stage && stageInfo(item.current_stage) ? (
                 <StagePill stage={item.current_stage} variant="short" />
               ) : (
-                '—'
+                'Not staged'
               )}
             </td>
             <td className="text-right font-mono text-xs text-muted-foreground tabular-nums">

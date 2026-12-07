@@ -43,7 +43,7 @@ describe('auth routes', () => {
     const router = renderAt('/watchlist?filter=upi')
     const user = userEvent.setup()
 
-    await screen.findByRole('heading', { name: 'Sign in' })
+    await screen.findByRole('heading', { name: 'Login' })
     // Signed out: no refresh attempt and no failing request (clean console).
     expect(requests.some((r) => r.url.endsWith('/auth/refresh'))).toBe(false)
     expect(router.state.location.pathname).toBe('/sign-in')
@@ -51,28 +51,21 @@ describe('auth routes', () => {
 
     await user.type(screen.getByLabelText('Email'), 'asha@example.com')
     await user.type(screen.getByLabelText('Password'), 'correct horse battery')
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await user.click(screen.getByRole('button', { name: 'Login' }))
 
     await screen.findByRole('button', { name: 'Account menu for Asha Rao' })
     expect(router.state.location.pathname).toBe('/watchlist')
     expect(router.state.location.search).toBe('?filter=upi')
   })
 
-  it('tells the story without a bullet list and reaches the form first by keyboard', async () => {
+  it('renders the prism glass login card with back-to-landing link, demo fill, and clean keyboard focus', async () => {
     stubApi({ 'GET /api/v1/auth/session': signedOut })
     renderAt('/sign-in')
     const user = userEvent.setup()
 
-    expect(
-      await screen.findByRole('heading', { name: 'Every scam leaves a trail.' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'Follow it across chats, numbers and links, and see the next move before it lands.',
-      ),
-    ).toBeInTheDocument()
-    // The Evidence Trace is decorative (aria-hidden), so no list is exposed to assistive tech.
-    expect(screen.queryAllByRole('list')).toHaveLength(0)
+    expect(await screen.findByRole('heading', { name: 'Login' })).toBeInTheDocument()
+    expect(screen.getByText('Welcome back to VajraNex')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to VajraNex' })).toHaveAttribute('href', '/')
 
     const email = screen.getByLabelText('Email')
     await waitFor(() => {
@@ -81,14 +74,18 @@ describe('auth routes', () => {
     const order = [
       screen.getByLabelText('Password'),
       screen.getByRole('button', { name: 'Show password' }),
-      screen.getByRole('button', { name: 'Sign in' }),
-      screen.getByRole('link', { name: 'Create an account' }),
-      screen.getByRole('button', { name: /Switch to (light|dark) theme/ }),
+      screen.getByRole('checkbox', { name: 'Remember me' }),
+      screen.getByRole('button', { name: 'Demo credentials' }),
+      screen.getByRole('button', { name: 'Login' }),
+      screen.getByRole('link', { name: 'Sign up' }),
     ]
     for (const element of order) {
       await user.tab()
       expect(element).toHaveFocus()
     }
+
+    await user.click(screen.getByRole('button', { name: 'Demo credentials' }))
+    expect(email).toHaveValue('admin@vajranex.example')
   })
 
   it('validates inline before calling the API', async () => {
@@ -96,7 +93,7 @@ describe('auth routes', () => {
     renderAt('/sign-in')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Sign in' }))
+    await user.click(await screen.findByRole('button', { name: 'Login' }))
 
     expect(await screen.findByText('Enter your email address.')).toBeInTheDocument()
     expect(screen.getByText('Enter your password.')).toBeInTheDocument()
@@ -129,7 +126,7 @@ describe('auth routes', () => {
 
     await user.type(await screen.findByLabelText('Email'), 'asha@example.com')
     await user.type(screen.getByLabelText('Password'), 'wrong password')
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await user.click(screen.getByRole('button', { name: 'Login' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.')
   })
@@ -179,7 +176,7 @@ describe('auth routes', () => {
     expired = true
     await user.click(screen.getByRole('link', { name: 'Watchlist' }))
 
-    await screen.findByRole('heading', { name: 'Sign in' })
+    await screen.findByRole('heading', { name: 'Login' })
     expect(router.state.location.search).toBe('?next=%2Fwatchlist')
     // A 401 is not retried: one watchlist request, one refresh attempt.
     expect(requests.filter((r) => r.url.endsWith('/api/v1/watchlist'))).toHaveLength(1)

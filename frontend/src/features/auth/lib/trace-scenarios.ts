@@ -3,7 +3,7 @@
  * here is synthetic (no real case data); identifiers are masked or defanged exactly as the app
  * shows them.
  */
-import type { ClaimStatus, EntityKind, StageNumber } from '@/shared/config/fraud'
+import type { ClaimStatus, EntityKind, Severity, StageNumber } from '@/shared/config/fraud'
 import { defang } from '@/shared/lib/defang'
 import type { Excerpt } from '@/shared/ui/highlighted-excerpt'
 
@@ -19,8 +19,9 @@ export const TRACE_START_DELAY_MS = 600
 export interface TraceScenario {
   title: string
   channel: string
+  severity: Severity
   excerpt: Excerpt
-  entities: { type: EntityKind; value: string }[]
+  entities: { type: EntityKind; value: string; severity?: Severity }[]
   campaign: { name: string; otherCases: number }
   claim: { status: ClaimStatus; statement: string; confidence: number; sources: number }
   stage: StageNumber
@@ -36,12 +37,13 @@ export const TRACE_SCENARIOS: readonly TraceScenario[] = [
   {
     title: 'Fake job offer',
     channel: 'WhatsApp',
+    severity: 'critical',
     excerpt: excerpt(
       'You are shortlisted for a work from home role. Pay ₹2,499 registration fee to confirm your joining today.',
       'Pay ₹2,499 registration fee',
     ),
     entities: [
-      { type: 'upi', value: 'hr.technova@okaxis' },
+      { type: 'upi', value: 'hr.technova@okaxis', severity: 'critical' },
       { type: 'phone', value: '+91 98••• ••210' },
     ],
     campaign: { name: 'TechNova job offer', otherCases: 6 },
@@ -57,12 +59,13 @@ export const TRACE_SCENARIOS: readonly TraceScenario[] = [
   {
     title: 'SBI KYC phishing',
     channel: 'SMS',
+    severity: 'critical',
     excerpt: excerpt(
       'Dear customer, your YONO account will be blocked today. Update KYC now at the link below.',
       'account will be blocked today',
     ),
     entities: [
-      { type: 'url', value: defang('https://sbi-kyc-update.in/verify') },
+      { type: 'domain', value: defang('sbi-kyc-update.in'), severity: 'critical' },
       { type: 'phone', value: '+91 70••• ••118' },
     ],
     campaign: { name: 'SBI KYC update', otherCases: 11 },
@@ -78,12 +81,13 @@ export const TRACE_SCENARIOS: readonly TraceScenario[] = [
   {
     title: 'Crypto investment',
     channel: 'Telegram',
+    severity: 'high',
     excerpt: excerpt(
       'Join our VIP signal group. Guaranteed 3x returns in 30 days, start with ₹10,000 on our exchange.',
       'Guaranteed 3x returns in 30 days',
     ),
     entities: [
-      { type: 'domain', value: defang('bitvault-pro.com') },
+      { type: 'domain', value: defang('bitvault-pro.com'), severity: 'high' },
       { type: 'upi', value: 'vip.returns@ybl' },
     ],
     campaign: { name: 'BitVault VIP signals', otherCases: 4 },

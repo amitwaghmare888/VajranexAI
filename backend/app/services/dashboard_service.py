@@ -17,6 +17,7 @@ from sqlmodel import Session, col, func, select
 
 from app.core.clock import Clock, as_utc
 from app.core.normalize import safe_label
+from app.core.schemas import StageId
 from app.kg.store import CROSS_CASE_TYPES
 from app.repositories.cases import CaseRepository
 from app.repositories.models import Case, Claim, InvestigationRun, KgEdge, KgNode
@@ -29,10 +30,35 @@ from app.services.dashboard_kpis import (
     latest_sum,
     link_times,
 )
+from app.stages.taxonomy import STAGES
 
 TOP_IDENTIFIERS = 4
-RECENT_CASES = 5
+RECENT_CASES = 8
 HIGH_RISK = frozenset({"HIGH", "CRITICAL"})
+
+_STAGE_ALIASES: dict[str, StageId] = {}
+for _stage in STAGES:
+    _STAGE_ALIASES[_stage.id.upper()] = _stage.id
+    _STAGE_ALIASES[_stage.code.upper()] = _stage.id
+    _STAGE_ALIASES[_stage.name.upper()] = _stage.id
+    _STAGE_ALIASES[_stage.name.upper().replace(" ", "_")] = _stage.id
+    _STAGE_ALIASES[_stage.id.split("_", 1)[1].upper()] = _stage.id
+
+
+def normalize_stage(raw: str | None) -> StageId | None:
+    """Normalize stored stage codes/labels/variants into a canonical S1..S8 StageId."""
+    if not raw:
+        return None
+    cleaned = raw.strip().upper().replace("-", "_").replace(" ", "_")
+    if cleaned in _STAGE_ALIASES:
+        return _STAGE_ALIASES[cleaned]
+    prefix = cleaned.split("_", 1)[0]
+    if prefix in _STAGE_ALIASES:
+        return _STAGE_ALIASES[prefix]
+    for stage in STAGES:
+        if cleaned == stage.name.upper().replace(" ", "_"):
+            return stage.id
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,7 +132,7 @@ class DashboardService:
         self._clock = clock
         self._cache = cache
 
-    def summary(self, workspace_id: str, period: str = "30d") -> DashboardSummary:
+    def summary(self, workspace_id: str, period: str = "all") -> DashboardSummary:
         """The workspace summary over `period` (a `RANGES` key), from the short-lived cache
         when fresh. Raises `KeyError` for an unknown period (the router validates it)."""
         cached = self._cache.get(workspace_id, period)
@@ -117,38 +143,62 @@ class DashboardService:
         return summary
 
     def _build(self, workspace_id: str, period: str) -> DashboardSummary:
-        days, step = RANGES[period]
+        base_days, step = RANGES[period]
         now = self._clock()
-        start = now - timedelta(days=days)
         cases = list(self._session.exec(select(Case).where(Case.workspace_id == workspace_id)))
         created = {c.id: as_utc(c.created_at) for c in cases}
-        active = [c for c in cases if as_utc(c.updated_at) >= start]
+
+        if period == "all":
+            scoped_cases = cases
+            if created:
+                earliest = min(created.values())
+                days = max(30, min(365, (now - earliest).days + 1))
+            else:
+                days = 30
+            step = max(1, days // 30)
+        else:
+            days = base_days
+            start = now - timedelta(days=days)
+            scoped_cases = [c for c in cases if as_utc(c.updated_at) >= start]
+
+        scoped_ids = {c.id for c in scoped_cases}
+        scoped_created = {cid: ts for cid, ts in created.items() if cid in scoped_ids}
         runs = list(
             self._session.exec(
                 select(InvestigationRun).where(InvestigationRun.workspace_id == workspace_id)
             )
         )
-        outcomes = self._outcomes(workspace_id, runs)
+        outcomes = [o for o in self._outcomes(workspace_id, runs) if o.case_id in scoped_ids]
         mentions = self._mentions(workspace_id)
-        active_ids = {c.id for c in active}
+        scoped_mentions = {k: v & scoped_ids for k, v in mentions.items()}
+
+        stage_counts: Counter[StageId] = Counter()
+        for case in scoped_cases:
+            stage = normalize_stage(case.current_stage)
+            if stage is not None:
+                stage_counts[stage] += 1
+
         return DashboardSummary(
             period=period,
             period_days=days,
             generated_at=now,
             open_cases=kpi(
-                counter(created[c.id] for c in cases if c.status != "closed"), now, days, step
+                counter(scoped_created[c.id] for c in scoped_cases if c.status != "closed"),
+                now,
+                days,
+                step,
             ),
             high_risk_cases=kpi(latest_sum(outcomes, lambda r: r.high_risk), now, days, step),
             confirmed_claims=kpi(
                 latest_sum(outcomes, lambda r: r.confirmed_claims), now, days, step
             ),
-            cross_case_links=kpi(counter(link_times(mentions.values(), created)), now, days, step),
-            total_cases=len(cases),
-            cases_per_stage=dict(Counter(c.current_stage for c in active if c.current_stage)),
-            reused_identifiers=self._reused(
-                workspace_id, {k: v & active_ids for k, v in mentions.items()}
+            cross_case_links=kpi(
+                counter(link_times(scoped_mentions.values(), scoped_created)), now, days, step
             ),
-            recent_cases=self._recent(workspace_id, cases),
+            total_cases=len(scoped_cases),
+            cases_per_stage=dict(stage_counts),
+            reused_identifiers=self._reused(workspace_id, scoped_mentions),
+            recent_cases=self._recent(workspace_id, scoped_cases),
             running=_running(runs, {c.id: c for c in cases}),
         )
 
@@ -217,7 +267,7 @@ class DashboardService:
                 reference=c.reference,
                 title=c.title,
                 risk_level=c.risk_level,
-                current_stage=c.current_stage,
+                current_stage=normalize_stage(c.current_stage),
                 evidence_count=counts.get(c.id, 0),
                 last_activity=c.updated_at,
             )

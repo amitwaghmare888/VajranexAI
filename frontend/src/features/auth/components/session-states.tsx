@@ -14,7 +14,9 @@ export function SessionSkeleton() {
     >
       <div className="hidden w-60 shrink-0 flex-col gap-3 border-r bg-sidebar p-2 md:flex">
         <div className="flex h-8 items-center gap-2.5 px-2">
-          <LogoMark size={28} decorative />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-400/25 bg-emerald-500/12">
+            <LogoMark size={16} decorative />
+          </div>
           <Skeleton className="h-4 flex-1" />
         </div>
         <div className="mt-4 space-y-1.5">

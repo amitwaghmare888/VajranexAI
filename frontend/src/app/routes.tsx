@@ -1,11 +1,11 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
-import { Navigate, type RouteObject } from 'react-router'
+import { type RouteObject } from 'react-router'
 
 import { RequireAuth, SessionSkeleton } from '@/features/auth'
 
 import type { RouteHandle } from './route-handle'
 import { RouteErrorBoundary } from './route-error-boundary'
-import { AuthSkeleton, PageSkeleton } from './route-skeletons'
+import { AuthSkeleton, LandingSkeleton, PageSkeleton } from './route-skeletons'
 
 /** Lazy-load a named export so every page ships in its own chunk. */
 function lazyNamed<M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) {
@@ -13,6 +13,7 @@ function lazyNamed<M extends Record<string, unknown>>(load: () => Promise<M>, na
 }
 
 const AppShell = lazyNamed(() => import('./layout/app-shell'), 'AppShell')
+const LandingPage = lazyNamed(() => import('@/pages/landing-page'), 'LandingPage')
 const DashboardPage = lazyNamed(() => import('@/pages/dashboard-page'), 'DashboardPage')
 const CasesPage = lazyNamed(() => import('@/pages/cases-page'), 'CasesPage')
 const NewCasePage = lazyNamed(() => import('@/pages/new-case-page'), 'NewCasePage')
@@ -51,13 +52,13 @@ const page = (path: string, title: string, element: ReactNode, parent?: RouteHan
 const CASES = { title: 'Cases', to: '/cases' }
 
 /**
- * Route table (React Router library mode). Every page, the app shell and the auth pages are
- * lazy chunks with skeleton fallbacks. `/sign-in` and `/sign-up` are public; everything else
- * requires a session (`RequireAuth` redirects to `/sign-in?next=...`). `/` is reserved for the
- * public landing page (Sprint 4); until then it redirects to the dashboard.
+ * Route table (React Router library mode). `/` is the public Void-Emerald Landing showcase;
+ * `/sign-in` and `/sign-up` are public Auth routes; everything else requires a session
+ * (`RequireAuth` redirects to `/sign-in?next=...`).
  */
 export const routes: RouteObject[] = [
-  route('sign-in', 'Sign in', <SignInPage />, <AuthSkeleton />),
+  route('/', 'VajraNex AI', <LandingPage />, <LandingSkeleton />),
+  route('sign-in', 'Login', <SignInPage />, <AuthSkeleton />),
   route('sign-up', 'Sign up', <SignUpPage />, <AuthSkeleton />),
   {
     element: <RequireAuth />,
@@ -73,7 +74,6 @@ export const routes: RouteObject[] = [
         ),
         errorElement: <RouteErrorBoundary />,
         children: [
-          { index: true, element: <Navigate to="/dashboard" replace /> },
           page('dashboard', 'Dashboard', <DashboardPage />),
           page('cases', 'Cases', <CasesPage />),
           page('cases/new', 'New case', <NewCasePage />, CASES),

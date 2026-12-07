@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
 import type { ForceNode } from '../lib/graph-model'
 import { fitView } from '../lib/layout'
-import { type GraphPalette, typeLabel } from '../lib/palette'
+import { type GraphPalette, nodeSeverityColor } from '../lib/palette'
 import type { GraphHandle } from './force-graph-view'
 
 const MAP_WIDTH = 160
@@ -43,7 +43,7 @@ export function GraphControls({
   }
   return (
     <div className="flex items-end gap-2">
-      <div className="pointer-events-auto flex flex-col overflow-hidden rounded-lg border material-popover">
+      <div className="pointer-events-auto flex flex-col overflow-hidden rounded-lg border border-border material-popover">
         <IconButton
           label="Zoom in"
           onClick={() => {
@@ -144,7 +144,7 @@ function MiniMap({
     ctx.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT)
     for (const node of nodes) {
       const [x = 0, y = 0] = toMap(node.x ?? 0, node.y ?? 0)
-      ctx.fillStyle = palette.entity[node.type] ?? palette.muted
+      ctx.fillStyle = nodeSeverityColor(node, palette) ?? palette.entity[node.type] ?? palette.muted
       ctx.fillRect(x - 1, y - 1, 2, 2)
     }
     const graph = graphRef.current
@@ -166,7 +166,7 @@ function MiniMap({
       height={MAP_HEIGHT}
       role="img"
       aria-label="Mini-map: click to move the view there"
-      className="pointer-events-auto cursor-pointer rounded-lg border material-popover"
+      className="pointer-events-auto cursor-pointer rounded-lg border border-border material-popover"
       onClick={(event) => {
         const box = event.currentTarget.getBoundingClientRect()
         const { minX, minY, scale } = frame.current
@@ -178,42 +178,46 @@ function MiniMap({
   )
 }
 
-/** Entity colours, ring meanings and, once a node is pinned, the pin (bottom left). */
+/** Void-Emerald signal and severity legend (bottom left). */
 export function GraphLegend({
-  types,
+  types = [],
   palette,
   pinned = false,
 }: {
-  types: readonly string[]
+  types?: readonly string[]
   palette: GraphPalette
   pinned?: boolean
 }) {
   return (
-    <div className="flex max-w-md flex-wrap gap-x-3 gap-y-1 rounded-lg border material-popover px-3 py-2 text-xs text-muted-foreground">
-      {types.map((type) => (
+    <div className="flex max-w-xl flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border material-popover px-3 py-2 font-mono text-[11px] text-muted-foreground">
+      {types.slice(0, 5).map((type) => (
         <span key={type} className="flex items-center gap-1.5">
           <span
             aria-hidden
             className="size-2 rounded-full"
             style={{ background: palette.entity[type] ?? palette.muted }}
           />
-          {typeLabel(type)}
+          {type === 'Account' ? 'UPI' : type}
         </span>
       ))}
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden className="size-2 rounded-full bg-severity-critical" />
+        Critical
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden className="size-2 rounded-full bg-severity-medium" />
+        Suspicious
+      </span>
       <span className="flex items-center gap-1.5">
         <span
           aria-hidden
           className="size-2.5 rounded-full border border-dashed border-muted-foreground"
         />
-        In several cases
+        Linked Cases
       </span>
       <span className="flex items-center gap-1.5">
-        <span aria-hidden className="size-2.5 rounded-full border-2 border-severity-critical" />
-        Malicious verdict
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span aria-hidden className="size-2.5 rounded-full border-2 border-primary" />
-        On watchlist
+        <span aria-hidden className="size-2.5 rounded-full border border-primary" />
+        Watchlist
       </span>
       {pinned && (
         <span className="flex items-center gap-1.5">

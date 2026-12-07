@@ -28,6 +28,8 @@ export interface ToolbarState {
 
 export interface GraphToolbarProps {
   nodes: readonly GraphNode[]
+  shownCount?: number
+  linkCount?: number
   types: readonly string[]
   state: ToolbarState
   onChange: (next: Partial<ToolbarState>) => void
@@ -38,9 +40,11 @@ export interface GraphToolbarProps {
   depth?: { value: number; max: number; onChange: (depth: number) => void; hint: string }
 }
 
-/** Floating toolbar over the graph: search, type filter, depth, scope, toggles and view. */
+/** Floating obsidian toolbar over the graph: search, type filter, depth, scope, toggles, telemetry. */
 export function GraphToolbar({
   nodes,
+  shownCount,
+  linkCount,
   types,
   state,
   onChange,
@@ -53,13 +57,20 @@ export function GraphToolbar({
     <div
       role="toolbar"
       aria-label="Graph tools"
-      className="pointer-events-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border material-popover p-2 shadow-lg shadow-black/10"
+      className="pointer-events-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border border-border material-popover p-2 shadow-lg shadow-black/25"
     >
       <GraphSearch nodes={nodes} onJump={onJump} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm">
-            Types {shownTypes < types.length ? `${String(shownTypes)}/${String(types.length)}` : ''}
+          <Button variant="outline" size="sm" className="border-border">
+            Types{' '}
+            {shownTypes < types.length ? (
+              <span className="font-mono text-[11px] tabular-nums">
+                {String(shownTypes)}/{String(types.length)}
+              </span>
+            ) : (
+              ''
+            )}
             <ChevronDown aria-hidden />
           </Button>
         </DropdownMenuTrigger>
@@ -95,7 +106,7 @@ export function GraphToolbar({
         />
       )}
       {depth && (
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <label className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
           Depth
           <input
             type="range"
@@ -107,14 +118,14 @@ export function GraphToolbar({
               depth.onChange(Number(event.target.value))
             }}
             aria-valuetext={`${String(depth.value)} (${depth.hint})`}
-            className="w-16 accent-primary"
+            className="w-16 accent-foreground"
           />
           <span className="w-2 font-mono text-foreground tabular-nums">{depth.value}</span>
         </label>
       )}
       {scope?.value === 'local' && (
         <Toggle
-          label="Cross-case links"
+          label="Linked Cases"
           checked={state.crossCase}
           onChange={(crossCase) => {
             onChange({ crossCase })
@@ -146,6 +157,15 @@ export function GraphToolbar({
           onChange({ mode })
         }}
       />
+      {shownCount !== undefined && linkCount !== undefined && (
+        <span className="hidden items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 font-mono text-[11px] text-muted-foreground tabular-nums xl:inline-flex">
+          <span className="text-primary">{shownCount}</span>N
+          <span aria-hidden className="text-tertiary">
+            ·
+          </span>
+          <span className="text-foreground">{linkCount}</span>E
+        </span>
+      )}
     </div>
   )
 }

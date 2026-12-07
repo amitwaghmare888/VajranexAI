@@ -7,18 +7,26 @@ import { PageHeader } from '@/shared/ui/page-header'
 
 export function DashboardPage() {
   const [range] = useDashboardRange()
+  const description =
+    range === 'all'
+      ? 'Fraud activity across your workspace for all time.'
+      : `Fraud activity across your workspace for the last ${String(rangeDays(range))} days.`
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
-        description={`Fraud activity across your workspace, last ${String(rangeDays(range))} days.`}
+        description={description}
         actions={
           <>
             <RangePicker />
-            <Button asChild>
+            <Button
+              asChild
+              className="h-9 rounded-lg border-0 bg-zinc-100 px-3.5 text-xs font-semibold text-zinc-950 hover:bg-white"
+            >
               <Link to="/cases/new">
                 <Plus aria-hidden />
-                New case
+                New Case
               </Link>
             </Button>
           </>

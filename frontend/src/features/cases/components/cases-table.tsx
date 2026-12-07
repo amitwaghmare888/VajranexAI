@@ -72,7 +72,7 @@ function CaseRow({ item }: { item: CaseSummary }) {
         {next ? (
           <StagePill stage={next.stage} variant="short" probability={next.probability} />
         ) : (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-muted-foreground">Pending</span>
         )}
       </td>
       <td className="px-3 text-right font-mono tabular-nums">{item.evidence_count}</td>

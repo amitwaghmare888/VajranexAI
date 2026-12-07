@@ -1,66 +1,64 @@
-import { Moon, Sun } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 
-import { useTheme } from '@/shared/lib/theme'
-import { Button } from '@/shared/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
-
-import { BrandMark } from './brand-mark'
-import { StoryPanel } from './story-panel'
+import { EmeraldRibbonShader } from '@/components/visuals/EmeraldRibbonShader'
 
 interface AuthLayoutProps {
   title: string
   description: string
+  routeLabel?: string
   children: ReactNode
-  /** Link row under the form, e.g. "New to VAJRANEX? Create an account". */
+  /** Link row under the form, e.g. "Don't have an account? Signup". */
   footer: ReactNode
 }
 
 /**
- * Sign in and Sign up: the story panel (headline, Evidence Trace, interactive globe) on the
- * left from lg up, the form on the right. Both halves follow the theme. The theme toggle comes
- * last in the DOM so the keyboard reaches the form first; it is placed top right visually.
+ * Dedicated Neon-Emerald Optical Ribbon Auth layout (`/sign-in` and `/sign-up`):
+ * full-viewport WebGL EmeraldRibbonShader, top-left return pill to `/`, and centered
+ * translucent `.prism-glass-card`.
  */
-export function AuthLayout({ title, description, children, footer }: AuthLayoutProps) {
-  const { theme, toggleTheme } = useTheme()
-  const nextTheme = theme === 'dark' ? 'light' : 'dark'
-
+export function AuthLayout({
+  title,
+  description,
+  routeLabel = 'ENCRYPTED SESSION',
+  children,
+  footer,
+}: AuthLayoutProps) {
   return (
-    <div className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]">
-      <StoryPanel />
+    <div className="relative min-h-svh overflow-y-auto bg-[#020503] text-white">
+      <EmeraldRibbonShader />
 
-      <main id="main" className="relative flex flex-col bg-card px-6 py-6 sm:px-10">
-        <div className="flex h-8 items-center">
-          <BrandMark className="lg:hidden" />
-        </div>
-        <div className="flex flex-1 items-center justify-center py-10">
-          <div className="w-full max-w-[400px]">
-            <div className="space-y-2">
-              <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.02em]">
-                {title}
-              </h1>
-              <p className="text-sm text-muted-foreground">{description}</p>
-            </div>
-            <div className="mt-8">{children}</div>
-            <div className="mt-8 border-t pt-6 text-center text-sm text-muted-foreground">
-              {footer}
-            </div>
+      <header className="fixed top-6 right-6 left-6 z-20 flex items-center justify-between sm:top-8 sm:right-10 sm:left-10">
+        <Link
+          to="/"
+          className="nav-pill-btn inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-white/90"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+          <span>Back to VajraNex</span>
+        </Link>
+
+        <span className="hidden font-mono text-[11px] tracking-[0.2em] text-emerald-300/70 uppercase sm:inline">
+          {routeLabel}
+        </span>
+      </header>
+
+      <main
+        id="main"
+        className="relative z-10 flex min-h-svh items-center justify-center px-5 py-24"
+      >
+        <div className="prism-glass-card w-full max-w-[420px] px-8 py-11 sm:px-10 sm:py-12">
+          <div className="mb-9">
+            <h1 className="text-[38px] leading-[1.05] font-semibold tracking-[-0.03em] text-white sm:text-[42px]">
+              {title}
+            </h1>
+            <p className="mt-2 text-[14px] font-normal text-emerald-100/75">{description}</p>
           </div>
+
+          <div>{children}</div>
+
+          <div className="mt-6 text-[13px] text-emerald-50/75">{footer}</div>
         </div>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${nextTheme} theme`}
-              className="absolute top-6 right-6 sm:right-10"
-            >
-              {theme === 'dark' ? <Sun aria-hidden /> : <Moon aria-hidden />}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Switch to {nextTheme} theme</TooltipContent>
-        </Tooltip>
       </main>
     </div>
   )

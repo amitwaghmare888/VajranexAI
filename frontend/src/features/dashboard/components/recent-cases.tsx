@@ -13,16 +13,16 @@ const HEAD = 'h-8 px-3 text-left text-xs font-medium text-muted-foreground'
 /** The most recently active cases (Stitch "Recent cases"). */
 export function RecentCases({ cases, total }: { cases: RecentCase[]; total: number }) {
   return (
-    <section aria-labelledby="recent-title" className="rounded-xl border bg-card">
+    <section aria-labelledby="recent-title" className="dash-card overflow-hidden">
       <div className="flex items-center justify-between px-5 py-4">
-        <div className="flex items-baseline gap-2">
-          <h2 id="recent-title" className="text-base font-semibold">
+        <div className="flex items-baseline gap-2.5">
+          <h2 id="recent-title" className="text-sm font-semibold text-white">
             Recent cases
           </h2>
-          <span className="font-mono text-xs text-muted-foreground">{total} total</span>
+          <span className="font-mono text-xs text-zinc-500 tabular-nums">{total} total</span>
         </div>
-        <Link to="/cases" className="text-xs text-primary hover:underline">
-          All cases
+        <Link to="/cases" className="text-xs font-medium text-emerald-400 hover:text-emerald-300">
+          View all cases
         </Link>
       </div>
       <div className="overflow-x-auto">
@@ -62,7 +62,7 @@ export function RecentCases({ cases, total }: { cases: RecentCase[]; total: numb
                   {item.current_stage ? (
                     <StagePill stage={item.current_stage} />
                   ) : (
-                    <span className="text-muted-foreground">—</span>
+                    <span className="text-muted-foreground">Not staged</span>
                   )}
                 </td>
                 <td className="px-3 text-right font-mono tabular-nums">

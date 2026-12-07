@@ -15,7 +15,7 @@ import { WatchlistStatusChip } from './watchlist-status-chip'
 const TYPE_LABEL: Record<string, string> = { Account: 'UPI / Account' }
 
 function initials(name: string | null | undefined): string {
-  if (!name) return '—'
+  if (!name) return 'NA'
   return name
     .split(/\s+/)
     .map((part) => part[0] ?? '')
@@ -73,7 +73,7 @@ export function WatchlistTable({ items, canEdit }: { items: WatchlistItem[]; can
                       <WatchlistStatusChip status={item.status} />
                     </td>
                     <td className="max-w-72 truncate" title={item.note}>
-                      {item.note || <span className="text-muted-foreground">—</span>}
+                      {item.note || <span className="text-muted-foreground">No note</span>}
                     </td>
                     <td>
                       <span

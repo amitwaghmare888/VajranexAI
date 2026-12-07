@@ -111,14 +111,17 @@ export function GraphExplorer(props: GraphExplorerProps) {
   if (props.isPending && !graph) {
     return (
       <Skeleton
-        className={cn('h-[600px] w-full rounded-xl', props.className)}
+        className={cn('h-[600px] w-full rounded-xl border border-border', props.className)}
         aria-label="Loading graph"
       />
     )
   }
   if (props.isError && !graph) {
     return (
-      <div role="alert" className="rounded-xl border bg-card px-5 py-4 text-sm">
+      <div
+        role="alert"
+        className="void-card-elevated rounded-xl border border-border bg-card px-5 py-4 text-sm"
+      >
         <p className="font-medium">The graph could not be loaded.</p>
         <Button className="mt-3" variant="outline" onClick={props.onRetry}>
           <RotateCw aria-hidden />
@@ -142,7 +145,9 @@ export function GraphExplorer(props: GraphExplorerProps) {
     <div
       ref={setContainer}
       className={cn(
-        'relative h-[600px] overflow-hidden rounded-xl border bg-card',
+        'relative h-[600px] overflow-hidden rounded-xl border border-border bg-background',
+        tools.mode === 'graph' &&
+          'bg-[radial-gradient(rgb(74_222_128_/_0.14)_1px,transparent_1px)] [background-size:24px_24px]',
         props.className,
       )}
     >
@@ -179,6 +184,8 @@ export function GraphExplorer(props: GraphExplorerProps) {
       <div className="pointer-events-none absolute top-3 right-3 left-3">
         <GraphToolbar
           nodes={graph.nodes}
+          shownCount={shown.nodes.length}
+          linkCount={shown.links.length}
           types={types}
           state={tools}
           onChange={(next) => {
@@ -189,7 +196,7 @@ export function GraphExplorer(props: GraphExplorerProps) {
           depth={props.scope?.value === 'global' ? undefined : props.depth}
         />
         {graph.truncated && (
-          <p className="mt-2 inline-block rounded-md border material-popover px-2 py-1 text-xs text-muted-foreground">
+          <p className="mt-2 inline-block rounded-md border border-border material-popover px-2.5 py-1 font-mono text-[11px] text-muted-foreground tabular-nums">
             Showing the {graph.nodes.length.toLocaleString()} best-connected of{' '}
             {graph.total_nodes.toLocaleString()} nodes
           </p>

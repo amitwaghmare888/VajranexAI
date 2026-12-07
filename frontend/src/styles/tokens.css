@@ -1,133 +1,134 @@
 /*
- * VAJRANEX design tokens, from docs/DESIGN.md (the design source of truth).
+ * VAJRANEX Void-Emerald Flagship Design System Tokens.
  *
- * Dark is the default theme (class="dark" on <html>); light is fully supported.
- * Surfaces step up from the canvas and are separated by hairline borders, never heavy shadows.
- * ONE accent (indigo) for primary actions, the active nav item, focus rings and selection.
- * Severity, claim-status and entity colours are for DATA only, never for chrome or decoration.
- *
- * shadcn/ui variable mapping:
- *   background = canvas, card = surface 1, popover/muted = surface 2, secondary/accent = surface 3,
- *   input = hairline border of form controls, ring = accent.
- * Radii: --radius-lg (8px) controls, --radius-xl (12px) cards/dialogs/palette, --radius-md (6px) chips.
+ * Dark is the default theme (class="dark" on <html>); light is supported.
+ * 4-Tier Obsidian-Emerald Hierarchy:
+ *   Void Canvas: #020403 -> Primary Panel/Sidebar: #070B08 -> Elevated Cards/Inspector: #0C130E
+ *   Interactive hover/selected: rgba(34, 197, 94, 0.10) with rgba(74, 222, 128, 0.35) border.
+ *   Hairline borders: 1px solid rgba(255, 255, 255, 0.08).
+ * Brand & Active Signal: Neon Emerald (#22C55E, #4ADE80, #10FF88, #A7F3D0).
+ * Threat Severity: Crimson (#EF4444) critical, Amber (#F59E0B) suspicious/next-move, Emerald (#10B981) confirmed.
  */
 
 :root {
   --radius: 0.75rem; /* card radius, 12px */
 
   /* Canvas, surfaces, borders, text (light) */
-  --background: #fbfbfc;
+  --background: #f8faf9;
   --surface-1: #ffffff;
-  --surface-2: #f4f5f7;
-  --surface-3: #eef0f3;
-  --border: #e3e5e9;
-  --border-strong: #d3d7dd;
-  --foreground: #0b0d10;
-  --muted-foreground: #5b6270;
-  --text-tertiary: #8a909a;
+  --surface-2: #f1f5f2;
+  --surface-3: #e6ede8;
+  --border: rgb(15 23 18 / 0.1);
+  --border-strong: rgb(22 163 74 / 0.35);
+  --foreground: #050a07;
+  --muted-foreground: #47584d;
+  --text-tertiary: #6d7f73;
 
-  /* Accent (light) */
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-pressed: #3730a3;
+  /* Emerald accent (light) */
+  --primary: #16a34a;
+  --primary-hover: #15803d;
+  --primary-pressed: #166534;
   --primary-foreground: #ffffff;
-  --primary-subtle: rgb(79 70 229 / 0.1);
-  /* Soft accent glow for the one highlighted chart mark (the busiest stage bar) */
-  --chart-glow: 0 0 10px rgb(79 70 229 / 0.18);
+  --primary-subtle: rgb(22 163 74 / 0.1);
+  --chart-glow: 0 0 12px rgb(22 163 74 / 0.22);
 
   /* Translucent material: top bar, popovers, dialogs, command palette only */
-  --material-bar: rgb(251 251 252 / 0.8);
-  --material-popover: rgb(255 255 255 / 0.86);
+  --material-bar: rgb(248 250 249 / 0.86);
+  --material-popover: rgb(255 255 255 / 0.92);
 
-  /* Data semantics (light: darker for AA contrast on white) */
+  /* Risk severity semantics */
   --severity-critical: #dc2626;
   --severity-high: #ea580c;
   --severity-medium: #d97706;
   --severity-low: #64748b;
-  --severity-confirmed: #16a34a;
+  --severity-confirmed: #059669;
 
-  --claim-confirmed: #15803d;
-  --claim-confirmed-bg: rgb(22 163 74 / 0.1);
-  --claim-inferred: var(--primary);
+  --claim-confirmed: #059669;
+  --claim-confirmed-bg: rgb(5 150 105 / 0.1);
+  --claim-inferred: #d97706;
   --claim-context: var(--muted-foreground);
 
-  --entity-person: #7c3aed;
-  --entity-phone: #0284c7;
+  /* Void-Emerald harmonized entity tones */
+  --entity-person: #059669;
+  --entity-phone: #16a34a;
   --entity-email: #0d9488;
-  --entity-url: #db2777;
-  --entity-domain: #e11d48;
-  --entity-ip: #b45309;
-  --entity-upi: #059669;
-  --entity-organization: #4f46e5;
+  --entity-url: #d97706;
+  --entity-domain: #b45309;
+  --entity-ip: #475569;
+  --entity-upi: #15803d;
+  --entity-organization: #047857;
   --entity-message: #64748b;
   --entity-document: #475569;
 
-  --status-online: #16a34a;
+  --status-online: #059669;
   --status-degraded: #d97706;
   --status-offline: #dc2626;
 
-  /* Sign-in globe (decorative, auth pages only): nodes, secondary tint, lit trail */
-  --globe-node: #6366f1;
-  --globe-node-alt: #0ea5e9;
-  --globe-accent: #4338ca;
+  --globe-node: #16a34a;
+  --globe-node-alt: #4ade80;
+  --globe-accent: #10b981;
 }
 
 .dark {
-  --background: #0b0d10;
-  --surface-1: #111418;
-  --surface-2: #14181d;
-  --surface-3: #1b2027;
-  --border: #22272f;
-  --border-strong: #2c323c;
-  --foreground: #e6e8eb;
-  --muted-foreground: #8b929c;
-  --text-tertiary: #5f6670;
+  --void: #020403;
+  --background: #050806;
+  --surface-1: #090c0a;
+  --surface-2: #0e1310;
+  --surface-3: #131b16;
+  --border: rgb(255 255 255 / 0.075);
+  --border-strong: rgb(74 222 128 / 0.35);
+  --foreground: #f4f7f5;
+  --muted-foreground: #9caea2;
+  --text-tertiary: #5d6f63;
 
-  --primary: #6366f1;
-  --primary-hover: #7174f3;
-  --primary-pressed: #5558e6;
-  --primary-foreground: #ffffff;
-  --primary-subtle: rgb(99 102 241 / 0.12);
-  --chart-glow: 0 0 12px rgb(99 102 241 / 0.35);
+  --primary: #22c55e;
+  --primary-hover: #4ade80;
+  --primary-pressed: #16a34a;
+  --primary-foreground: #031208;
+  --primary-subtle: rgb(34 197 94 / 0.1);
+  --chart-glow: 0 0 16px rgb(34 197 94 / 0.32);
 
-  --material-bar: rgb(11 13 16 / 0.8);
-  --material-popover: rgb(20 24 29 / 0.86);
+  --material-bar: rgb(9 12 10 / 0.88);
+  --material-popover: rgb(14 19 16 / 0.94);
 
+  /* Threat severity strictly reserved for investigation risk data */
   --severity-critical: #ef4444;
-  --severity-high: #f97316;
+  --severity-high: #f59e0b;
   --severity-medium: #f59e0b;
-  --severity-low: #94a3b8;
-  --severity-confirmed: #22c55e;
+  --severity-low: #64748b;
+  --severity-confirmed: #10b981;
+  --severity-info: #38bdf8;
 
-  --claim-confirmed: #22c55e;
-  --claim-confirmed-bg: rgb(34 197 94 / 0.12);
-  --claim-inferred: #818cf8;
+  --claim-confirmed: #10b981;
+  --claim-confirmed-bg: rgb(16 185 129 / 0.12);
+  --claim-inferred: #f59e0b;
   --claim-context: var(--muted-foreground);
 
-  --entity-person: #a78bfa;
-  --entity-phone: #38bdf8;
-  --entity-email: #2dd4bf;
-  --entity-url: #f472b6;
-  --entity-domain: #fb7185;
-  --entity-ip: #fbbf24;
-  --entity-upi: #34d399;
-  --entity-organization: #818cf8;
-  --entity-message: #94a3b8;
-  --entity-document: #cbd5e1;
+  /* Harmonized emerald / slate / amber signal palette */
+  --entity-person: #a7f3d0;
+  --entity-phone: #4ade80;
+  --entity-email: #34d399;
+  --entity-url: #f59e0b;
+  --entity-domain: #fbbf24;
+  --entity-ip: #94a3b8;
+  --entity-upi: #22c55e;
+  --entity-organization: #6ee7b7;
+  --entity-message: #64748b;
+  --entity-document: #94a3b8;
 
-  --status-online: #22c55e;
+  --status-online: #10b981;
   --status-degraded: #f59e0b;
   --status-offline: #ef4444;
 
-  --globe-node: #6366f1;
-  --globe-node-alt: #7dd3fc;
-  --globe-accent: #a5b4fc;
+  --globe-node: #22c55e;
+  --globe-node-alt: #4ade80;
+  --globe-accent: #a7f3d0;
 }
 
 /* shadcn/ui semantic variables, derived from the tokens above (both themes). */
 :root,
 .dark {
-  --card: var(--surface-1);
+  --card: var(--surface-2);
   --card-foreground: var(--foreground);
   --popover: var(--surface-2);
   --popover-foreground: var(--foreground);
@@ -144,7 +145,7 @@
   --sidebar-foreground: var(--muted-foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--surface-3);
+  --sidebar-accent: var(--primary-subtle);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--primary);

@@ -41,7 +41,11 @@ export function FormField({ label, error, hint, type, className, ...inputProps }
           type={isPassword && revealed ? 'text' : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
-          className={cn('h-11 px-3', isPassword && 'pr-11', className)}
+          className={cn(
+            'h-11 border-border bg-background px-3 font-mono text-sm placeholder:font-sans dark:border-zinc-800/80',
+            isPassword && 'pr-11',
+            className,
+          )}
           {...inputProps}
           onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
             if (isPassword) setCapsLock(event.getModifierState('CapsLock'))

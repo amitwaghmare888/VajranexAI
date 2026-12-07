@@ -14,9 +14,8 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 def dashboard_summary(
     principal: CurrentPrincipal,
     dashboard: DashboardServiceDep,
-    period: Annotated[DashboardRange, Query(alias="range")] = "30d",
+    period: Annotated[DashboardRange, Query(alias="range")] = "all",
 ) -> DashboardSummaryOut:
-    """KPIs over the last 7, 30 or 90 days (value, change over the period, sparkline series),
-    cases per current stage and the most reused identifiers among cases active in the period,
-    recent cases and running investigations (cached for 10 s per range)."""
+    """KPIs over the requested window (all time, 7, 30 or 90 days), synchronized stage
+    distribution, most reused identifiers, recent cases and running investigations."""
     return DashboardSummaryOut.model_validate(dashboard.summary(principal.workspace_id, period))

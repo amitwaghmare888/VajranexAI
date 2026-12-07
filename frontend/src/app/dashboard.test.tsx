@@ -19,7 +19,7 @@ function kpi(previous: number, value: number) {
 }
 
 const EMPTY: Summary = {
-  period: '30d',
+  period: 'all',
   period_days: 30,
   generated_at: '2026-09-27T12:00:00Z',
   open_cases: ZERO,
@@ -98,19 +98,28 @@ function renderDashboard(summary: () => Response, path = '/dashboard') {
 }
 
 describe('Dashboard', () => {
-  it('shows KPI cards with coloured deltas and sparklines', async () => {
+  it('shows KPI cards with contextual tabular-nums micro-metrics', async () => {
     renderDashboard(() => Response.json(SUMMARY))
 
-    const highRisk = await screen.findByRole('region', { name: 'High-risk cases' })
-    expect(await within(highRisk).findByText('+3 vs prev period')).toHaveClass('text-severity-high')
+    const open = await screen.findByRole('region', { name: 'Open Cases' })
+    expect(await within(open).findByText('Across 3 active kill chain stages')).toBeInTheDocument()
+    expect(open).toHaveTextContent('24')
+
+    const highRisk = screen.getByRole('region', { name: 'High Risk Cases' })
     expect(highRisk).toHaveTextContent('9')
-    expect(
-      within(highRisk).getByRole('img', { name: 'Trend over the last 30 days: from 6 to 9' }),
-    ).toHaveClass('text-severity-high')
-    const confirmed = screen.getByRole('region', { name: 'Confirmed claims' })
-    expect(within(confirmed).getByText('+12 vs prev period')).toHaveClass('text-severity-confirmed')
-    const links = screen.getByRole('region', { name: 'Cross-case links' })
-    expect(within(links).getByText('No change vs prev period')).toHaveClass('text-primary')
+    expect(within(highRisk).getByText('38% of open investigation queue')).toHaveClass(
+      'text-amber-400/90',
+    )
+
+    const confirmed = screen.getByRole('region', { name: 'Confirmed Claims' })
+    expect(confirmed).toHaveTextContent('57')
+    expect(within(confirmed).getByText('2.4 verified claims per case')).toHaveClass(
+      'text-emerald-400/85',
+    )
+
+    const links = screen.getByRole('region', { name: 'Linked Cases' })
+    expect(links).toHaveTextContent('14')
+    expect(within(links).getByText('Sharing 1 repeat identifiers')).toBeInTheDocument()
   })
 
   it('draws stage bars to scale, highlights the busiest and links each to its cases', async () => {
@@ -133,7 +142,8 @@ describe('Dashboard', () => {
     renderDashboard(() => Response.json(SUMMARY))
 
     expect(await screen.findByText('+91 98••• ••210')).toBeInTheDocument()
-    expect(screen.getByText('Top 4')).toBeInTheDocument()
+    expect(screen.getByText('1 shared')).toBeInTheDocument()
+    expect(screen.getByText('PHONE')).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'View the profile of Phone +91 98••• ••210' }),
     ).toHaveAttribute('href', '/entities/Phone%3A%2B919876543210')
@@ -149,34 +159,33 @@ describe('Dashboard', () => {
       'aria-valuenow',
       '29',
     )
-    expect(screen.getByRole('link', { name: 'New case' })).toHaveAttribute('href', '/cases/new')
+    expect(screen.getByRole('link', { name: 'New Case' })).toHaveAttribute('href', '/cases/new')
   })
 
-  it('keeps the date range in the URL and refetches for it', async () => {
+  it('defaults to All Time and refetches when selecting a finite window', async () => {
     const user = userEvent.setup()
     const { router, ranges } = renderDashboard(() => Response.json(SUMMARY))
 
-    const picker = await screen.findByRole('button', { name: 'Date range: Last 30 days' })
-    expect(picker).toHaveTextContent(/[A-Z][a-z]{2} \d{1,2}, \d{4} – [A-Z][a-z]{2} \d{1,2}, \d{4}/)
+    const picker = await screen.findByRole('button', { name: 'Date range: All Time' })
+    expect(picker).toHaveTextContent('All time')
     await user.click(picker)
-    await user.click(await screen.findByRole('menuitemradio', { name: 'Last 7 days' }))
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Last 7 Days' }))
 
     expect(router.state.location.search).toBe('?range=7d')
     expect(
-      await screen.findByText('Fraud activity across your workspace, last 7 days.'),
+      await screen.findByText('Fraud activity across your workspace for the last 7 days.'),
     ).toBeInTheDocument()
     await vi.waitFor(() => {
       expect(ranges()).toContain('7d')
     })
-    expect(ranges()[0]).toBe('30d')
+    expect(ranges()[0]).toBe('all')
   })
 
   it('is honest when there is no data yet', async () => {
     renderDashboard(() => Response.json(EMPTY))
 
     expect(await screen.findByRole('heading', { name: 'No cases yet' })).toBeInTheDocument()
-    expect(screen.queryByText(/vs prev period/)).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Open cases' })).toHaveTextContent('No cases yet')
+    expect(screen.getByRole('region', { name: 'Open Cases' })).toHaveTextContent('No cases yet')
     expect(screen.getByRole('link', { name: 'Create a case' })).toHaveAttribute(
       'href',
       '/cases/new',

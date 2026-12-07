@@ -28,7 +28,7 @@ export function CaseGraph({ caseId }: { caseId: string }) {
   const global = useWorkspaceGraph(scope === 'global')
   const query = scope === 'local' ? local : global
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
       <GraphExplorer
         graph={query.data}
         isPending={query.isPending}
@@ -57,7 +57,7 @@ export function WorkspaceGraph() {
   // An empty workspace shows its empty state alone: there is nothing to inspect (QA-21).
   const empty = query.data?.nodes.length === 0
   return (
-    <div className={cn('grid gap-4', !empty && 'lg:grid-cols-[minmax(0,1fr)_360px]')}>
+    <div className={cn('grid gap-4', !empty && 'lg:grid-cols-[minmax(0,1fr)_380px]')}>
       <GraphExplorer
         graph={query.data}
         isPending={query.isPending}

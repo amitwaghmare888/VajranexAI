@@ -60,14 +60,14 @@ export function GraphSearch({
             setQuery('')
           }
         }}
-        className="h-8 w-full rounded-lg border bg-surface-3 pr-2 pl-8 text-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="h-8 w-full rounded-lg border border-border bg-background pr-2 pl-8 font-mono text-xs placeholder:font-sans placeholder:text-tertiary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       />
       {open && (
         <ul
           id={`${id}-results`}
           role="listbox"
           aria-label="Matching nodes"
-          className="absolute top-9 left-0 z-20 w-80 overflow-hidden rounded-lg border material-popover p-1 shadow-lg shadow-black/20"
+          className="absolute top-9 left-0 z-20 w-80 overflow-hidden rounded-lg border border-border material-popover p-1 shadow-lg shadow-black/25"
         >
           {results.map((node, index) => (
             <li

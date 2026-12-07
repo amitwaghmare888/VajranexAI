@@ -20,13 +20,18 @@ import tseslint from 'typescript-eslint'
  */
 const to = (/** @type {Record<string, string>} */ element) => ({ to: { element } })
 const featurePublicApi = to({ type: 'feature', fileInternalPath: 'index.ts' })
+const components = to({ type: 'components' })
 const shared = to({ type: 'shared' })
 const testSupport = to({ type: 'test' })
 
 const layerPolicies = [
-  { from: { element: { type: 'app' } }, allow: [to({ type: 'pages' }), featurePublicApi, shared] },
-  { from: { element: { type: 'pages' } }, allow: [featurePublicApi, shared] },
-  { from: { element: { type: 'feature' } }, allow: [featurePublicApi, shared] },
+  {
+    from: { element: { type: 'app' } },
+    allow: [to({ type: 'pages' }), featurePublicApi, components, shared],
+  },
+  { from: { element: { type: 'pages' } }, allow: [featurePublicApi, components, shared] },
+  { from: { element: { type: 'feature' } }, allow: [featurePublicApi, components, shared] },
+  { from: { element: { type: 'components' } }, allow: [shared] },
   { from: { element: { type: 'shared' } }, allow: [shared] },
   { from: { element: { type: 'test' } }, allow: [shared] },
 ]
@@ -78,6 +83,7 @@ export default defineConfig([
         { type: 'app', pattern: 'src/app' },
         { type: 'pages', pattern: 'src/pages' },
         { type: 'feature', pattern: 'src/features/*', capture: ['feature'] },
+        { type: 'components', pattern: 'src/components' },
         { type: 'shared', pattern: 'src/shared' },
         { type: 'test', pattern: 'src/test' },
       ],

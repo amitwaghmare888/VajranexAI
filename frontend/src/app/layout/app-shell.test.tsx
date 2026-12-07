@@ -65,7 +65,7 @@ describe('AppShell', () => {
     await user.click(trigger)
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
 
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Login' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/sign-in')
     const logout = requests.find((r) => new URL(r.url).pathname === '/api/v1/auth/logout')
     expect(logout?.headers.get('X-CSRF-Token')).toBe('tok')

@@ -3,7 +3,7 @@
  * step duration so the unit is always explicit.
  */
 export function formatDuration(ms: number): string {
-  if (!Number.isFinite(ms) || ms < 0) return '–'
+  if (!Number.isFinite(ms) || ms < 0) return 'Unknown'
   if (ms < 1000) return `${Math.round(ms)} ms`
   if (ms < 60_000) return `${(Math.floor(ms / 100) / 10).toFixed(1)} s`
   const totalSeconds = Math.round(ms / 1000)

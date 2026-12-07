@@ -11,7 +11,7 @@ import {
 
 import { formatRangeDates, RANGE_OPTIONS, useDashboardRange } from '../lib/range'
 
-/** Date range of the dashboard ("Aug 25, 2026 – Sep 24, 2026"), kept in the URL. */
+/** Date range of the dashboard ("Nov 7, 2026 to Dec 7, 2026"), kept in the URL. */
 export function RangePicker() {
   const [range, setRange] = useDashboardRange()
   const option = RANGE_OPTIONS.find((item) => item.value === range)

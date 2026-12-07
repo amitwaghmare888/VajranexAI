@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 AsOf = Callable[[datetime], int]
 
 # Range -> (period days, days per sparkline point); at most 30 points.
-RANGES: dict[str, tuple[int, int]] = {"7d": (7, 1), "30d": (30, 1), "90d": (90, 3)}
+RANGES: dict[str, tuple[int, int]] = {"7d": (7, 1), "30d": (30, 1), "90d": (90, 3), "all": (0, 1)}
 
 
 @dataclass(frozen=True, slots=True)

@@ -38,13 +38,15 @@ export function AppSidebar() {
               className="h-10 hover:bg-transparent group-data-[collapsible=icon]:hover:bg-surface-2"
             >
               <Link to="/dashboard" aria-label="VAJRANEX AI, go to dashboard">
-                <LogoMark size={28} decorative />
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-400/25 bg-emerald-500/12">
+                  <LogoMark size={16} decorative />
+                </div>
                 <span className="grid min-w-0 flex-1 text-left leading-tight">
-                  <span className="truncate text-sm font-semibold text-foreground">
+                  <span className="truncate text-xs font-semibold tracking-[0.14em] text-foreground uppercase">
                     VAJRANEX AI
                   </span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {account?.workspace.name ?? 'Investigation workspace'}
+                  <span className="truncate text-[11px] text-zinc-500">
+                    {account?.workspace.name ?? 'Investigation Workspace'}
                   </span>
                 </span>
               </Link>

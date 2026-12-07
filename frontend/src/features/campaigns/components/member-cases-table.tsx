@@ -60,7 +60,7 @@ export function MemberCasesTable({ cases }: { cases: Campaign['cases'] }) {
                   {next ? (
                     <StagePill stage={next.stage} variant="short" probability={next.probability} />
                   ) : (
-                    <span className="text-muted-foreground">—</span>
+                    <span className="text-muted-foreground">None</span>
                   )}
                 </td>
                 <td className="px-3 text-right text-muted-foreground">

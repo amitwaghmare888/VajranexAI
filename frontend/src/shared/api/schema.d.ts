@@ -1255,7 +1255,7 @@ export interface components {
        * Period
        * @enum {string}
        */
-      period: '7d' | '30d' | '90d'
+      period: '7d' | '30d' | '90d' | 'all'
       /** Period Days */
       period_days: number
       /**
@@ -2977,7 +2977,7 @@ export interface operations {
   dashboard_summary_api_v1_dashboard_summary_get: {
     parameters: {
       query?: {
-        range?: '7d' | '30d' | '90d'
+        range?: '7d' | '30d' | '90d' | 'all'
       }
       header?: never
       path?: never

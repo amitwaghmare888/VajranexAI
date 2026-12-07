@@ -47,3 +47,16 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .kilo/
+
+
+# SQLite WAL / journal runtime files
+*.sqlite
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Vercel CLI local link metadata
+.vercel/
+
+# Local UI reference scratch files
+frontend/design-ref.html

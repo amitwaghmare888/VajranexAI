@@ -25,7 +25,9 @@ export function HighlightedExcerpt({
       )}
     >
       {text.slice(0, start)}
-      <mark className="rounded bg-primary/15 px-0.5 text-foreground">{text.slice(start, end)}</mark>
+      <mark className="rounded bg-primary/15 px-1 text-emerald-700 underline decoration-emerald-500/50 underline-offset-4 dark:text-emerald-300">
+        {text.slice(start, end)}
+      </mark>
       {text.slice(end)}
     </p>
   )

@@ -2,7 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "frontend": {
-      "root": "frontend/"
+      "root": "frontend/",
+      "rewrites": [
+        { "source": "/(.*)", "destination": "/index.html" }
+      ]
     },
     "backend": {
       "root": "backend/",
@@ -12,8 +15,6 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "backend" } },
     { "source": "/health/(.*)", "destination": { "service": "backend" } },
-    { "source": "/assets/(.*)", "destination": { "service": "frontend" } },
-    { "source": "/favicon.svg", "destination": { "service": "frontend" } },
-    { "source": "/(.*)", "destination": { "service": "frontend", "path": "/index.html" } }
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
   ]
 }

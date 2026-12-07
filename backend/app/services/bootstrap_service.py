@@ -58,7 +58,7 @@ _DEMO_CASES: tuple[
         "HIGH",
         "S4_CREDENTIAL_HARVEST",
         1.2,
-        (("Domain", "Domain:hdfckycupdate.co", "hdfckycupdate.co", "hdfckycupdate[.]co"),),
+        (("Domain", "Domain:hdfckycupdate.co", "hdfckycupdate.co", "hdfckycupdate.co"),),
     ),
     (
         "VX-2026-0016",
@@ -103,7 +103,7 @@ _DEMO_CASES: tuple[
         "CRITICAL",
         "S6_ACCOUNT_TAKEOVER",
         16.0,
-        (("Domain", "Domain:hdfckycupdate.co", "hdfckycupdate.co", "hdfckycupdate[.]co"),),
+        (("Domain", "Domain:hdfckycupdate.co", "hdfckycupdate.co", "hdfckycupdate.co"),),
     ),
     (
         "VX-2026-0011",

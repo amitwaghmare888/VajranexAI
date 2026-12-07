@@ -3,7 +3,7 @@ name = "vajranex-backend"
 version = "0.1.0"
 description = "VAJRANEX AI backend: multi-agent knowledge graph framework for multi-stage cyber fraud detection."
 readme = "../README.md"
-requires-python = ">=3.11,<3.12"
+requires-python = ">=3.11,<3.13"
 dependencies = [
     "alembic>=1.20.0",
     "anyio>=4.15.1",
@@ -14,6 +14,7 @@ dependencies = [
     "pdfplumber>=0.11.10",
     "phonenumbers>=9.0.40",
     "pillow>=12.3.0",
+    "psycopg[binary]>=3.2.0",
     "pydantic-settings>=2.15.0",
     "pyjwt>=2.15.0",
     "python-multipart>=0.0.32",
@@ -44,6 +45,9 @@ ml = [
 
 [tool.uv]
 package = false
+
+[tool.vercel]
+entrypoint = "app.vercel_app:app"
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]
@@ -118,6 +122,7 @@ include_external_packages = true
 name = "Layered architecture: api -> services -> repositories/infra/domain -> core"
 type = "layers"
 layers = [
+    "app.vercel_app",
     "app.main",
     "app.api",
     "app.services",

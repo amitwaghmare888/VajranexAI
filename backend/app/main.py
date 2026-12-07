@@ -3,6 +3,7 @@
 Run with: `uvicorn app.main:create_app --factory` (see the justfile `backend` recipe).
 """
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -17,7 +18,7 @@ from app.api.problem import install_exception_handlers
 from app.api.routers.health import router as health_router
 from app.api.v1 import api_router
 from app.core.clock import Clock, system_clock
-from app.core.config import Settings, get_settings
+from app.core.config import Settings, get_settings, is_serverless
 from app.core.logging import configure_logging
 from app.core.security import CsrfTokens, PasswordHasher, TokenCodec
 from app.decide.service import create_decision_service
@@ -31,6 +32,7 @@ from app.infra.storage import EvidenceStore
 from app.infra.threat_intel import ThreatIntelService
 from app.orchestrator.build import PipelineDeps, build_pipeline
 from app.orchestrator.contracts import Pipeline
+from app.services.bootstrap_service import bootstrap_database
 from app.services.dashboard_service import SummaryCache
 from app.services.investigation_worker import InvestigationWorker
 from app.tools.ocr import find_engine
@@ -64,6 +66,13 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_db_engine(settings.database_url)
         app.state.engine = engine
+        auto_bootstrap = is_serverless() or os.environ.get("AUTO_BOOTSTRAP_DB", "").lower() in {
+            "1",
+            "true",
+            "yes",
+        }
+        if auto_bootstrap:
+            bootstrap_database(engine, settings)
         migrations = MigrationCheck(engine)
         app.state.migrations = migrations
         if (problem := migrations.problem()) is not None:
@@ -130,9 +139,11 @@ def create_app(
     # Starlette runs the last-added middleware first: CORS -> request context -> CSRF -> routes.
     app.add_middleware(CsrfMiddleware, csrf=app.state.csrf_tokens)
     app.add_middleware(RequestContextMiddleware)
+    allowed_origins = list(dict.fromkeys([*settings.cors_origins, *settings.trusted_origins]))
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
+        allow_origins=allowed_origins,
+        allow_origin_regex=settings.cors_origin_regex,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", REQUEST_ID_HEADER, CSRF_HEADER],

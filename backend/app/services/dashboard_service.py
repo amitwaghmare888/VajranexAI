@@ -196,7 +196,7 @@ class DashboardService:
                 counter(link_times(scoped_mentions.values(), scoped_created)), now, days, step
             ),
             total_cases=len(scoped_cases),
-            cases_per_stage=dict(stage_counts),
+            cases_per_stage={str(stage): count for stage, count in stage_counts.items()},
             reused_identifiers=self._reused(workspace_id, scoped_mentions),
             recent_cases=self._recent(workspace_id, scoped_cases),
             running=_running(runs, {c.id: c for c in cases}),

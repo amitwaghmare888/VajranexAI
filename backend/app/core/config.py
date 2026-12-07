@@ -24,6 +24,11 @@ MIN_SECRET_LENGTH = 32
 _SECRET_FILE_MODE = 0o600
 
 
+def is_serverless() -> bool:
+    """True when running inside Vercel serverless infrastructure."""
+    return bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+
+
 class Settings(BaseSettings):
     """Typed runtime configuration. Unknown variables in `.env` are ignored."""
 
@@ -42,6 +47,8 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173"]
     )
+    trusted_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    cors_origin_regex: str | None = None
 
     database_url: str = "sqlite:///./var/vajranex.db"
 
@@ -161,6 +168,35 @@ class Settings(BaseSettings):
         return self.app_env == "production"
 
     @model_validator(mode="after")
+    def _configure_serverless_defaults(self) -> Self:
+        """Route SQLite/uploads/keys to writable `/tmp` and allow `*.vercel.app` on Vercel."""
+        if not is_serverless():
+            return self
+        default_sqlite = (
+            f"{_SQLITE_PREFIX}{(BACKEND_ROOT / 'var' / 'vajranex.db').resolve().as_posix()}"
+        )
+        if not os.environ.get("DATABASE_URL") or self.database_url == default_sqlite:
+            self.database_url = "sqlite:////tmp/vajranex.db"
+        var_dir = (BACKEND_ROOT / "var").resolve()
+        if not os.environ.get("UPLOAD_DIR") or self.upload_dir.resolve().is_relative_to(var_dir):
+            self.upload_dir = Path("/tmp/vajranex-uploads")  # noqa: S108
+        if self.secret_key_file.resolve().is_relative_to(var_dir):
+            self.secret_key_file = Path("/tmp/.vajranex_secret_key")  # noqa: S108
+        origins = list(self.trusted_origins)
+        for env_key in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            host = (
+                os.environ.get(env_key, "").strip().removeprefix("https://").removeprefix("http://")
+            )
+            if host:
+                origin = f"https://{host}"
+                if origin not in origins:
+                    origins.append(origin)
+        self.trusted_origins = origins
+        if self.cors_origin_regex is None:
+            self.cors_origin_regex = r"^https://[a-zA-Z0-9-]+\.vercel\.app$"
+        return self
+
+    @model_validator(mode="after")
     def _resolve_jwt_secret(self) -> Self:
         """Require JWT_SECRET in production; elsewhere load or create the persisted dev key."""
         configured = self.jwt_secret.get_secret_value()
@@ -179,7 +215,7 @@ class Settings(BaseSettings):
         """An empty UPLOAD_DIR (as in `.env.example`) means the default directory."""
         return BACKEND_ROOT / "var" / "uploads" if value in ("", None) else value
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "trusted_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
         """Accept a comma-separated string (as written in `.env`) or a list."""
